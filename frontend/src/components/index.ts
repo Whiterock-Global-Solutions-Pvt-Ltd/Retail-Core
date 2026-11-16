@@ -20,6 +20,7 @@ export { Pagination } from "./ui/Pagination";
 export { FilterBar, type FilterDef, type FilterOption } from "./ui/FilterBar";
 export { Modal, ConfirmDialog } from "./ui/Modal";
 export { EmptyState, Checklist, Alert, Stepper, type CheckState } from "./ui/Feedback";
+export { PageSkeleton } from "./ui/PageSkeleton";   // ← add this
 
 export {
   TextField,
