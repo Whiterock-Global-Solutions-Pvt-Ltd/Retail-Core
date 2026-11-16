@@ -1,4 +1,9 @@
 /** Shared types used across RetailCore modules. */
+export type StockStatus = "In stock" | "Low stock" | "Reorder level" | "Out of stock";
+export type MovementType = "Purchase" | "Sale" | "Adjustment" | "Transfer";
+export type AdjustmentType = "Stock In" | "Stock Out" | "Correction";
+export type BarcodeFormat = "Code 128" | "EAN-13" | "UPC-A";
+export type BarcodeSource = "Generated" | "Existing";
 
 export type RoleName =
   | "Super Admin"
@@ -106,4 +111,105 @@ export interface DailySalesInput {
   document?: File | null;
   /** true = Submit for approval, false = Save as draft */
   submit: boolean;
+}
+
+export interface Product {
+  id: string;
+  /** Product code / SKU, unique */
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  /** The product's primary barcode value */
+  barcode?: string;
+  description?: string;
+  purchasePrice: number;
+  sellingPrice: number;
+  reorderLevel: number;
+  /** Quantity on hand. Only changed through stock adjustments. */
+  quantity: number;
+  businessId: string;
+  shopId: string;
+  active: boolean;
+  /** ISO date-time */
+  createdAt: string;
+  createdBy: string;
+}
+
+/** Payload sent from the Add / Edit product form. */
+export interface ProductInput {
+  code: string;
+  name: string;
+  category: string;
+  unit: string;
+  barcode: string;
+  description: string;
+  purchasePrice: number;
+  sellingPrice: number;
+  reorderLevel: number;
+  /** Only used when creating a product */
+  initialQuantity: number;
+  shopId: string;
+  active: boolean;
+  image?: File | null;
+}
+
+export interface StockAdjustment {
+  id: string;
+  /** ISO date-time */
+  at: string;
+  productId: string;
+  shopId: string;
+  type: AdjustmentType;
+  previous: number;
+  change: number;
+  newQuantity: number;
+  reason: string;
+  reference?: string;
+  notes?: string;
+  by: string;
+}
+
+export interface AdjustmentInput {
+  productId: string;
+  type: AdjustmentType;
+  /** Stock In / Out: how many to add or remove. Correction: the counted quantity. */
+  quantity: number;
+  reason: string;
+  reference: string;
+  notes: string;
+}
+
+export interface StockMovement {
+  id: string;
+  /** ISO date-time */
+  at: string;
+  productId: string;
+  shopId: string;
+  type: MovementType;
+  previous: number;
+  change: number;
+  newQuantity: number;
+  /** PO number, sales record, adjustment id, transfer no. */
+  reference: string;
+  by: string;
+}
+
+export interface ProductBarcode {
+  id: string;
+  value: string;
+  productId: string;
+  format: BarcodeFormat;
+  source: BarcodeSource;
+  primary: boolean;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface BarcodeInput {
+  productId: string;
+  value: string;
+  format: BarcodeFormat;
+  source: BarcodeSource;
+  makePrimary: boolean;
 }
