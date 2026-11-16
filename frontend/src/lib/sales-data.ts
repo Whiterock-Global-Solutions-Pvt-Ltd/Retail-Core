@@ -1,0 +1,23 @@
+import { connection } from "next/server";
+import type { SalesRecord } from "@/types";
+import { SAMPLE_SALES } from "@/lib/mock-data";
+
+/**
+ * In-memory sales store shared by the sales pages and server actions, so view, edit and
+ * delete stay consistent until the Django API is connected. Kept on globalThis so it
+ * survives hot reloads in dev. Data resets when the server restarts.
+ * TODO: replace with fetches to /api/sales/.
+ */
+const g = globalThis as typeof globalThis & { __salesStore?: SalesRecord[] };
+export const salesStore: SalesRecord[] = (g.__salesStore ??= SAMPLE_SALES.map((r) => ({ ...r })));
+
+export async function getSalesRecords(): Promise<SalesRecord[]> {
+  await connection();
+  return salesStore.map((r) => ({ ...r }));
+}
+
+export async function getSalesRecord(id: string): Promise<SalesRecord | null> {
+  await connection();
+  const record = salesStore.find((r) => r.id === id);
+  return record ? { ...record } : null;
+}

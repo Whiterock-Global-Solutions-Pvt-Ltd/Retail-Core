@@ -74,3 +74,36 @@ export type Status =
   | "Paid"
   | "Partly paid"
   | "Overdue";
+
+export type PaymentMethod = "cash" | "card" | "other";
+
+export interface SalesRecord {
+  id: string;
+  /** ISO date, e.g. "2026-11-16" */
+  date: string;
+  biz: string;
+  shop: string;
+  cash: number;
+  card: number;
+  other: number;
+  refund: number;
+  txns: number;
+  by: string;
+  status: Status;
+  notes?: string;
+}
+
+/** Payload sent from the Add daily sales form. */
+export interface DailySalesInput {
+  shopId: string;
+  date: string;
+  cash: number;
+  card: number;
+  other: number;
+  refund: number;
+  txns: number;
+  notes: string;
+  document?: File | null;
+  /** true = Submit for approval, false = Save as draft */
+  submit: boolean;
+}
