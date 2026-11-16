@@ -1,0 +1,61 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Button, buttonClasses } from "@/components/ui/Button";
+
+/** A titled card whose fields sit in a responsive grid. */
+export function FormSection({
+  title,
+  description,
+  children,
+  columns = "auto",
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  /** "auto" fits as many 220px columns as possible; a number fixes the count from md up. */
+  columns?: "auto" | 1 | 2 | 3;
+}) {
+  const grid =
+    columns === "auto"
+      ? "grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
+      : { 1: "grid-cols-1", 2: "grid-cols-1 md:grid-cols-2", 3: "grid-cols-1 md:grid-cols-3" }[columns];
+  return (
+    <fieldset className="min-w-0 rounded-xl border border-line bg-surface p-5">
+      <legend className="px-1.5 text-base font-semibold">{title}</legend>
+      {description && <p className="-mt-1 mb-4 text-[13px] text-muted">{description}</p>}
+      <div className={cn("grid gap-4", grid)}>{children}</div>
+    </fieldset>
+  );
+}
+
+/** Cancel / Save as draft / Submit row at the bottom of a form. */
+export function FormActions({
+  cancelHref,
+  submitLabel = "Save",
+  draftLabel,
+  onDraft,
+  submitting,
+}: {
+  cancelHref: string;
+  submitLabel?: string;
+  draftLabel?: string;
+  onDraft?: () => void;
+  submitting?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2.5">
+      <Link href={cancelHref} className={buttonClasses("ghost")}>
+        Cancel
+      </Link>
+      {draftLabel && (
+        <Button variant="secondary" onClick={onDraft}>
+          {draftLabel}
+        </Button>
+      )}
+      <Button type="submit" disabled={submitting}>
+        {submitting ? "Saving…" : submitLabel}
+      </Button>
+    </div>
+  );
+}
