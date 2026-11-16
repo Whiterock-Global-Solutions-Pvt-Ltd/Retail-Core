@@ -27,28 +27,46 @@ export const mockShops: Shop[] = [
   { id: "s6", businessId: "b4", name: "Negombo" },
 ];
 
-export interface ShopRow {
+/** Full shop record used by Shop Management (list, details, add/edit). */
+export interface ShopRecord {
   id: string;
   code: string;
   name: string;
+  businessId: string;
   business: string;
   manager: string;
   phone: string;
-  opens: string;
-  closes: string;
+  email?: string;
+  address?: string;
+  city: string;
+  /** 24h "HH:mm" */
+  openingTime: string;
+  /** 24h "HH:mm" */
+  closingTime: string;
+  workingDays: string[];
+  /** yyyy-mm-dd */
+  openingDate?: string;
   status: "Active" | "Inactive";
+  notes?: string;
+  /** yyyy-mm-dd or ISO date */
   createdAt: string;
+  createdBy: string;
 }
 
-export const mockShopRows: ShopRow[] = [
-  { id: "1", code: "SM-001", name: "Kandy Branch", business: "Super Mart", manager: "Nimal Perera", phone: "077 123 4567", opens: "8:00 AM", closes: "9:00 PM", status: "Active", createdAt: "2026-01-12" },
-  { id: "2", code: "SM-002", name: "Galle Branch", business: "Super Mart", manager: "Kasun Dias", phone: "077 234 5678", opens: "8:00 AM", closes: "9:00 PM", status: "Active", createdAt: "2026-02-03" },
-  { id: "3", code: "FG-001", name: "Colombo 05", business: "Fresh Grocers", manager: "Anushka Rajapaksha", phone: "071 345 6789", opens: "7:30 AM", closes: "10:00 PM", status: "Active", createdAt: "2026-02-18" },
-  { id: "4", code: "FG-002", name: "Nugegoda", business: "Fresh Grocers", manager: "Tharindu Silva", phone: "071 456 7890", opens: "7:30 AM", closes: "10:00 PM", status: "Active", createdAt: "2026-03-02" },
-  { id: "5", code: "HK-001", name: "Kurunegala", business: "Home & Kitchen", manager: "Sachini Mendis", phone: "076 567 8901", opens: "9:00 AM", closes: "7:00 PM", status: "Active", createdAt: "2026-03-21" },
-  { id: "6", code: "MH-001", name: "Negombo", business: "Mobile Hub", manager: "Dilan Senanayake", phone: "075 789 0123", opens: "9:30 AM", closes: "8:30 PM", status: "Inactive", createdAt: "2026-05-05" },
+const MON_SAT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const EVERY_DAY = [...MON_SAT, "Sun"];
+
+/** Same ids as mockShops (s1…s6) and mockBusinesses (b1…b4). */
+export const mockShopRecords: ShopRecord[] = [
+  { id: "s1", code: "SM-001", name: "Kandy Branch", businessId: "b1", business: "Super Mart", manager: "Nimal Perera", phone: "077 123 4567", email: "kandy@supermart.lk", address: "45 Peradeniya Road", city: "Kandy", openingTime: "08:00", closingTime: "21:00", workingDays: EVERY_DAY, openingDate: "2021-03-15", status: "Active", createdAt: "2026-01-12", createdBy: "Siva K." },
+  { id: "s2", code: "SM-002", name: "Galle Branch", businessId: "b1", business: "Super Mart", manager: "Kasun Dias", phone: "077 234 5678", email: "galle@supermart.lk", address: "12 Wakwella Road", city: "Galle", openingTime: "08:00", closingTime: "21:00", workingDays: EVERY_DAY, openingDate: "2022-06-01", status: "Active", createdAt: "2026-02-03", createdBy: "Siva K." },
+  { id: "s3", code: "FG-001", name: "Colombo 05", businessId: "b2", business: "Fresh Grocers", manager: "Anushka Rajapaksha", phone: "071 345 6789", email: "col05@freshgrocers.lk", address: "88 Havelock Road", city: "Colombo", openingTime: "07:30", closingTime: "22:00", workingDays: EVERY_DAY, openingDate: "2020-11-20", status: "Active", notes: "Fresh produce delivery arrives at 6:30 AM.", createdAt: "2026-02-18", createdBy: "Siva K." },
+  { id: "s4", code: "FG-002", name: "Nugegoda", businessId: "b2", business: "Fresh Grocers", manager: "Tharindu Silva", phone: "071 456 7890", address: "150 High Level Road", city: "Nugegoda", openingTime: "07:30", closingTime: "22:00", workingDays: EVERY_DAY, openingDate: "2023-04-10", status: "Active", createdAt: "2026-03-02", createdBy: "Siva K." },
+  { id: "s5", code: "HK-001", name: "Kurunegala", businessId: "b3", business: "Home & Kitchen", manager: "Sachini Mendis", phone: "076 567 8901", address: "21 Colombo Road", city: "Kurunegala", openingTime: "09:00", closingTime: "19:00", workingDays: MON_SAT, openingDate: "2023-01-05", status: "Active", createdAt: "2026-03-21", createdBy: "Siva K." },
+  { id: "s6", code: "MH-001", name: "Negombo", businessId: "b4", business: "Mobile Hub", manager: "Dilan Senanayake", phone: "075 789 0123", email: "negombo@mobilehub.lk", address: "5 Main Street", city: "Negombo", openingTime: "09:30", closingTime: "20:30", workingDays: MON_SAT, openingDate: "2023-08-12", status: "Inactive", notes: "Closed for renovation until further notice.", createdAt: "2026-05-05", createdBy: "Siva K." },
 ];
 
+<<<<<<< Updated upstream
 export const PAGE_SIZE = 8;
 export const REFUND_WARN_RATIO = 0.05;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -93,3 +111,5 @@ export function nextRecordId(records: SalesRecord[]): string {
   const max = records.reduce((m, r) => Math.max(m, parseInt(r.id.replace(/\D/g, ""), 10) || 0), 10000);
   return `SR-${max + 1}`;
 }
+=======
+>>>>>>> Stashed changes
