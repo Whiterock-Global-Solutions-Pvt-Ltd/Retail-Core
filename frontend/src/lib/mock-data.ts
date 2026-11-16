@@ -66,7 +66,6 @@ export const mockShopRecords: ShopRecord[] = [
   { id: "s6", code: "MH-001", name: "Negombo", businessId: "b4", business: "Mobile Hub", manager: "Dilan Senanayake", phone: "075 789 0123", email: "negombo@mobilehub.lk", address: "5 Main Street", city: "Negombo", openingTime: "09:30", closingTime: "20:30", workingDays: MON_SAT, openingDate: "2023-08-12", status: "Inactive", notes: "Closed for renovation until further notice.", createdAt: "2026-05-05", createdBy: "Siva K." },
 ];
 
-<<<<<<< Updated upstream
 export const PAGE_SIZE = 8;
 export const REFUND_WARN_RATIO = 0.05;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -111,5 +110,138 @@ export function nextRecordId(records: SalesRecord[]): string {
   const max = records.reduce((m, r) => Math.max(m, parseInt(r.id.replace(/\D/g, ""), 10) || 0), 10000);
   return `SR-${max + 1}`;
 }
-=======
->>>>>>> Stashed changes
+
+/* ------------------------------------------------------------------ */
+/* Suppliers                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface SupplierRecord {
+  /** Auto-generated, e.g. "SUP-001" */
+  id: string;
+  /** Trading name the team uses day to day */
+  name: string;
+  /** Registered company name */
+  company: string;
+  contactPerson: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  city: string;
+  category: string;
+  taxNumber?: string;
+  paymentTerms: string;
+  bankName?: string;
+  bankAccountName?: string;
+  bankAccountNumber?: string;
+  status: "Active" | "Inactive";
+  notes?: string;
+  /** yyyy-mm-dd */
+  createdAt: string;
+  createdBy: string;
+}
+
+export type PurchaseStatus = "Pending" | "Partly paid" | "Paid" | "Overdue";
+
+export interface SupplierPurchase {
+  /** Purchase order number, e.g. "PO-1014" */
+  id: string;
+  supplierId: string;
+  date: string;
+  dueDate: string;
+  shop: string;
+  items: number;
+  total: number;
+  paid: number;
+  status: PurchaseStatus;
+}
+
+export type PaymentMethod = "Cash" | "Bank transfer" | "Cheque";
+
+export interface SupplierPayment {
+  id: string;
+  supplierId: string;
+  /** Purchase order this payment was made against */
+  purchaseId: string;
+  date: string;
+  amount: number;
+  method: PaymentMethod;
+  /** Cheque number or bank transfer reference */
+  reference?: string;
+  recordedBy: string;
+}
+
+export interface SupplierProduct {
+  supplierId: string;
+  sku: string;
+  name: string;
+  unit: string;
+  lastCost: number;
+  lastSupplied: string;
+}
+
+export interface SupplierDocument {
+  id: string;
+  supplierId: string;
+  name: string;
+  sizeKb: number;
+  uploadedAt: string;
+  uploadedBy: string;
+}
+
+export const mockSupplierRecords: SupplierRecord[] = [
+  { id: "SUP-001", name: "Lanka Fresh", company: "Lanka Fresh Distributors (Pvt) Ltd", contactPerson: "Ruwan Fernando", phone: "011 245 6789", email: "orders@lankafresh.lk", address: "120 Baseline Road", city: "Colombo", category: "Groceries & FMCG", taxNumber: "PV 00123456", paymentTerms: "Net 30 days", bankName: "Bank of Ceylon", bankAccountName: "Lanka Fresh Distributors (Pvt) Ltd", bankAccountNumber: "0071234521", status: "Active", notes: "Deliveries on Mondays and Thursdays. Call 1 day ahead for large orders.", createdAt: "2026-01-15", createdBy: "Siva K." },
+  { id: "SUP-002", name: "Hill Country Veg", company: "Hill Country Vegetables", contactPerson: "Saman Kumara", phone: "077 812 3456", city: "Nuwara Eliya", category: "Fresh produce", paymentTerms: "Cash on delivery", status: "Active", createdAt: "2026-02-02", createdBy: "Siva K." },
+  { id: "SUP-003", name: "Ruhuna Rice", company: "Ruhuna Rice Mills (Pvt) Ltd", contactPerson: "Chaminda Jayawardena", phone: "041 222 7788", email: "sales@ruhunarice.lk", address: "45 Akuressa Road", city: "Matara", category: "Groceries & FMCG", taxNumber: "PV 00456789", paymentTerms: "Net 14 days", bankName: "People's Bank", bankAccountName: "Ruhuna Rice Mills (Pvt) Ltd", bankAccountNumber: "1580012345678", status: "Active", createdAt: "2026-02-20", createdBy: "Siva K." },
+  { id: "SUP-004", name: "Island Beverages", company: "Island Beverages (Pvt) Ltd", contactPerson: "Nadeesha Perera", phone: "011 278 9900", email: "trade@islandbev.lk", address: "9 Industrial Zone", city: "Biyagama", category: "Beverages", paymentTerms: "Net 30 days", status: "Active", createdAt: "2026-03-08", createdBy: "Siva K." },
+  { id: "SUP-005", name: "Kitchen Pro", company: "Kitchen Pro Imports", contactPerson: "Fathima Rizwan", phone: "071 455 2211", email: "info@kitchenpro.lk", address: "33 Main Street", city: "Kurunegala", category: "Household & kitchenware", taxNumber: "PV 00789012", paymentTerms: "Net 45 days", bankName: "Commercial Bank", bankAccountName: "Kitchen Pro Imports", bankAccountNumber: "8001234567", status: "Active", createdAt: "2026-03-30", createdBy: "Siva K." },
+  { id: "SUP-006", name: "TechLink", company: "TechLink Mobile Distributors", contactPerson: "Dinesh Wickramasinghe", phone: "076 330 4455", email: "dealers@techlink.lk", address: "77 Negombo Road", city: "Wattala", category: "Electronics & mobile", taxNumber: "PV 00901234", paymentTerms: "Advance payment", bankName: "Sampath Bank", bankAccountName: "TechLink Mobile Distributors", bankAccountNumber: "002910012345", status: "Active", createdAt: "2026-05-12", createdBy: "Siva K." },
+  { id: "SUP-007", name: "EcoPack", company: "EcoPack Lanka", contactPerson: "Isuru Bandara", phone: "070 998 1122", city: "Gampaha", category: "Packaging", paymentTerms: "Net 30 days", status: "Inactive", notes: "Paused. Prices too high compared with other suppliers.", createdAt: "2026-06-01", createdBy: "Siva K." },
+];
+
+export const mockSupplierPurchases: SupplierPurchase[] = [
+  { id: "PO-1001", supplierId: "SUP-001", date: "2026-09-05", dueDate: "2026-10-05", shop: "Kandy Branch", items: 42, total: 385000, paid: 385000, status: "Paid" },
+  { id: "PO-1014", supplierId: "SUP-001", date: "2026-10-02", dueDate: "2026-11-01", shop: "Colombo 05", items: 36, total: 298500, paid: 150000, status: "Overdue" },
+  { id: "PO-1027", supplierId: "SUP-001", date: "2026-11-03", dueDate: "2026-12-03", shop: "Galle Branch", items: 51, total: 412750, paid: 0, status: "Pending" },
+  { id: "PO-1019", supplierId: "SUP-002", date: "2026-10-20", dueDate: "2026-10-20", shop: "Colombo 05", items: 18, total: 86400, paid: 86400, status: "Paid" },
+  { id: "PO-1031", supplierId: "SUP-002", date: "2026-11-12", dueDate: "2026-11-12", shop: "Nugegoda", items: 22, total: 94250, paid: 94250, status: "Paid" },
+  { id: "PO-1022", supplierId: "SUP-003", date: "2026-10-25", dueDate: "2026-11-08", shop: "Kandy Branch", items: 12, total: 540000, paid: 300000, status: "Overdue" },
+  { id: "PO-1025", supplierId: "SUP-004", date: "2026-11-01", dueDate: "2026-12-01", shop: "Galle Branch", items: 30, total: 176800, paid: 0, status: "Pending" },
+  { id: "PO-1009", supplierId: "SUP-005", date: "2026-09-18", dueDate: "2026-11-02", shop: "Kurunegala", items: 64, total: 623400, paid: 623400, status: "Paid" },
+  { id: "PO-1029", supplierId: "SUP-006", date: "2026-11-08", dueDate: "2026-11-08", shop: "Negombo", items: 15, total: 1250000, paid: 1250000, status: "Paid" },
+];
+
+export const mockSupplierPayments: SupplierPayment[] = [
+  { id: "PAY-501", supplierId: "SUP-001", purchaseId: "PO-1001", date: "2026-10-01", amount: 385000, method: "Bank transfer", reference: "BOC-TRF-88123", recordedBy: "Siva K." },
+  { id: "PAY-512", supplierId: "SUP-001", purchaseId: "PO-1014", date: "2026-10-28", amount: 150000, method: "Cheque", reference: "CHQ 004512", recordedBy: "Siva K." },
+  { id: "PAY-515", supplierId: "SUP-002", purchaseId: "PO-1019", date: "2026-10-20", amount: 86400, method: "Cash", recordedBy: "Anushka R." },
+  { id: "PAY-520", supplierId: "SUP-002", purchaseId: "PO-1031", date: "2026-11-12", amount: 94250, method: "Cash", recordedBy: "Tharindu S." },
+  { id: "PAY-517", supplierId: "SUP-003", purchaseId: "PO-1022", date: "2026-11-05", amount: 300000, method: "Bank transfer", reference: "PB-TRF-55410", recordedBy: "Siva K." },
+  { id: "PAY-510", supplierId: "SUP-005", purchaseId: "PO-1009", date: "2026-10-30", amount: 623400, method: "Bank transfer", reference: "COM-TRF-12077", recordedBy: "Siva K." },
+  { id: "PAY-519", supplierId: "SUP-006", purchaseId: "PO-1029", date: "2026-11-07", amount: 1250000, method: "Bank transfer", reference: "SMP-TRF-90031", recordedBy: "Siva K." },
+];
+
+export const mockSupplierProducts: SupplierProduct[] = [
+  { supplierId: "SUP-001", sku: "GR-1001", name: "Full cream milk powder 400 g", unit: "Pack", lastCost: 1150, lastSupplied: "2026-11-03" },
+  { supplierId: "SUP-001", sku: "GR-1002", name: "White sugar 1 kg", unit: "Pack", lastCost: 285, lastSupplied: "2026-11-03" },
+  { supplierId: "SUP-001", sku: "GR-1003", name: "Red dhal 1 kg", unit: "Pack", lastCost: 340, lastSupplied: "2026-10-02" },
+  { supplierId: "SUP-001", sku: "GR-1004", name: "Tea leaves 200 g", unit: "Pack", lastCost: 520, lastSupplied: "2026-10-02" },
+  { supplierId: "SUP-002", sku: "FP-2001", name: "Carrots", unit: "kg", lastCost: 380, lastSupplied: "2026-11-12" },
+  { supplierId: "SUP-002", sku: "FP-2002", name: "Leeks", unit: "kg", lastCost: 290, lastSupplied: "2026-11-12" },
+  { supplierId: "SUP-002", sku: "FP-2003", name: "Green beans", unit: "kg", lastCost: 450, lastSupplied: "2026-10-20" },
+  { supplierId: "SUP-003", sku: "GR-3001", name: "Samba rice 5 kg", unit: "Bag", lastCost: 1450, lastSupplied: "2026-10-25" },
+  { supplierId: "SUP-003", sku: "GR-3002", name: "Nadu rice 5 kg", unit: "Bag", lastCost: 1180, lastSupplied: "2026-10-25" },
+  { supplierId: "SUP-003", sku: "GR-3003", name: "Red raw rice 5 kg", unit: "Bag", lastCost: 1320, lastSupplied: "2026-10-25" },
+  { supplierId: "SUP-004", sku: "BV-4001", name: "Orange soda 1.5 L", unit: "Bottle", lastCost: 330, lastSupplied: "2026-11-01" },
+  { supplierId: "SUP-004", sku: "BV-4002", name: "Mineral water 1 L", unit: "Bottle", lastCost: 95, lastSupplied: "2026-11-01" },
+  { supplierId: "SUP-005", sku: "HK-5001", name: "Non-stick frying pan 26 cm", unit: "Piece", lastCost: 3850, lastSupplied: "2026-09-18" },
+  { supplierId: "SUP-005", sku: "HK-5002", name: "Stainless steel pot set", unit: "Set", lastCost: 12500, lastSupplied: "2026-09-18" },
+  { supplierId: "SUP-006", sku: "MB-6001", name: "Phone charger 20 W", unit: "Piece", lastCost: 2350, lastSupplied: "2026-11-08" },
+  { supplierId: "SUP-006", sku: "MB-6002", name: "Wireless earbuds", unit: "Piece", lastCost: 6900, lastSupplied: "2026-11-08" },
+];
+
+export const mockSupplierDocuments: SupplierDocument[] = [
+  { id: "DOC-01", supplierId: "SUP-001", name: "Business registration certificate.pdf", sizeKb: 420, uploadedAt: "2026-01-15", uploadedBy: "Siva K." },
+  { id: "DOC-02", supplierId: "SUP-001", name: "Price list Nov 2026.xlsx", sizeKb: 86, uploadedAt: "2026-11-01", uploadedBy: "Siva K." },
+  { id: "DOC-03", supplierId: "SUP-003", name: "BR certificate.pdf", sizeKb: 380, uploadedAt: "2026-02-20", uploadedBy: "Siva K." },
+  { id: "DOC-04", supplierId: "SUP-006", name: "Distributor agreement.pdf", sizeKb: 1240, uploadedAt: "2026-05-12", uploadedBy: "Siva K." },
+];
