@@ -339,3 +339,63 @@ export interface ReportInput {
   /** true = Submit report, false = Save as draft */
   submit: boolean;
 }
+
+export type ReportKey = "daily-sales" | "daily-expenses" | "stock" | "shop-comparison" | "monthly" | "profit";
+
+export type FilterKey = "shop" | "dates" | "month" | "category" | "pay" | "compare";
+
+export type PaymentFilter = "" | "cash" | "card" | "other";
+
+/** Every filter the Reports screen understands. Each report uses only some of them. */
+export interface ReportFilters {
+  shopId: string;
+  /** YYYY-MM-DD, inclusive */
+  from: string;
+  to: string;
+  /** YYYY-MM */
+  month: string;
+  category: string;
+  pay: PaymentFilter;
+  compare: boolean;
+}
+
+export type CellFormat = "text" | "lkr" | "qty" | "pct" | "growth" | "date" | "signedLkr" | "stockStatus";
+
+export interface ReportColumn {
+  key: string;
+  label: string;
+  format?: CellFormat;
+}
+
+export type ReportCell = string | number | null;
+export type ReportRow = Record<string, ReportCell> & { _href?: string };
+
+export interface TableReport {
+  kind: "table";
+  title: string;
+  subtitle: string;
+  columns: ReportColumn[];
+  rows: ReportRow[];
+  totals?: ReportRow;
+  /** Short sentence under the table, e.g. "Totals: sales LKR 7.42M · …" */
+  summary?: string;
+  notes: string[];
+  empty: string;
+}
+
+export interface StatementLine {
+  label: string;
+  value: number;
+  /** minus = shown as a deduction, total = bold sub-total */
+  kind?: "minus" | "total";
+}
+
+export interface StatementReport {
+  kind: "statement";
+  title: string;
+  subtitle: string;
+  lines: StatementLine[];
+  notes: string[];
+}
+
+export type Report = TableReport | StatementReport;
