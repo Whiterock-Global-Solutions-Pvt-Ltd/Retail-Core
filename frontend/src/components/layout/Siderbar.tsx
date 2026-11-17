@@ -61,7 +61,13 @@ function ActiveNavLinks({ onClose }: { onClose: () => void }) {
 function NavLinks({ pathname, onClose }: { pathname: string; onClose: () => void }) {
   const { user } = useApp();
   const groups = filterNav(NAV_GROUPS, user.permissions);
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const matches = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // Only the most specific match is active, so /users/audit highlights "Audit Log", not also "Users & Roles".
+  const activeHref = groups
+    .flatMap((g) => g.items.map((i) => i.href))
+    .filter(matches)
+    .sort((a, b) => b.length - a.length)[0];
+  const isActive = (href: string) => href === activeHref;
 
   return (
     <nav

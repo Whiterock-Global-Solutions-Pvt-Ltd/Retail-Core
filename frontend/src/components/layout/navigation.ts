@@ -49,8 +49,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "Administration",
     items: [
-      { label: "Users & Roles", href: "/admin/users", icon: ShieldCheck, permission: "manage_users" },
-      { label: "Audit Log", href: "/admin/audit-log", icon: ScrollText, permission: "view_audit_logs" },
+      { label: "Users & Roles", href: "/users", icon: ShieldCheck, permission: "manage_users" },
+      { label: "Audit Log", href: "/users/audit", icon: ScrollText, permission: "view_audit_logs" },
     ],
   },
 ];
