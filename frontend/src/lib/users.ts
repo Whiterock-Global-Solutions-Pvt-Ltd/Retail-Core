@@ -58,6 +58,7 @@ export const USER_STATUSES: UserStatus[] = ["Active", "Inactive", "Suspended"];
 export const AUDIT_MODULES: AuditModule[] = [
   "Users",
   "Roles",
+  "Settings",
   "Sales",
   "Stock",
   "Expenses",

@@ -138,7 +138,7 @@ function UserMenu({ name, role }: { name: string; role: string }) {
       {open && (
         <div role="menu" className="absolute right-0 top-12 z-30 w-52 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
           <MenuLink href="/profile" icon={<User className="size-4" />}>My profile</MenuLink>
-          <MenuLink href="/admin/settings" icon={<Settings className="size-4" />}>Settings</MenuLink>
+          <MenuLink href="/settings" icon={<Settings className="size-4" />}>Settings</MenuLink>
           <div className="my-1 border-t border-line" />
           <MenuLink href="/login" icon={<LogOut className="size-4" />}>Sign out</MenuLink>
         </div>
