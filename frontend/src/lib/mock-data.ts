@@ -3,6 +3,7 @@
  * Replace these with fetches to your REST endpoints.
  */
 import type { Business, CurrentUser, SalesRecord, Shop } from "@/types";
+import { dayOfWeek } from "@/lib/dates";
 
 export const mockUser: CurrentUser = {
   id: "USR-001",
@@ -325,4 +326,267 @@ export const mockExpenses: ExpenseRecord[] = [
   { id: "EXP-0012", businessId: "b4", shopId: "s6", date: "2026-11-12", category: "Office Expenses", description: "Receipt printer paper rolls (50)", amount: 7250, paymentMethod: "Cash", paidTo: "Stationery Hub Negombo", attachments: [receipt("Stationery bill.jpg", 210)], submittedBy: "Dilan S.", submittedAt: "2026-11-12T16:35:00+05:30", status: "Pending" },
   { id: "EXP-0013", businessId: "b2", shopId: "s4", date: "2026-11-14", category: "Security", description: "Night security – first half of November", amount: 32000, paymentMethod: "Bank transfer", paidTo: "SafeGuard Services", invoiceNumber: "SG-NOV-1", attachments: [receipt("Security invoice.pdf")], submittedBy: "Tharindu S.", submittedAt: "2026-11-14T09:30:00+05:30", status: "Pending", notes: "Contract renews in December." },
   { id: "EXP-0014", businessId: "b1", shopId: "s1", date: "2026-11-15", category: "Electricity", description: "CEB bill – October usage", amount: 51870, paymentMethod: "Card", paidTo: "Ceylon Electricity Board", invoiceNumber: "CEB-77120399", attachments: [receipt("CEB bill Oct.jpg", 300)], submittedBy: "Nimal P.", submittedAt: "2026-11-15T15:50:00+05:30", status: "Pending" },
+];
+
+
+/* ------------------------------------------------------------------ */
+/* Staff attendance                                                    */
+/* ------------------------------------------------------------------ */
+
+export interface Employee {
+  /** e.g. "EMP-001" */
+  id: string;
+  name: string;
+  /** Unique code used to clock in/out (the "employee share code") */
+  shareCode: string;
+  role: string;
+  businessId: string;
+  shopId: string;
+  /** Hourly wage in LKR */
+  hourlyRate: number;
+  /** Usual shift, 24h "HH:mm" */
+  shiftStart: string;
+  shiftEnd: string;
+  /** Working days, 0 = Sunday … 6 = Saturday */
+  workDays: number[];
+  status: "Active" | "Inactive";
+}
+
+export type AttendanceStatus = "Present" | "Late" | "Half-day" | "Absent" | "Holiday";
+export type ApprovalStatus = "Pending" | "Approved" | "Rejected";
+
+/** One line in a record's change history (audit trail). */
+export interface AuditEntry {
+  /** ISO date-time */
+  at: string;
+  by: string;
+  change: string;
+}
+
+export interface AttendanceRecord {
+  /** e.g. "ATT-0001" */
+  id: string;
+  employeeId: string;
+  businessId: string;
+  shopId: string;
+  /** yyyy-mm-dd */
+  date: string;
+  clockIn?: string;
+  clockOut?: string;
+  breakMinutes: number;
+  status: AttendanceStatus;
+  /** Working hours approval by a manager */
+  approval: ApprovalStatus;
+  notes?: string;
+  submittedBy: string;
+  history: AuditEntry[];
+}
+
+export type ShiftStatus = "Scheduled" | "Completed" | "Missed" | "Cancelled";
+
+export interface RotaShift {
+  /** e.g. "ROT-0001" */
+  id: string;
+  employeeId: string;
+  businessId: string;
+  shopId: string;
+  /** Monday of the week */
+  weekStart: string;
+  date: string;
+  start: string;
+  end: string;
+  breakMinutes: number;
+  status: ShiftStatus;
+  assignedBy: string;
+}
+
+export type HolidayType = "Annual leave" | "Sick leave" | "Casual leave" | "Public holiday" | "Unpaid leave";
+
+export interface HolidayRecord {
+  /** e.g. "HOL-001" */
+  id: string;
+  employeeId: string;
+  businessId: string;
+  shopId: string;
+  type: HolidayType;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  notes?: string;
+  status: ApprovalStatus;
+}
+
+export type WageApprovalStatus = "Draft" | "Pending" | "Approved";
+
+export interface SalaryAdvance {
+  employeeId: string;
+  /** yyyy-mm */
+  period: string;
+  amount: number;
+}
+
+export const mockEmployees: Employee[] = [
+  { id: "EMP-001", name: "Nimal Perera", shareCode: "SC-1001", role: "Branch Manager", businessId: "b1", shopId: "s1", hourlyRate: 750, shiftStart: "08:00", shiftEnd: "17:00", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-002", name: "Kamala Silva", shareCode: "SC-1002", role: "Cashier", businessId: "b1", shopId: "s1", hourlyRate: 450, shiftStart: "08:00", shiftEnd: "17:00", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-003", name: "Kasun Dias", shareCode: "SC-1003", role: "Branch Manager", businessId: "b1", shopId: "s2", hourlyRate: 750, shiftStart: "08:30", shiftEnd: "17:30", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-004", name: "Ishara Fernando", shareCode: "SC-1004", role: "Cashier", businessId: "b1", shopId: "s2", hourlyRate: 450, shiftStart: "12:00", shiftEnd: "21:00", workDays: [0, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-005", name: "Anushka Rajapaksha", shareCode: "SC-1005", role: "Branch Manager", businessId: "b2", shopId: "s3", hourlyRate: 750, shiftStart: "07:30", shiftEnd: "16:30", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-006", name: "Mohamed Rizwan", shareCode: "SC-1006", role: "Stock Keeper", businessId: "b2", shopId: "s3", hourlyRate: 500, shiftStart: "07:30", shiftEnd: "16:30", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-007", name: "Tharindu Silva", shareCode: "SC-1007", role: "Branch Manager", businessId: "b2", shopId: "s4", hourlyRate: 700, shiftStart: "07:30", shiftEnd: "16:30", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-008", name: "Sachini Mendis", shareCode: "SC-1008", role: "Branch Manager", businessId: "b3", shopId: "s5", hourlyRate: 700, shiftStart: "09:00", shiftEnd: "18:00", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-009", name: "Dilan Senanayake", shareCode: "SC-1009", role: "Branch Manager", businessId: "b4", shopId: "s6", hourlyRate: 700, shiftStart: "09:30", shiftEnd: "18:30", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+  { id: "EMP-010", name: "Pradeep Kumara", shareCode: "SC-1010", role: "Sales Assistant", businessId: "b4", shopId: "s6", hourlyRate: 420, shiftStart: "09:30", shiftEnd: "18:30", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },
+];
+
+export const mockHolidays: HolidayRecord[] = [
+  { id: "HOL-001", employeeId: "EMP-002", businessId: "b1", shopId: "s1", type: "Annual leave", startDate: "2026-10-20", endDate: "2026-10-22", reason: "Family function in Matara", status: "Approved" },
+  { id: "HOL-002", employeeId: "EMP-006", businessId: "b2", shopId: "s3", type: "Sick leave", startDate: "2026-11-03", endDate: "2026-11-04", reason: "Fever", notes: "Medical certificate received.", status: "Approved" },
+  { id: "HOL-003", employeeId: "EMP-008", businessId: "b3", shopId: "s5", type: "Sick leave", startDate: "2026-10-14", endDate: "2026-10-14", reason: "Not feeling well", notes: "No medical certificate given.", status: "Rejected" },
+  { id: "HOL-004", employeeId: "EMP-010", businessId: "b4", shopId: "s6", type: "Casual leave", startDate: "2026-11-20", endDate: "2026-11-20", reason: "Personal work at the bank", status: "Pending" },
+  { id: "HOL-005", employeeId: "EMP-004", businessId: "b1", shopId: "s2", type: "Annual leave", startDate: "2026-11-24", endDate: "2026-11-28", reason: "Trip to Jaffna with family", status: "Pending" },
+];
+
+/* --- Generated attendance and rota (same result every time) --- */
+
+/** Repeatable "random" number 0–1 from a text seed, so mock data never changes between reloads. */
+function seeded(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967296;
+}
+
+/** addMinutes("08:00", 75) → "09:15" */
+function addMinutes(time: string, minutes: number): string {
+  const [h, m] = time.split(":").map(Number);
+  const total = (((h * 60 + m + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+const MANAGER_BY_SHOP: Record<string, string> = {
+  s1: "Nimal Perera",
+  s2: "Kasun Dias",
+  s3: "Anushka Rajapaksha",
+  s4: "Tharindu Silva",
+  s5: "Sachini Mendis",
+  s6: "Dilan Senanayake",
+};
+
+/** Last day the mock data has attendance for. Later dates are "the future". */
+export const MOCK_DATA_UNTIL = "2026-11-16";
+const MOCK_DATA_FROM = "2026-10-01";
+
+function onApprovedHoliday(employeeId: string, date: string) {
+  return mockHolidays.some(
+    (h) => h.employeeId === employeeId && h.status === "Approved" && date >= h.startDate && date <= h.endDate,
+  );
+}
+
+function generateAttendance(): AttendanceRecord[] {
+  const records: AttendanceRecord[] = [];
+  for (let date = MOCK_DATA_FROM; date <= MOCK_DATA_UNTIL; date = addDays(date, 1)) {
+    for (const e of mockEmployees) {
+      if (!e.workDays.includes(dayOfWeek(date))) continue;
+      const r = seeded(e.id + date);
+      const r2 = seeded(date + e.id + "out");
+      const by = MANAGER_BY_SHOP[e.shopId];
+      const base = { employeeId: e.id, businessId: e.businessId, shopId: e.shopId, date, submittedBy: by };
+      const id = `ATT-${String(records.length + 1).padStart(4, "0")}`;
+      const approval: ApprovalStatus = date < "2026-11-10" ? "Approved" : r2 > 0.95 ? "Rejected" : "Pending";
+      const created = (time: string): AuditEntry => ({ at: `${date}T${time}:00+05:30`, by, change: "Record created" });
+
+      if (onApprovedHoliday(e.id, date)) {
+        records.push({ ...base, id, breakMinutes: 0, status: "Holiday", approval: "Approved", history: [created("09:00")] });
+        continue;
+      }
+      if (r < 0.04) {
+        records.push({ ...base, id, breakMinutes: 0, status: "Absent", approval, notes: "Did not inform the branch.", history: [created(e.shiftEnd)] });
+        continue;
+      }
+
+      let status: AttendanceStatus = "Present";
+      let clockIn = addMinutes(e.shiftStart, -Math.floor(r2 * 10));
+      let clockOut = addMinutes(e.shiftEnd, Math.floor(r2 * 10));
+      let breakMinutes = 60;
+      let notes: string | undefined;
+
+      if (r < 0.08) {
+        status = "Half-day";
+        clockIn = e.shiftStart;
+        clockOut = addMinutes(e.shiftStart, 270);
+        breakMinutes = 0;
+        notes = "Left early (approved by manager).";
+      } else if (r < 0.17) {
+        status = "Late";
+        clockIn = addMinutes(e.shiftStart, 12 + Math.floor(r2 * 30));
+      }
+      if (status !== "Half-day" && r2 < 0.25) {
+        clockOut = addMinutes(e.shiftEnd, 60 + Math.floor(seeded(id) * 6) * 15);
+        notes = "Stayed back for stock count.";
+      }
+
+      const history = [created(clockOut)];
+      if (r2 > 0.5 && r2 < 0.53) {
+        history.push({ at: `${addDays(date, 1)}T10:00:00+05:30`, by: "Siva K.", change: `Clock-out ${addMinutes(clockOut, -30)} → ${clockOut} (forgot to clock out)` });
+      }
+      records.push({
+        ...base,
+        id,
+        clockIn,
+        clockOut,
+        breakMinutes,
+        status,
+        approval,
+        notes: approval === "Rejected" ? "Clock-out time doesn't match the CCTV." : notes,
+        history,
+      });
+    }
+  }
+  return records;
+}
+
+export const mockAttendance: AttendanceRecord[] = generateAttendance();
+
+function generateRota(): RotaShift[] {
+  const shifts: RotaShift[] = [];
+  for (const weekStart of ["2026-11-09", "2026-11-16", "2026-11-23"]) {
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(weekStart, i);
+      for (const e of mockEmployees) {
+        if (!e.workDays.includes(dayOfWeek(date)) || onApprovedHoliday(e.id, date)) continue;
+        const att = mockAttendance.find((a) => a.employeeId === e.id && a.date === date);
+        const status: ShiftStatus =
+          date > MOCK_DATA_UNTIL ? "Scheduled" : att && att.status !== "Absent" ? "Completed" : "Missed";
+        shifts.push({
+          id: `ROT-${String(shifts.length + 1).padStart(4, "0")}`,
+          employeeId: e.id,
+          businessId: e.businessId,
+          shopId: e.shopId,
+          weekStart,
+          date,
+          start: e.shiftStart,
+          end: e.shiftEnd,
+          breakMinutes: 60,
+          status,
+          assignedBy: MANAGER_BY_SHOP[e.shopId],
+        });
+      }
+    }
+  }
+  return shifts;
+}
+
+export const mockRota: RotaShift[] = generateRota();
+
+/** Wage report approval per employee and month ("EMP-001|2026-10"). Missing = "Draft". */
+export const mockWageApprovals: Record<string, WageApprovalStatus> = Object.fromEntries(
+  mockEmployees.map((e) => [`${e.id}|2026-10`, e.id === "EMP-010" ? "Pending" : "Approved"]),
+);
+
+export const mockSalaryAdvances: SalaryAdvance[] = [
+  { employeeId: "EMP-002", period: "2026-10", amount: 10000 },
+  { employeeId: "EMP-006", period: "2026-11", amount: 15000 },
+  { employeeId: "EMP-010", period: "2026-10", amount: 5000 },
 ];
