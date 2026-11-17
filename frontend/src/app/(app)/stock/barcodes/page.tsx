@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { StockNav } from "@/components/stock/StockNav";
 import { BarcodeManager } from "@/components/stock/BarcodeManager";
 import { getBarcodes, getProducts } from "@/lib/stock-data";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Barcode management" };
@@ -17,9 +19,13 @@ export default function BarcodesPage() {
 }
 
 async function BarcodesPageContent() {
-  const [products, barcodes] = await Promise.all([getProducts(), getBarcodes()]);
+  const [allProducts, allBarcodes, s] = await Promise.all([getProducts(), getBarcodes(), getScope()]);
+  const products = scopeByShop(allProducts, s, mockShops);
+  const inScopeIds = new Set(products.map((p) => p.id));
+  const barcodes = allBarcodes.filter((b) => inScopeIds.has(b.productId));
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const scope = await getScope();
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   return (
     <>

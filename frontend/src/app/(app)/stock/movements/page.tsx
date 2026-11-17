@@ -5,6 +5,8 @@ import { StockNav } from "@/components/stock/StockNav";
 import { StockAlerts } from "@/components/stock/StockAlerts";
 import { MovementTable } from "@/components/stock/MovementTable";
 import { getMovements, getProducts } from "@/lib/stock-data";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Stock movement history" };
@@ -18,9 +20,11 @@ export default function StockMovementsPage() {
 }
 
 async function StockMovementsPageContent() {
-  const [products, movements] = await Promise.all([getProducts(), getMovements()]);
+  const [allProducts, allMovements, s] = await Promise.all([getProducts(), getMovements(), getScope()]);
+  const [products, movements] = [scopeByShop(allProducts, s, mockShops), scopeByShop(allMovements, s, mockShops)];
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const scope = await getScope();
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   return (
     <>

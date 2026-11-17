@@ -9,6 +9,8 @@ import { EmptyRow, HeadRow, Th } from "@/components/stock/table-parts";
 import { getReports } from "@/lib/report-data";
 import { reportFigures } from "@/lib/reports";
 import { formatDateTime } from "@/lib/stock";
+import { getScope } from "@/lib/scope-server";
+import { scopeByShop } from "@/lib/scope";
 import { mockShops } from "@/lib/mock-data";
 
 const lookup = {
@@ -27,7 +29,7 @@ export const metadata: Metadata = { title: "Manager review" };
 
 /** Submitted reports waiting for a manager, oldest first, plus the latest decisions. */
 async function ManagerReviewPageContent() {
-  const reports = await getReports();
+  const reports = scopeByShop(await getReports(), await getScope(), mockShops);
 
   const waiting = reports
     .filter((r) => r.status === "Submitted")

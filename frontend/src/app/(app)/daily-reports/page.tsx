@@ -8,14 +8,17 @@ import { ReportTable } from "@/components/reports/ReportTable";
 import { getReports } from "@/lib/report-data";
 import { formatSignedLKR, rangeBounds, reportFigures } from "@/lib/reports";
 import { todayLocal } from "@/lib/stock";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Daily reports" };
 
 async function DailyReportsPageContent() {
-  const reports = await getReports();
+  const [allReports, scope] = await Promise.all([getReports(), getScope()]);
+  const reports = scopeByShop(allReports, scope, mockShops);
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   const today = todayLocal();
   const submittedToday = reports.filter((r) => r.date === today && r.status !== "Draft").length;

@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenuClick={() => setMenuOpen(true)} notificationCount={3} />
+        <TopBar onMenuClick={() => setMenuOpen(true)} />
         <main className="flex flex-1 flex-col gap-5 px-4 pb-12 pt-7 sm:px-8">{children}</main>
       </div>
     </div>

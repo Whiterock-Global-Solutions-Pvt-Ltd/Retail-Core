@@ -8,6 +8,9 @@ import { PromotionNav } from "@/components/promotions/PromotionNav";
 import { PromotionStatusBadge } from "@/components/promotions/PromotionBadge";
 import { EmptyRow, HeadRow, Th } from "@/components/stock/table-parts";
 import { getPromotions } from "@/lib/promotion-data";
+import { getScope } from "@/lib/scope-server";
+import { scopePromotions } from "@/lib/scope";
+import { mockShops } from "@/lib/mock-data";
 import { discountValueLabel, promotionStatus } from "@/lib/promotions";
 import { formatCompactLKR, formatMoney, formatQty, todayLocal } from "@/lib/stock";
 
@@ -18,7 +21,7 @@ export const metadata: Metadata = { title: "Promotion performance" };
  * The numbers come from promotion.stats — fill them from your POS / sales data in Django.
  */
 async function PromotionPerformancePageContent() {
-  const promotions = await getPromotions();
+  const promotions = scopePromotions(await getPromotions(), await getScope(), mockShops);
   const today = todayLocal();
   const used = promotions.filter((p) => p.stats.uses > 0).sort((a, b) => b.stats.revenue - a.stats.revenue);
 

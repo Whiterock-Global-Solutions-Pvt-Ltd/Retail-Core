@@ -4,6 +4,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { SalesHistoryTable } from "@/components/sales/SalesHistoryTable";
 import { getSalesRecords } from "@/lib/sales-data";
+import { getScope } from "@/lib/scope-server";
+import { scopeSales } from "@/lib/scope";
+import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Sales history" };
 
@@ -23,6 +26,9 @@ export default function SalesHistoryPage() {
 }
 
 async function SalesRecords() {
-  const records = await getSalesRecords();
-  return <SalesHistoryTable initialRecords={records} />;
+  const [all, scope] = await Promise.all([getSalesRecords(), getScope()]);
+  // Replace with fetches to /api/businesses/ and /api/shops/
+  const records = scopeSales(all, scope, mockShops, mockBusinesses);
+  // key: start fresh when the scope changes
+  return <SalesHistoryTable key={`${scope.businessId}|${scope.shopId}`} initialRecords={records} />;
 }

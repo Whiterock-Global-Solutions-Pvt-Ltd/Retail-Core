@@ -7,6 +7,8 @@ import { StockNav } from "@/components/stock/StockNav";
 import { ProductTable } from "@/components/stock/ProductTable";
 import { getProducts } from "@/lib/stock-data";
 import { formatCompactLKR, formatQty, stockStatus } from "@/lib/stock";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Products" };
@@ -20,9 +22,10 @@ export default function ProductsPage() {
 }
 
 async function ProductsPageContent() {
-  const products = await getProducts();
+  const products = scopeByShop(await getProducts(), await getScope(), mockShops);
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const scope = await getScope();
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   const active = products.filter((p) => p.active);
   const low = active.filter((p) => ["Low stock", "Reorder level"].includes(stockStatus(p))).length;

@@ -9,14 +9,18 @@ import { getPromotions } from "@/lib/promotion-data";
 import { getProducts } from "@/lib/stock-data";
 import { productsInPromotion, promotionStatus } from "@/lib/promotions";
 import { formatQty, todayLocal } from "@/lib/stock";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopePromotions, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Offers & promotions" };
 
 async function PromotionsPageContent() {
-  const [promotions, products] = await Promise.all([getPromotions(), getProducts()]);
+  const [allPromotions, allProducts, scope] = await Promise.all([getPromotions(), getProducts(), getScope()]);
+  const promotions = scopePromotions(allPromotions, scope, mockShops);
+  const products = scopeByShop(allProducts, scope, mockShops);
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   const today = todayLocal();
   const active = promotions.filter((p) => promotionStatus(p, today) === "Active");

@@ -11,6 +11,8 @@ import { getSalesRecords } from "@/lib/sales-data";
 import { getReports } from "@/lib/report-data";
 import { getProducts } from "@/lib/stock-data";
 import { CATEGORIES } from "@/lib/stock";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopeSales, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 type Props = {
@@ -32,12 +34,21 @@ async function ReportPageContent({ params, searchParams }: Props) {
 
   // Replace with fetches to your Django API (sales, daily reports, products, businesses, shops).
   // For large data, move the totals into Django and return the finished report instead.
-  const [sales, reports, products] = await Promise.all([getSalesRecords(), getReports(), getProducts()]);
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const [allSales, allReports, allProducts, scope] = await Promise.all([getSalesRecords(), getReports(), getProducts(), getScope()]);
+  // Only the business / shop chosen in the top bar.
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
+  const sales = scopeSales(allSales, scope, mockShops, mockBusinesses);
+  const reports = scopeByShop(allReports, scope, mockShops);
+  const products = scopeByShop(allProducts, scope, mockShops);
+
+  // Sales records carry shop and business names; the reports match on shop id.
+  const bizName = new Map(mockBusinesses.map((b) => [b.id, b.name]));
+  const shopIdOf = (sale: (typeof sales)[number]) =>
+    mockShops.find((s) => s.name === sale.shop && bizName.get(s.businessId) === sale.biz)?.id ?? "";
 
   const reportSales: Parameters<typeof buildReport>[2]["sales"] = sales.map((sale) => ({
     ...sale,
-    shopId: "",
+    shopId: shopIdOf(sale),
     draft: false,
   }));
   const report = buildReport(key, filters, { sales: reportSales, reports, products, businesses, shops });

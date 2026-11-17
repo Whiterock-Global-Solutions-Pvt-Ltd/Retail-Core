@@ -12,6 +12,8 @@ import { getReports } from "@/lib/report-data";
 import { getSalesRecords } from "@/lib/sales-data";
 import { findSalesRecord, formatSignedLKR, reportFigures } from "@/lib/reports";
 import { todayLocal } from "@/lib/stock";
+import { getScope } from "@/lib/scope-server";
+import { scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 const addDays = (date: string, days: number) => {
@@ -41,9 +43,10 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
   const { date: asked } = await searchParams;
   const today = todayLocal();
   const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
-  const [reports, sales] = await Promise.all([getReports(), getSalesRecords()]);
+  const [allReports, sales, scope] = await Promise.all([getReports(), getSalesRecords(), getScope()]);
+  const reports = scopeByShop(allReports, scope, mockShops);
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const shops = mockShops;
+  const shops = scopeShops(mockShops, scope);
   const lookup = buildLookup(mockBusinesses);
 
   const rows = shops.map((shop) => {

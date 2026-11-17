@@ -5,6 +5,8 @@ import { StockNav } from "@/components/stock/StockNav";
 import { AdjustmentForm } from "@/components/stock/AdjustmentForm";
 import { AdjustmentList } from "@/components/stock/AdjustmentList";
 import { getAdjustments, getProducts } from "@/lib/stock-data";
+import { getScope } from "@/lib/scope-server";
+import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
 export const metadata: Metadata = { title: "Stock adjustments" };
@@ -21,9 +23,11 @@ export default function StockAdjustmentsPage({ searchParams }: Props) {
 
 async function StockAdjustmentsPageContent({ searchParams }: Props) {
   const { product } = await searchParams;
-  const [products, adjustments] = await Promise.all([getProducts(), getAdjustments()]);
+  const [allProducts, allAdjustments, s] = await Promise.all([getProducts(), getAdjustments(), getScope()]);
+  const [products, adjustments] = [scopeByShop(allProducts, s, mockShops), scopeByShop(allAdjustments, s, mockShops)];
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const [businesses, shops] = [mockBusinesses, mockShops];
+  const scope = await getScope();
+  const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   return (
     <>
