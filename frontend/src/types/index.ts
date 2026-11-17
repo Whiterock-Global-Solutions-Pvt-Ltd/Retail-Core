@@ -281,3 +281,61 @@ export interface PromotionInput {
   notes: string;
   documents?: File[];
 }
+
+
+export type ReportStatus = "Draft" | "Submitted" | "Reviewed" | "Rejected";
+
+export interface ReportNotes {
+  stock: string;
+  staff: string;
+  customer: string;
+  maintenance: string;
+  general: string;
+}
+
+export interface ReportReview {
+  by: string;
+  /** ISO date-time */
+  at: string;
+  decision: "Reviewed" | "Rejected";
+  comment: string;
+}
+
+export interface DailyReport {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  businessId: string;
+  shopId: string;
+  preparedBy: string;
+  openingCash: number;
+  /** Copied from the shop's daily sales record when the report is saved */
+  salesRecordId?: string;
+  cashSales: number;
+  cardSales: number;
+  otherSales: number;
+  /** Cash paid out of the till for expenses that day */
+  expenses: number;
+  closingCash: number;
+  notes: ReportNotes;
+  documentNames: string[];
+  status: ReportStatus;
+  /** ISO date-time */
+  submittedAt?: string;
+  /** The latest manager review, if any */
+  review?: ReportReview;
+  createdAt: string;
+}
+
+/** Payload sent from the Submit / Edit daily report form. */
+export interface ReportInput {
+  date: string;
+  shopId: string;
+  openingCash: number | null;
+  expenses: number | null;
+  closingCash: number | null;
+  notes: ReportNotes;
+  documents?: File[];
+  /** true = Submit report, false = Save as draft */
+  submit: boolean;
+}
