@@ -1,15 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { todayISO } from "@/lib/mock-data";
+import { todayLocal } from "@/lib/dates";
 
-const subscribe = () => () => {};
+const noSubscribe = () => () => {};
+const serverToday = () => "";
 
 /**
- * Today's date (YYYY-MM-DD, user's local time zone), read only in the browser.
- * Returns `null` during prerender/SSR and the first hydration pass, so the
- * current time is never baked into the static shell or mismatched across time zones.
+ * Today's date ("yyyy-mm-dd") for client components.
+ * It is "" while rendering on the server (the server doesn't know the user's
+ * time zone), then the real date in the browser. This avoids hydration errors.
  */
-export function useToday(): string | null {
-  return useSyncExternalStore(subscribe, todayISO, () => null);
+export function useToday(): string {
+  return useSyncExternalStore(noSubscribe, todayLocal, serverToday);
 }
