@@ -213,3 +213,71 @@ export interface BarcodeInput {
   source: BarcodeSource;
   makePrimary: boolean;
 }
+
+
+export type DiscountType = "Percentage" | "Fixed Amount" | "Special Price";
+
+/** What is saved. "Active" promotions show as Upcoming / Active / Expired depending on the dates. */
+export type PromotionSavedStatus = "Draft" | "Active" | "Inactive";
+
+/** What the screens show. */
+export type PromotionStatus = "Draft" | "Upcoming" | "Active" | "Expired" | "Inactive";
+
+export interface PromotionStats {
+  /** Times the promotion was applied at the till */
+  uses: number;
+  /** Total discount given, LKR */
+  discountGiven: number;
+  /** Sales value of the bills that used it, LKR */
+  revenue: number;
+}
+
+export interface Promotion {
+  id: string;
+  /** Code the cashier enters or scans, unique, e.g. BEV10 */
+  code: string;
+  name: string;
+  description?: string;
+  type: DiscountType;
+  /** Percentage: 10 = 10%. Fixed Amount: LKR off. Special Price: the new price in LKR. */
+  value: number;
+  /** Minimum bill amount in LKR, if any */
+  minSpend?: number;
+  /** Maximum number of uses; undefined = unlimited */
+  usageLimit?: number;
+  /** Specific products. Empty with no categories = every product. */
+  productIds: string[];
+  categories: string[];
+  allShops: boolean;
+  shopIds: string[];
+  /** YYYY-MM-DD, inclusive */
+  startDate: string;
+  endDate: string;
+  status: PromotionSavedStatus;
+  notes?: string;
+  documentNames: string[];
+  stats: PromotionStats;
+  /** ISO date-time */
+  createdAt: string;
+  createdBy: string;
+}
+
+/** Payload sent from the Create / Edit promotion form. */
+export interface PromotionInput {
+  code: string;
+  name: string;
+  description: string;
+  type: DiscountType;
+  value: number;
+  minSpend: number | null;
+  usageLimit: number | null;
+  productIds: string[];
+  categories: string[];
+  allShops: boolean;
+  shopIds: string[];
+  startDate: string;
+  endDate: string;
+  status: PromotionSavedStatus;
+  notes: string;
+  documents?: File[];
+}
