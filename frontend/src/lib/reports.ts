@@ -1,0 +1,162 @@
+import type { DailyReport, ReportInput, ReportNotes, ReportStatus, SalesRecord } from "@/types/index";
+import { todayLocal } from "@/lib/stock";
+
+const addDays = (date: string, days: number) => {
+  const result = new Date(`${date}T00:00:00Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+};
+
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+const formatLKR = (amount: number) =>
+  new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", maximumFractionDigits: 2 }).format(amount);
+
+export const REPORT_PAGE_SIZE = 10;
+export const REPORT_STATUSES: ReportStatus[] = ["Draft", "Submitted", "Reviewed", "Rejected"];
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+/** A cash difference bigger than this is flagged as large. */
+export const LARGE_DIFFERENCE = 5000;
+
+export const NOTE_FIELDS: { key: keyof ReportNotes; label: string; placeholder: string }[] = [
+  { key: "stock", label: "Stock issues", placeholder: "Shortages, damaged goods…" },
+  { key: "staff", label: "Staff issues", placeholder: "Absences, late arrivals…" },
+  { key: "customer", label: "Customer complaints", placeholder: "What happened and how it was handled" },
+  { key: "maintenance", label: "Maintenance issues", placeholder: "Equipment, building, power…" },
+  { key: "general", label: "General notes", placeholder: "Explain any cash difference here" },
+];
+
+export const emptyNotes = (): ReportNotes => ({ stock: "", staff: "", customer: "", maintenance: "", general: "" });
+
+export interface ReportFigures {
+  totalSales: number;
+  expectedCash: number;
+  difference: number;
+}
+
+/** Expected cash = opening + cash sales − expenses. Difference = closing − expected. */
+export function reportFigures(r: {
+  openingCash: number;
+  cashSales: number;
+  cardSales: number;
+  otherSales: number;
+  expenses: number;
+  closingCash: number;
+}): ReportFigures {
+  const expectedCash = r.openingCash + r.cashSales - r.expenses;
+  return {
+    totalSales: r.cashSales + r.cardSales + r.otherSales,
+    expectedCash,
+    difference: r.closingCash - expectedCash,
+  };
+}
+
+/** "−500", "+200", "0" */
+export const formatSignedLKR = (n: number) => (n > 0 ? `+${formatLKR(n)}` : n < 0 ? `−${formatLKR(-n)}` : "0");
+
+/** The daily sales record for a shop and date, if one has been entered. */
+export const findSalesRecord = (sales: SalesRecord[], shopId: string, date: string) =>
+  sales.find((s) => s.shop === shopId && s.date === date);
+
+/** Reports can be edited until a manager marks them Reviewed. */
+export const canEditReport = (r: Pick<DailyReport, "status">) => r.status !== "Reviewed";
+/** Only drafts can be deleted; anything submitted stays for the audit trail. */
+export const canDeleteReport = (r: Pick<DailyReport, "status">) => r.status === "Draft";
+
+export const DATE_RANGES = [
+  { value: "today", label: "Today" },
+  { value: "yesterday", label: "Yesterday" },
+  { value: "7", label: "Last 7 days" },
+  { value: "month", label: "This month" },
+  { value: "last-month", label: "Last month" },
+  { value: "all", label: "All time" },
+];
+
+/** [from, to] as YYYY-MM-DD, inclusive; null = no limit. */
+export function rangeBounds(range: string, today = todayLocal()): [string, string] | null {
+  const month = today.slice(0, 7);
+  switch (range) {
+    case "today":
+      return [today, today];
+    case "yesterday": {
+      const y = addDays(today, -1);
+      return [y, y];
+    }
+    case "7":
+      return [addDays(today, -6), today];
+    case "month":
+      return [`${month}-01`, today];
+    case "last-month": {
+      const lastDay = addDays(`${month}-01`, -1);
+      return [`${lastDay.slice(0, 7)}-01`, lastDay];
+    }
+    default:
+      return null;
+  }
+}
+
+export interface ReportCheck {
+  type: "ok" | "warn" | "err";
+  text: string;
+}
+
+/**
+ * The rules for a daily report. The form shows these as a live checklist and the
+ * server actions refuse to save while any "err" remains. Drafts only need a shop and date.
+ */
+export function checkReport(
+  input: ReportInput,
+  ctx: { reports: DailyReport[]; sales: SalesRecord[]; editing?: DailyReport; today?: string },
+): ReportCheck[] {
+  const list: ReportCheck[] = [];
+  const add = (type: ReportCheck["type"], text: string) => list.push({ type, text });
+  const today = ctx.today ?? todayLocal();
+
+  if (!input.shopId) add("err", "Choose a shop");
+  if (!input.date) add("err", "Choose the report date");
+  else if (input.date > today) add("err", "Report date can't be in the future");
+  else if (ctx.reports.some((r) => r.id !== ctx.editing?.id && r.shopId === input.shopId && r.date === input.date)) {
+    add("err", `A report already exists for this shop on ${formatDate(input.date)}`);
+  }
+  // Everything above is needed even for a draft; everything below may wait until it's submitted.
+  const coreCount = list.length;
+
+  const sale = input.shopId && input.date ? findSalesRecord(ctx.sales, input.shopId, input.date) : undefined;
+  if (!sale) add("err", "No daily sales entered for this shop and date — add them in Sales first");
+  else if (sale.status === "Rejected") add("warn", `Sales record ${sale.id} was rejected — check the figures`);
+  else add("ok", `Sales figures taken from ${sale.id}`);
+
+  if (input.openingCash === null) add("err", "Enter the opening cash balance");
+  else if (input.openingCash < 0) add("err", "Opening cash can't be negative");
+  if (input.expenses === null) add("err", "Enter the cash expenses (0 if none)");
+  else if (input.expenses < 0) add("err", "Expenses can't be negative");
+  if (input.closingCash === null) add("err", "Enter the closing cash balance");
+  else if (input.closingCash < 0) add("err", "Closing cash can't be negative");
+
+  if (sale && input.openingCash !== null && input.expenses !== null && input.closingCash !== null) {
+    const { difference } = reportFigures({
+      openingCash: input.openingCash,
+      cashSales: sale.cash,
+      cardSales: sale.card,
+      otherSales: sale.other,
+      expenses: input.expenses,
+      closingCash: input.closingCash,
+    });
+    if (difference === 0) add("ok", "Cash balances — no difference");
+    else if (!input.notes.general.trim()) {
+      add("err", `Cash difference of LKR ${formatSignedLKR(difference)} — explain it in General notes`);
+    } else {
+      add(
+        Math.abs(difference) > LARGE_DIFFERENCE ? "warn" : "ok",
+        `Cash difference of LKR ${formatSignedLKR(difference)} explained`,
+      );
+    }
+  }
+
+  // A draft can be saved unfinished: its later problems are warnings until it's submitted.
+  if (!input.submit) {
+    return list.map((c, i) => (i >= coreCount && c.type === "err" ? { ...c, type: "warn" as const } : c));
+  }
+  return list;
+}

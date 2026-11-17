@@ -1,0 +1,124 @@
+"use server";
+
+/**
+ * Create / update / review / delete for daily reports, as Next.js Server Actions.
+ * They change the in-memory mock data today; swap the bodies for Django API calls later.
+ * Sales figures are always read from the sales records here, never trusted from the browser.
+ */
+import { revalidatePath } from "next/cache";
+import type { DailyReport, ReportInput } from "@/types/index";
+import { mockReports } from "@/lib/mock-reports";
+import { mockShops, mockUser } from "@/lib/mock-data";
+import { canDeleteReport, canEditReport, checkReport, findSalesRecord } from "@/lib/reports";
+import { nextId, nowISO } from "@/lib/stock";
+
+const mockSales: Parameters<typeof checkReport>[1]["sales"] = [];
+
+export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
+
+const fail = (error: string): ActionResult => ({ ok: false, error });
+
+function refresh() {
+  revalidatePath("/daily-reports", "layout");
+}
+
+function firstError(input: ReportInput, editing?: DailyReport): string | null {
+  const checks = checkReport(input, { reports: mockReports, sales: mockSales, editing });
+  return checks.find((c) => c.type === "err")?.text ?? null;
+}
+
+/** The report's figures, with sales copied from the shop's sales record for that date. */
+function fields(input: ReportInput) {
+  const shop = mockShops.find((s) => s.id === input.shopId)!;
+  const sale = findSalesRecord(mockSales, input.shopId, input.date);
+  return {
+    date: input.date,
+    businessId: shop.businessId,
+    shopId: shop.id,
+    openingCash: input.openingCash ?? 0,
+    salesRecordId: sale?.id,
+    cashSales: sale?.cash ?? 0,
+    cardSales: sale?.card ?? 0,
+    otherSales: sale?.other ?? 0,
+    expenses: input.expenses ?? 0,
+    closingCash: input.closingCash ?? 0,
+    notes: {
+      stock: input.notes.stock.trim(),
+      staff: input.notes.staff.trim(),
+      customer: input.notes.customer.trim(),
+      maintenance: input.notes.maintenance.trim(),
+      general: input.notes.general.trim(),
+    },
+  };
+}
+
+export async function createReport(input: ReportInput): Promise<ActionResult> {
+  // Django: POST /api/daily-reports/  (send FormData if input.documents has files)
+  if (!mockShops.some((s) => s.id === input.shopId)) return fail("Choose a shop.");
+  const error = firstError(input);
+  if (error) return fail(`${error}.`);
+
+  const report: DailyReport = {
+    id: nextId("DR", mockReports.map((r) => r.id), 4),
+    ...fields(input),
+    preparedBy: mockUser.fullName,
+    documentNames: (input.documents ?? []).map((f) => f.name),
+    status: input.submit ? "Submitted" : "Draft",
+    submittedAt: input.submit ? nowISO() : undefined,
+    createdAt: nowISO(),
+  };
+  mockReports.push(report);
+  refresh();
+  return { ok: true, id: report.id };
+}
+
+export async function updateReport(id: string, input: ReportInput): Promise<ActionResult> {
+  // Django: PATCH /api/daily-reports/<id>/
+  const report = mockReports.find((r) => r.id === id);
+  if (!report) return fail("Report not found.");
+  if (!canEditReport(report)) return fail("This report has been reviewed, so it can't be changed.");
+  if (!mockShops.some((s) => s.id === input.shopId)) return fail("Choose a shop.");
+  if (!input.submit && report.status !== "Draft") {
+    return fail("This report has already been submitted — save it by resubmitting.");
+  }
+  const error = firstError(input, report);
+  if (error) return fail(`${error}.`);
+
+  Object.assign(report, fields(input));
+  const added = (input.documents ?? []).map((f) => f.name);
+  if (added.length) report.documentNames = [...report.documentNames, ...added];
+  if (input.submit) {
+    // Submitting (or resubmitting after a rejection) sends it back to the manager.
+    report.status = "Submitted";
+    report.submittedAt = nowISO();
+  }
+  refresh();
+  return { ok: true, id };
+}
+
+export async function reviewReport(
+  id: string,
+  decision: "Reviewed" | "Rejected",
+  comment: string,
+): Promise<ActionResult> {
+  // Django: POST /api/daily-reports/<id>/review/ { decision, comment }
+  const report = mockReports.find((r) => r.id === id);
+  if (!report) return fail("Report not found.");
+  if (report.status !== "Submitted") return fail("Only submitted reports can be reviewed.");
+  if (decision === "Rejected" && !comment.trim()) return fail("Say why the report is rejected, so it can be fixed.");
+
+  report.status = decision;
+  report.review = { by: mockUser.fullName, at: nowISO(), decision, comment: comment.trim() };
+  refresh();
+  return { ok: true, id };
+}
+
+export async function deleteReport(id: string): Promise<ActionResult> {
+  // Django: DELETE /api/daily-reports/<id>/
+  const index = mockReports.findIndex((r) => r.id === id);
+  if (index === -1) return fail("Report not found.");
+  if (!canDeleteReport(mockReports[index])) return fail("Only draft reports can be deleted.");
+  mockReports.splice(index, 1);
+  refresh();
+  return { ok: true, id };
+}
