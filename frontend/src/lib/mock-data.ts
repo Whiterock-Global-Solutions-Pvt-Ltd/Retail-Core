@@ -245,3 +245,84 @@ export const mockSupplierDocuments: SupplierDocument[] = [
   { id: "DOC-03", supplierId: "SUP-003", name: "BR certificate.pdf", sizeKb: 380, uploadedAt: "2026-02-20", uploadedBy: "Siva K." },
   { id: "DOC-04", supplierId: "SUP-006", name: "Distributor agreement.pdf", sizeKb: 1240, uploadedAt: "2026-05-12", uploadedBy: "Siva K." },
 ];
+
+
+/* ------------------------------------------------------------------ */
+/* Expenses                                                            */
+/* ------------------------------------------------------------------ */
+
+export type ExpenseStatus = "Pending" | "Approved" | "Rejected";
+export type ExpensePaymentMethod = "Cash" | "Card" | "Bank transfer" | "Other";
+
+export interface ExpenseAttachment {
+  name: string;
+  sizeKb: number;
+  /** The receipt/invoice, or any other supporting document */
+  kind: "Receipt" | "Document";
+}
+
+export interface ExpenseRecord {
+  /** Auto-generated, e.g. "EXP-0012" */
+  id: string;
+  businessId: string;
+  shopId: string;
+  /** yyyy-mm-dd */
+  date: string;
+  category: string;
+  description: string;
+  amount: number;
+  paymentMethod: ExpensePaymentMethod;
+  paidTo: string;
+  invoiceNumber?: string;
+  attachments: ExpenseAttachment[];
+  submittedBy: string;
+  /** ISO date-time */
+  submittedAt: string;
+  status: ExpenseStatus;
+  managerComments?: string;
+  notes?: string;
+}
+
+export interface ExpenseCategory {
+  name: string;
+  /** Default categories can be turned off but not deleted */
+  isDefault: boolean;
+  active: boolean;
+}
+
+export const DEFAULT_EXPENSE_CATEGORIES = [
+  "Rent",
+  "Electricity",
+  "Water",
+  "Staff Wages",
+  "Fuel",
+  "Shop Maintenance",
+  "Internet",
+  "Transportation",
+  "Equipment",
+  "Office Expenses",
+];
+
+export const mockExpenseCategories: ExpenseCategory[] = [
+  ...DEFAULT_EXPENSE_CATEGORIES.map((name) => ({ name, isDefault: true, active: true })),
+  { name: "Security", isDefault: false, active: true },
+];
+
+const receipt = (name: string, sizeKb = 240): ExpenseAttachment => ({ name, sizeKb, kind: "Receipt" });
+
+export const mockExpenses: ExpenseRecord[] = [
+  { id: "EXP-0001", businessId: "b1", shopId: "s1", date: "2026-10-01", category: "Rent", description: "October shop rent", amount: 185000, paymentMethod: "Bank transfer", paidTo: "K. Wijesinghe (landlord)", invoiceNumber: "RENT-OCT-26", attachments: [receipt("Rent receipt Oct.pdf")], submittedBy: "Nimal P.", submittedAt: "2026-10-01T10:15:00+05:30", status: "Approved", managerComments: "OK." },
+  { id: "EXP-0002", businessId: "b1", shopId: "s2", date: "2026-10-03", category: "Electricity", description: "CEB bill – September usage", amount: 42350, paymentMethod: "Card", paidTo: "Ceylon Electricity Board", invoiceNumber: "CEB-77120345", attachments: [receipt("CEB bill Sep.jpg", 310)], submittedBy: "Kasun D.", submittedAt: "2026-10-03T16:40:00+05:30", status: "Approved" },
+  { id: "EXP-0003", businessId: "b2", shopId: "s3", date: "2026-10-05", category: "Staff Wages", description: "Part-time cashier wages, week 1", amount: 36000, paymentMethod: "Cash", paidTo: "Part-time staff (3)", attachments: [receipt("Wage sheet week 1.xlsx", 45)], submittedBy: "Anushka R.", submittedAt: "2026-10-05T19:05:00+05:30", status: "Approved" },
+  { id: "EXP-0004", businessId: "b2", shopId: "s4", date: "2026-10-09", category: "Shop Maintenance", description: "Freezer compressor repair", amount: 27500, paymentMethod: "Cash", paidTo: "Cool Tech Repairs", invoiceNumber: "CT-2291", attachments: [receipt("Repair invoice.pdf"), { name: "Freezer photo.jpg", sizeKb: 1800, kind: "Document" }], submittedBy: "Tharindu S.", submittedAt: "2026-10-09T13:20:00+05:30", status: "Approved", managerComments: "Get 2 quotes next time for repairs over 25,000." },
+  { id: "EXP-0005", businessId: "b3", shopId: "s5", date: "2026-10-12", category: "Transportation", description: "Lorry hire – stock transfer from Colombo", amount: 18500, paymentMethod: "Cash", paidTo: "Ranjith Transport", attachments: [], submittedBy: "Sachini M.", submittedAt: "2026-10-12T18:30:00+05:30", status: "Rejected", managerComments: "No receipt attached. Please resubmit with the hire receipt." },
+  { id: "EXP-0006", businessId: "b4", shopId: "s6", date: "2026-10-15", category: "Internet", description: "Fibre connection – October", amount: 6990, paymentMethod: "Card", paidTo: "SLT-Mobitel", invoiceNumber: "SLT-552190", attachments: [receipt("SLT bill Oct.pdf", 120)], submittedBy: "Dilan S.", submittedAt: "2026-10-15T11:00:00+05:30", status: "Approved" },
+  { id: "EXP-0007", businessId: "b1", shopId: "s1", date: "2026-10-20", category: "Fuel", description: "Delivery van diesel", amount: 15800, paymentMethod: "Cash", paidTo: "Lanka IOC – Peradeniya", attachments: [receipt("Fuel bill.jpg", 380)], submittedBy: "Nimal P.", submittedAt: "2026-10-20T08:45:00+05:30", status: "Approved" },
+  { id: "EXP-0008", businessId: "b1", shopId: "s1", date: "2026-11-01", category: "Rent", description: "November shop rent", amount: 185000, paymentMethod: "Bank transfer", paidTo: "K. Wijesinghe (landlord)", invoiceNumber: "RENT-NOV-26", attachments: [receipt("Rent receipt Nov.pdf")], submittedBy: "Nimal P.", submittedAt: "2026-11-01T10:05:00+05:30", status: "Approved" },
+  { id: "EXP-0009", businessId: "b2", shopId: "s3", date: "2026-11-04", category: "Water", description: "Water board bill – October", amount: 4820, paymentMethod: "Cash", paidTo: "NWSDB", invoiceNumber: "WB-1029381", attachments: [receipt("Water bill.jpg", 290)], submittedBy: "Anushka R.", submittedAt: "2026-11-04T17:10:00+05:30", status: "Approved" },
+  { id: "EXP-0010", businessId: "b3", shopId: "s5", date: "2026-11-06", category: "Equipment", description: "New barcode scanner for till 2", amount: 24900, paymentMethod: "Card", paidTo: "Tech World Kurunegala", invoiceNumber: "TW-88412", attachments: [receipt("Scanner invoice.pdf"), { name: "Warranty card.pdf", sizeKb: 95, kind: "Document" }], submittedBy: "Sachini M.", submittedAt: "2026-11-06T14:25:00+05:30", status: "Approved" },
+  { id: "EXP-0011", businessId: "b1", shopId: "s2", date: "2026-11-10", category: "Shop Maintenance", description: "Repaint shop front", amount: 68000, paymentMethod: "Bank transfer", paidTo: "Galle Paint Works", invoiceNumber: "GPW-0417", attachments: [receipt("Painting quote.pdf")], submittedBy: "Kasun D.", submittedAt: "2026-11-10T12:00:00+05:30", status: "Pending" },
+  { id: "EXP-0012", businessId: "b4", shopId: "s6", date: "2026-11-12", category: "Office Expenses", description: "Receipt printer paper rolls (50)", amount: 7250, paymentMethod: "Cash", paidTo: "Stationery Hub Negombo", attachments: [receipt("Stationery bill.jpg", 210)], submittedBy: "Dilan S.", submittedAt: "2026-11-12T16:35:00+05:30", status: "Pending" },
+  { id: "EXP-0013", businessId: "b2", shopId: "s4", date: "2026-11-14", category: "Security", description: "Night security – first half of November", amount: 32000, paymentMethod: "Bank transfer", paidTo: "SafeGuard Services", invoiceNumber: "SG-NOV-1", attachments: [receipt("Security invoice.pdf")], submittedBy: "Tharindu S.", submittedAt: "2026-11-14T09:30:00+05:30", status: "Pending", notes: "Contract renews in December." },
+  { id: "EXP-0014", businessId: "b1", shopId: "s1", date: "2026-11-15", category: "Electricity", description: "CEB bill – October usage", amount: 51870, paymentMethod: "Card", paidTo: "Ceylon Electricity Board", invoiceNumber: "CEB-77120399", attachments: [receipt("CEB bill Oct.jpg", 300)], submittedBy: "Nimal P.", submittedAt: "2026-11-15T15:50:00+05:30", status: "Pending" },
+];
