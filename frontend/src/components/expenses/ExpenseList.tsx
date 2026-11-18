@@ -122,18 +122,6 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
 
   return (
     <>
-      <StatGrid>
-        <StatCard label="Total spent" value={formatCurrency(totalSpent)} hint={`${counted.length} expenses (rejected not counted)`} />
-        <StatCard
-          label="Waiting for approval"
-          value={pending.length}
-          tone={pending.length > 0 ? "warning" : "default"}
-          hint={pending.length > 0 ? formatCurrency(pendingTotal) : "Nothing waiting"}
-        />
-        <StatCard label="Top category" value={top ? top[0] : "—"} hint={top ? formatCurrency(top[1]) : undefined} />
-        <StatCard label="Average expense" value={counted.length ? formatCurrency(totalSpent / counted.length) : "—"} />
-      </StatGrid>
-
       <p className="-mb-2 text-[13px] text-muted">
         Showing <span className="font-semibold text-ink">{scopeLabel}</span>. Change the business or shop in the top bar.
       </p>

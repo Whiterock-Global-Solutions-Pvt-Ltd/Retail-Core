@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components";
 import { getExpenseCategories, getExpenses } from "@/lib/expenses";
-import { ExpenseTabs } from "../ExpenseTabs";
-import { CategoryManager, type CategoryUsage } from "./CategoryManager";
+import { ExpenseTabs } from "@/components/expenses/ExpenseTabs";
+import { CategoryManager, type CategoryUsage } from "@/components/expenses/CategoryManager";
 
 export const metadata: Metadata = { title: "Expense categories" };
 
@@ -19,7 +18,6 @@ export default async function ExpenseCategoriesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Expense Management" title="Expense categories" />
       <ExpenseTabs />
       <CategoryManager initialCategories={categories} usage={usage} />
     </>

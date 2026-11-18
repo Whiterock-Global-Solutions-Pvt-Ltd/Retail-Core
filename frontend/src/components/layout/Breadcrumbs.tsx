@@ -32,7 +32,8 @@ const EXTRA = [
   { label: "My profile", href: "/profile" },
   { label: "Settings", href: "/settings" },
 ];
-
+/** Modules with no record details page (only /[id]/edit), so the record ID gets no "Details" step. */
+const NO_DETAILS = new Set(["/expenses"]);
 /** These URLs are the module's main page (the sidebar link redirects there), so they get no step of their own. */
 const MAIN_PAGES = new Set(["/stock/products", "/reports/shop-comparison"]);
 
@@ -54,9 +55,11 @@ export function buildCrumbs(pathname: string): Crumb[] {
 
   const crumbs: Crumb[] = [{ label: base.label, href: base.href }];
   let href = base.href;
-  for (const seg of pathname.slice(base.href.length).split("/").filter(Boolean)) {
+    for (const seg of pathname.slice(base.href.length).split("/").filter(Boolean)) {
     href += `/${seg}`;
     if (MAIN_PAGES.has(href)) continue;
+    const isRecordId = !WORDS[seg] && base.href !== "/reports";
+    if (isRecordId && NO_DETAILS.has(base.href)) continue; // no details page to link to
     crumbs.push({ label: WORDS[seg] ?? (base.href === "/reports" ? titleCase(seg) : "Details"), href });
   }
   return crumbs;

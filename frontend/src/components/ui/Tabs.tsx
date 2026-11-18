@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface TabItem {
@@ -9,27 +10,30 @@ export interface TabItem {
   href: string;
 }
 
-/** Module sub-navigation, e.g. Products | Add product | Barcodes. The active tab follows the URL. */
-export function Tabs({ items }: { items: TabItem[] }) {
+/** Module sub-navigation, e.g. Products | Barcodes. The active tab follows the URL. Optional buttons sit at the right end. */
+export function Tabs({ items, actions }: { items: TabItem[]; actions?: ReactNode }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Section" className="flex flex-wrap gap-1 border-b border-line">
-      {items.map((t) => {
-        const active = pathname === t.href;
-        return (
-          <Link
-            key={t.href}
-            href={t.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "-mb-px inline-flex h-11 items-center border-b-2 px-3.5 text-sm",
-              active ? "border-brand font-semibold text-ink" : "border-transparent text-muted hover:text-ink",
-            )}
-          >
-            {t.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line">
+      <nav aria-label="Section" className="flex flex-wrap gap-1">
+        {items.map((t) => {
+          const active = pathname === t.href;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "-mb-px inline-flex h-11 items-center border-b-2 px-3.5 text-sm",
+                active ? "border-brand font-semibold text-ink" : "border-transparent text-muted hover:text-ink",
+              )}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </nav>
+      {actions && <div className="flex shrink-0 flex-wrap gap-2.5 pb-2">{actions}</div>}
+    </div>
   );
 }

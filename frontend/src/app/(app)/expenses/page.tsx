@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { Button, PageHeader } from "@/components";
 import { getExpenseCategories, getExpenses } from "@/lib/expenses";
-import { ExpenseList } from "./ExpenseList";
-import { ExpenseTabs } from "./ExpenseTabs";
+import { ExpenseList } from "../../../components/expenses/ExpenseList";
+import { ExpenseTabs } from "../../../components/expenses/ExpenseTabs";
 
 export const metadata: Metadata = { title: "Expenses" };
 
@@ -12,16 +12,13 @@ export default async function ExpensesPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Expense Management"
-        title="Expenses"
+      <ExpenseTabs
         actions={
           <Button href="/expenses/new" icon={<Plus className="size-4" aria-hidden="true" />}>
             Add expense
           </Button>
         }
       />
-      <ExpenseTabs />
       <ExpenseList rows={expenses} categories={categories.map((c) => c.name)} />
     </>
   );
