@@ -294,7 +294,7 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
             />
           </FormSection>
 
-          <FormSection title="Payment" columns={2}>
+          <FormSection title="Payment" columns={3}>
             <SelectField
               label="Payment method"
               name="payment_method"
@@ -317,40 +317,6 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
               name="invoice_number"
               placeholder="From the bill or invoice (optional)"
               defaultValue={expense?.invoiceNumber}
-            />
-          </FormSection>
-
-          <FormSection title="Receipt & documents" description="A photo of the receipt is enough. Expenses without a receipt are often rejected.">
-            {(existingReceipts.length > 0 || existingDocs.length > 0) && (
-              <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
-                {[...existingReceipts, ...existingDocs].map((a) => (
-                  <li key={a.name} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
-                    <Badge tone={a.kind === "Receipt" ? "info" : "neutral"}>{a.kind}</Badge>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <FileUploadField
-              label={existingReceipts.length > 0 ? "Replace receipt / invoice" : "Receipt / invoice"}
-              accept=".pdf,.jpg,.jpeg,.png"
-              hint="Photo or PDF · up to 10 MB"
-              full={false}
-              onFiles={(f) => {
-                setReceipt(f);
-                setDirty(true);
-              }}
-            />
-            <FileUploadField
-              label="Other documents"
-              accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
-              multiple
-              full={false}
-              onFiles={(f) => {
-                setDocuments(f);
-                setDirty(true);
-              }}
             />
           </FormSection>
 
@@ -377,8 +343,6 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
           <FormSection title="Notes">
             <TextAreaField label="Notes" name="notes" placeholder="Anything else to know (optional)" defaultValue={expense?.notes} />
           </FormSection>
-
-          <FormActions cancelHref="/expenses" submitLabel={isEdit ? "Save changes" : "Submit expense"} submitting={saving} />
         </form>
       }
       aside={
@@ -404,7 +368,36 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
             ]}
           />
           {!isEdit && <Alert>New expenses go to a manager for approval. You&apos;ll see the result in the expense list.</Alert>}
+
+
+          <FormSection title="Receipt & documents" description="A photo of the receipt is enough. Expenses without a receipt are often rejected.">
+            {(existingReceipts.length > 0 || existingDocs.length > 0) && (
+              <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
+                {[...existingReceipts, ...existingDocs].map((a) => (
+                  <li key={a.name} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
+                    <Badge tone={a.kind === "Receipt" ? "info" : "neutral"}>{a.kind}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <FileUploadField
+              label={existingReceipts.length > 0 ? "Replace receipt / invoice" : "Receipt / invoice"}
+              accept=".pdf,.jpg,.jpeg,.png"
+              hint="Photo or PDF · up to 10 MB"
+              full={false}
+              onFiles={(f) => {
+                setReceipt(f);
+                setDirty(true);
+              }}
+            />
+          </FormSection>
+
+          <FormActions cancelHref="/expenses" submitLabel={isEdit ? "Save changes" : "Submit expense"} submitting={saving} />
         </>
+
+        
       }
     />
   );

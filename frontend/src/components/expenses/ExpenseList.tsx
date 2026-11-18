@@ -88,30 +88,50 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
     shopId === "all" ? "all shops" : shops.find((s) => s.id === shopId)?.name,
   ].join(" · ");
 
+   // Related details share one cell (ID + date, shop + business, amount + method, status + who submitted) so the table fits the screen.
   const columns: Column<ExpenseRow>[] = [
-    { key: "id", header: "Expense ID", className: "whitespace-nowrap font-semibold" },
-    { key: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap">{formatDate(r.date)}</span> },
-    { key: "business", header: "Business" },
-    { key: "shop", header: "Shop" },
-    { key: "category", header: "Category" },
+    {
+      key: "id",
+      header: "Expense",
+      cell: (r) => (
+        <CellStack
+          primary={<span className="whitespace-nowrap font-semibold">{r.id}</span>}
+          secondary={<span className="whitespace-nowrap">{formatDate(r.date)}</span>}
+        />
+      ),
+    },
+    { key: "shop", header: "Shop", cell: (r) => <CellStack primary={r.shop} secondary={r.business} /> },
     {
       key: "description",
       header: "Description",
       cell: (r) => (
-        <div className="max-w-64" title={r.description}>
+        <div className="max-w-48 2xl:max-w-80" title={r.description}>
           <CellStack primary={<span className="block truncate">{r.description}</span>} secondary={`Paid to ${r.paidTo}`} />
         </div>
       ),
     },
+    { key: "category", header: "Category" },
     {
       key: "amount",
       header: "Amount",
       align: "right",
-      cell: (r) => <span className="whitespace-nowrap font-semibold">{formatCurrency(r.amount)}</span>,
+      cell: (r) => (
+        <CellStack
+          primary={<span className="whitespace-nowrap font-semibold">{formatCurrency(r.amount)}</span>}
+          secondary={<span className="whitespace-nowrap">{r.paymentMethod}</span>}
+        />
+      ),
     },
-    { key: "paymentMethod", header: "Payment method", cell: (r) => <span className="whitespace-nowrap">{r.paymentMethod}</span> },
-    { key: "submittedBy", header: "Submitted by" },
-    { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
+    {
+      key: "status",
+      header: "Status",
+      cell: (r) => (
+        <div className="flex flex-col items-start gap-0.5">
+          <StatusBadge status={r.status} />
+          <span className="whitespace-nowrap text-xs text-muted">by {r.submittedBy}</span>
+        </div>
+      ),
+    },
   ];
 
   function confirmDelete() {
@@ -130,7 +150,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         columns={columns}
         rows={pageRows}
         getRowId={(r) => r.id}
-        minWidth={1300}
+        minWidth={880}
         toolbar={
           <FilterBar
             searchPlaceholder="Search by ID, description, paid to, invoice no. or person"
