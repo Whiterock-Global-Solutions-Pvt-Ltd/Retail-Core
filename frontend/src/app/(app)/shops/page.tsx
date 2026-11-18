@@ -24,10 +24,7 @@ async function ShopsPageContent() {
 
   return (
     <>
-      <PageHeader
-        actions={<Button href="/shops/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-          Add new shop
-        </Button>} title={""}      />
+      
       {/* key: start fresh when the scope changes */}
       <ShopTable key={`${scope.businessId}|${scope.shopId}`} initialRows={shops} />
     </>

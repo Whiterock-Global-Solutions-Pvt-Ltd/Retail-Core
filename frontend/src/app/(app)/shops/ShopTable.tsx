@@ -3,8 +3,9 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Pencil, Power, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import {
+  Button,
   CellStack,
   ConfirmDialog,
   DataTable,
@@ -151,37 +152,38 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
 
   return (
     <>
-      <StatGrid>
-        <StatCard label="Total shops" value={rows.length} />
-        <StatCard label="Active" value={activeCount} tone="success" />
-        <StatCard label="Inactive" value={rows.length - activeCount} />
-        <StatCard label="Open right now" value={openNowCount} />
-      </StatGrid>
-
       <DataTable
         columns={columns}
         rows={pageRows}
         getRowId={(r) => r.id}
         toolbar={
-          <FilterBar
-            searchPlaceholder="Search by code, shop, manager, phone or city"
-            search={search}
-            onSearchChange={(v) => {
-              setSearch(v);
-              setPage(1);
-            }}
-            filters={filterDefs}
-            values={filters}
-            onChange={(name, value) => {
-              setFilters((f) => ({ ...f, [name]: value }));
-              setPage(1);
-            }}
-            onClear={() => {
-              setFilters(EMPTY_FILTERS);
-              setSearch("");
-              setPage(1);
-            }}
-          />
+          <>
+            <FilterBar
+              searchPlaceholder="Search by code, shop, manager, phone or city"
+              search={search}
+              onSearchChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              filters={filterDefs}
+              values={filters}
+              onChange={(name, value) => {
+                setFilters((f) => ({ ...f, [name]: value }));
+                setPage(1);
+              }}
+              onClear={() => {
+                setFilters(EMPTY_FILTERS);
+                setSearch("");
+                setPage(1);
+              }}
+              actions={
+              <Button href="/shops/new" icon={<Plus className="size-4" aria-hidden="true" />}>
+                Add new shop
+              </Button>
+            }
+            />
+          </>
+          
         }
         actions={(r) => (
           <div className="inline-flex gap-1.5">

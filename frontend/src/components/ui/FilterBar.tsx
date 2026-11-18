@@ -25,6 +25,8 @@ interface FilterBarProps {
   onSearchChange?: (value: string) => void;
   /** Extra controls, e.g. a date input. */
   children?: ReactNode;
+  /** Buttons at the right end of the row, e.g. "Add new shop". */
+  actions?: ReactNode;
 }
 
 /** The row of search + dropdown filters used on every list page. */
@@ -37,6 +39,7 @@ export function FilterBar({
   search = "",
   onSearchChange,
   children,
+  actions,
 }: FilterBarProps) {
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-line p-4">
@@ -80,6 +83,7 @@ export function FilterBar({
           Clear filters
         </button>
       )}
+      {actions && <div className="ml-auto flex flex-wrap gap-2.5">{actions}</div>}
     </div>
   );
 }
