@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { StockNav } from "@/components/stock/StockNav";
 import { BarcodeManager } from "@/components/stock/BarcodeManager";
 import { getBarcodes, getProducts } from "@/lib/stock-data";
 import { getScope } from "@/lib/scope-server";
@@ -29,7 +27,6 @@ async function BarcodesPageContent() {
 
   return (
     <>
-      <StockNav />
       <BarcodeManager products={products} barcodes={barcodes} businesses={businesses} shops={shops} />
     </>
   );

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { StockNav } from "@/components/stock/StockNav";
-import { AdjustmentForm } from "@/components/stock/AdjustmentForm";
+import { AdjustmentsView } from "@/components/stock/AdjustmentsView";
 import { AdjustmentList } from "@/components/stock/AdjustmentList";
 import { getAdjustments, getProducts } from "@/lib/stock-data";
 import { getScope } from "@/lib/scope-server";
@@ -30,20 +28,16 @@ async function StockAdjustmentsPageContent({ searchParams }: Props) {
   const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
 
   return (
-    <>
-      <StockNav />
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <AdjustmentList adjustments={adjustments} products={products} businesses={businesses} shops={shops} />
-        <AdjustmentForm
-          // Re-mount when the ?product= link changes so the form picks it up.
-          key={product ?? "none"}
-          products={products}
-          adjustments={adjustments}
-          businesses={businesses}
-          shops={shops}
-          initialProductId={product}
-        />
-      </div>
-    </>
+    <AdjustmentsView
+      // Re-mount when the ?product= link changes so the drawer opens with that product.
+      key={product ?? "none"}
+      products={products}
+      adjustments={adjustments}
+      businesses={businesses}
+      shops={shops}
+      initialProductId={product}
+    >
+      <AdjustmentList adjustments={adjustments} products={products} businesses={businesses} shops={shops} />
+    </AdjustmentsView>
   );
 }

@@ -17,11 +17,20 @@ interface ModalProps {
 export function Modal({ open, onClose, title, description, children, footer }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+    useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (open) {
+      // A dialog left open on a page Next.js kept in the background is no longer modal: reopen it properly.
+      if (d.open && !d.matches(":modal")) d.close();
+      if (!d.open) d.showModal();
+    } else if (d.open) {
+      d.close();
+    }
+    // Close it when the page is left or hidden, so it never stays on top of the next page.
+    return () => {
+      if (d.open) d.close();
+    };
   }, [open]);
 
   return (

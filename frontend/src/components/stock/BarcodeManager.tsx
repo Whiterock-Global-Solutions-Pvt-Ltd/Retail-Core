@@ -20,6 +20,9 @@ import type { BarcodeFormat, Product, ProductBarcode } from "@/types/index";
 import { BarcodeSvg } from "./BarcodeSvg";
 import { Pill } from "./StockBadge";
 import { EmptyRow, HeadRow, PrintIcon, Th } from "./table-parts";
+import { Barcode, ScanLine } from "lucide-react";
+import { Drawer } from "@/components/ui/Drawer";
+import { StockNav } from "./StockNav";
 
 const inputCls =
   "h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
@@ -56,7 +59,8 @@ export function BarcodeManager({
   const [genFormat, setGenFormat] = useState<"Code 128" | "EAN-13">("Code 128");
   const [genPrimary, setGenPrimary] = useState(true);
   const genProduct = byId.get(genProductId);
-
+  /** Which side drawer is open: generate a new barcode, register a maker's barcode, or none. */
+  const [drawer, setDrawer] = useState<"generate" | "register" | null>(null);
   const generated = useMemo(() => {
     if (!genProduct) return "";
     if (genFormat === "EAN-13") {
@@ -134,45 +138,35 @@ export function BarcodeManager({
         </p>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Generate */}
-        <Card>
-          <CardHeader title="Generate internal barcode" description="For products without a maker's barcode" />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Product">
-              <select value={genProductId} onChange={(e) => setGenProductId(e.target.value)} className={inputCls}>
-                {sortedProducts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Barcode format">
-              <select
-                value={genFormat}
-                onChange={(e) => setGenFormat(e.target.value as "Code 128" | "EAN-13")}
-                className={inputCls}
-              >
-                <option>Code 128</option>
-                <option value="EAN-13">EAN-13 (in-store 200…)</option>
-              </select>
-            </Field>
-          </div>
+            <StockNav
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              icon={<ScanLine className="size-4" aria-hidden="true" />}
+              onClick={() => setDrawer("register")}
+            >
+              Register existing barcode
+            </Button>
+            <Button icon={<Barcode className="size-4" aria-hidden="true" />} onClick={() => setDrawer("generate")}>
+              Generate barcode
+            </Button>
+          </>
+        }
+      />
 
-          <div className="mt-4 flex flex-col items-center gap-1 rounded-lg border border-line bg-white p-4 text-center">
-            <p className="m-0 text-sm font-semibold">{genProduct?.name ?? "Choose a product"}</p>
-            {generated && <BarcodeSvg value={generated} format={genFormat} />}
-            {genProduct && <p className="m-0 text-sm font-bold">LKR {formatMoney(genProduct.sellingPrice)}</p>}
-          </div>
-
-          <label className="mt-3 flex items-center gap-2 text-[13px] text-gray-700">
-            <input type="checkbox" checked={genPrimary} onChange={(e) => setGenPrimary(e.target.checked)} />
-            Make this the product&apos;s primary barcode
-          </label>
-
-          <div className="mt-4 flex flex-wrap justify-end gap-2.5">
-            <Button variant="secondary" disabled={!generated} onClick={() => print([label(genProduct, generated, genFormat)])}>
+      <Drawer
+        open={drawer === "generate"}
+        onClose={() => setDrawer(null)}
+        title="Generate internal barcode"
+        description="For products without a maker's barcode"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={!generated}
+              onClick={() => print([label(genProduct, generated, genFormat)])}
+            >
               Print label
             </Button>
             <Button
@@ -188,97 +182,153 @@ export function BarcodeManager({
                       makePrimary: genPrimary,
                     }),
                   `Saved ${generated} for ${genProduct?.name}.`,
+                  () => setDrawer(null),
                 )
               }
             >
               Save barcode
             </Button>
-          </div>
-        </Card>
+          </>
+        }
+      >
+        <div className="grid gap-3">
+          <Field label="Product">
+            <select value={genProductId} onChange={(e) => setGenProductId(e.target.value)} className={inputCls}>
+              {sortedProducts.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Barcode format">
+            <select
+              value={genFormat}
+              onChange={(e) => setGenFormat(e.target.value as "Code 128" | "EAN-13")}
+              className={inputCls}
+            >
+              <option>Code 128</option>
+              <option value="EAN-13">EAN-13 (in-store 200…)</option>
+            </select>
+          </Field>
+        </div>
 
-        {/* Register existing */}
-        <Card>
-          <CardHeader title="Register existing barcode" description="Scan the maker's barcode on the pack" />
-          <div className="flex flex-col gap-3">
-            <Field label="Search product">
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name or code" className={inputCls} />
+        <div className="mt-4 flex flex-col items-center gap-1 rounded-lg border border-line bg-white p-4 text-center">
+          <p className="m-0 text-sm font-semibold">{genProduct?.name ?? "Choose a product"}</p>
+          {generated && <BarcodeSvg value={generated} format={genFormat} />}
+          {genProduct && <p className="m-0 text-sm font-bold">LKR {formatMoney(genProduct.sellingPrice)}</p>}
+        </div>
+
+        <label className="mt-3 flex items-center gap-2 text-[13px] text-gray-700">
+          <input type="checkbox" checked={genPrimary} onChange={(e) => setGenPrimary(e.target.checked)} />
+          Make this the product&apos;s primary barcode
+        </label>
+      </Drawer>
+
+      <Drawer
+        open={drawer === "register"}
+        onClose={() => setDrawer(null)}
+        title="Register existing barcode"
+        description="Scan the maker's barcode on the pack"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDrawer(null)}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!regProduct || !regValue.trim() || !!regError || regTaken || pending}
+              onClick={() =>
+                run(
+                  () =>
+                    createBarcode({
+                      productId: regProduct!.id,
+                      value: regValue,
+                      format: regFormat,
+                      source: "Existing",
+                      makePrimary: regPrimary,
+                    }),
+                  `Registered ${regValue.trim()} for ${regProduct?.name}.`,
+                  () => {
+                    setRegValue("");
+                    setDrawer(null);
+                  },
+                )
+              }
+            >
+              Save
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <Field label="Search product">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Name or code"
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Product">
+            <select
+              value={regProduct?.id ?? ""}
+              onChange={(e) => setRegProductId(e.target.value)}
+              className={inputCls}
+              disabled={!matches.length}
+            >
+              {matches.length === 0 && <option value="">No matching products</option>}
+              {matches.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.code})
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
+            <Field label="Barcode" hint="Scan with a reader or type it">
+              <input
+                value={regValue}
+                onChange={(e) => setRegValue(e.target.value)}
+                placeholder="e.g. 4792081010011"
+                className={cn(inputCls, "font-mono")}
+              />
             </Field>
-            <Field label="Product">
+            <Field label="Barcode type">
               <select
-                value={regProduct?.id ?? ""}
-                onChange={(e) => setRegProductId(e.target.value)}
+                value={regFormat}
+                onChange={(e) => setRegFormat(e.target.value as BarcodeFormat)}
                 className={inputCls}
-                disabled={!matches.length}
               >
-                {matches.length === 0 && <option value="">No matching products</option>}
-                {matches.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.code})
-                  </option>
-                ))}
+                <option>EAN-13</option>
+                <option>UPC-A</option>
+                <option>Code 128</option>
               </select>
             </Field>
-            <div className="grid gap-3 sm:grid-cols-[1fr_160px]">
-              <Field label="Barcode" hint="Scan with a reader or type it">
-                <input
-                  value={regValue}
-                  onChange={(e) => setRegValue(e.target.value)}
-                  placeholder="e.g. 4792081010011"
-                  className={cn(inputCls, "font-mono")}
-                />
-              </Field>
-              <Field label="Barcode type">
-                <select value={regFormat} onChange={(e) => setRegFormat(e.target.value as BarcodeFormat)} className={inputCls}>
-                  <option>EAN-13</option>
-                  <option>UPC-A</option>
-                  <option>Code 128</option>
-                </select>
-              </Field>
-            </div>
-
-            <div className="rounded-lg bg-gray-50 px-3.5 py-3 text-[13px]">
-              <p className="m-0 mb-1.5 font-semibold">Validation</p>
-              {!regValue.trim() ? (
-                <p className="m-0 text-muted">Enter or scan a barcode to check it.</p>
-              ) : (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                  <li className={regError ? "text-red-700" : "text-green-700"}>{regError ?? `Valid ${regFormat} barcode`}</li>
-                  <li className={regTaken ? "text-red-700" : "text-green-700"}>
-                    {regTaken ? "Another product already uses this barcode" : "No other product uses this barcode"}
-                  </li>
-                </ul>
-              )}
-            </div>
-
-            <label className="flex items-center gap-2 text-[13px] text-gray-700">
-              <input type="checkbox" checked={regPrimary} onChange={(e) => setRegPrimary(e.target.checked)} />
-              Make this the product&apos;s primary barcode
-            </label>
-
-            <div className="flex justify-end">
-              <Button
-                disabled={!regProduct || !regValue.trim() || !!regError || regTaken || pending}
-                onClick={() =>
-                  run(
-                    () =>
-                      createBarcode({
-                        productId: regProduct!.id,
-                        value: regValue,
-                        format: regFormat,
-                        source: "Existing",
-                        makePrimary: regPrimary,
-                      }),
-                    `Registered ${regValue.trim()} for ${regProduct?.name}.`,
-                    () => setRegValue(""),
-                  )
-                }
-              >
-                Save
-              </Button>
-            </div>
           </div>
-        </Card>
-      </div>
+
+          <div className="rounded-lg bg-gray-50 px-3.5 py-3 text-[13px]">
+            <p className="m-0 mb-1.5 font-semibold">Validation</p>
+            {!regValue.trim() ? (
+              <p className="m-0 text-muted">Enter or scan a barcode to check it.</p>
+            ) : (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                <li className={regError ? "text-red-700" : "text-green-700"}>
+                  {regError ?? `Valid ${regFormat} barcode`}
+                </li>
+                <li className={regTaken ? "text-red-700" : "text-green-700"}>
+                  {regTaken ? "Another product already uses this barcode" : "No other product uses this barcode"}
+                </li>
+              </ul>
+            )}
+          </div>
+
+          <label className="flex items-center gap-2 text-[13px] text-gray-700">
+            <input type="checkbox" checked={regPrimary} onChange={(e) => setRegPrimary(e.target.checked)} />
+            Make this the product&apos;s primary barcode
+          </label>
+        </div>
+      </Drawer>
+        
 
       {/* List */}
       <Card>

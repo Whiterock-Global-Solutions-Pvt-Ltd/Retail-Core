@@ -28,7 +28,6 @@ async function StockMovementsPageContent() {
 
   return (
     <>
-      <StockNav />
       <StockAlerts products={products} businesses={businesses} shops={shops} />
       <MovementTable movements={movements} products={products} businesses={businesses} shops={shops} />
     </>
