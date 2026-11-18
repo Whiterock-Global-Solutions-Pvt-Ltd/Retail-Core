@@ -31,7 +31,6 @@ async function SupplierProfileContent({ params }: Props) {
     <>
       <PageHeader
         title={data.supplier.name}
-        back={{ href: "/suppliers", label: "Back to suppliers" }}
         actions={
           <Button
             href={`/suppliers/${data.supplier.id}/edit`}

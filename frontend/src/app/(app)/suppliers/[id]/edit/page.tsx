@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, PageSkeleton } from "@/components";
 import { getSupplier, getSupplierDocuments } from "@/lib/suppliers";
-import { SupplierForm } from "../../SupplierForm";
+import { SupplierForm } from "../../../../../components/suppliers/SupplierForm";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -28,10 +28,6 @@ async function EditSupplier({ params }: Props) {
 
   return (
     <>
-      <PageHeader
-        title={`Edit ${supplier.name}`}
-        back={{ href: `/suppliers/${supplier.id}`, label: "Back to supplier profile" }}
-      />
       <SupplierForm supplier={supplier} documents={documents} />
     </>
   );

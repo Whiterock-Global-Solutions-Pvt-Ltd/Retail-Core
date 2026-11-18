@@ -38,7 +38,6 @@ async function ShopDetails({ params }: Props) {
     <>
       <PageHeader
         title={shop.name}
-        back={{ href: "/shops", label: "Back to shops" }}
         actions={
           <Button href={`/shops/${shop.id}/edit`} icon={<Pencil className="size-4" aria-hidden="true" />}>
             Edit shop

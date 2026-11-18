@@ -46,9 +46,6 @@ async function ProductPageContent({ params }: Props) {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <Link href="/stock/products" className="text-[13px] font-medium text-brand no-underline hover:underline">
-            ← Back to products
-          </Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 text-[28px] font-bold">{product.name}</h1>
             {product.active ? <StockStatusBadge status={status} /> : <Pill>Inactive</Pill>}
@@ -65,7 +62,6 @@ async function ProductPageContent({ params }: Props) {
           <DeleteProductButton id={product.id} name={product.name} quantity={product.quantity} variant="button" redirectTo="/stock/products" />
         </div>
       </header>
-      <StockNav />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>

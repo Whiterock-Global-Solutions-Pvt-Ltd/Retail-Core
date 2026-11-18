@@ -35,9 +35,6 @@ async function SalesRecordView({ params }: Props) {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <Link href="/sales" className="text-[13px] font-medium text-brand no-underline hover:underline">
-            ← Back to sales history
-          </Link>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 text-[28px] font-bold">{record.id}</h1>
             <StatusBadge status={record.status} />

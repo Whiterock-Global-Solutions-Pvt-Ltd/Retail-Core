@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Pencil } from "lucide-react";
-import { DataTable, FilterBar, IconButton, Pagination, StatusBadge, type Column, type FilterDef } from "@/components";
+import { Eye, Pencil, Plus } from "lucide-react";
+import { Button, CellStack, DataTable, FilterBar, IconButton, Pagination, StatusBadge, type Column, type FilterDef } from "@/components";
 import { PAYMENT_TERMS, SUPPLIER_CATEGORIES, type SupplierRecord } from "@/lib/suppliers";
 
 const PAGE_SIZE = 10;
@@ -42,26 +42,38 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
   const currentPage = Math.min(page, totalPages);
   const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
+    // Related details share one cell (name + ID + company, person + phone, category + terms) so the table fits the screen.
   const columns: Column<SupplierRecord>[] = [
     {
-      key: "id",
-      header: "Supplier ID",
+      key: "name",
+      header: "Supplier",
       cell: (r) => (
-        <Link href={`/suppliers/${r.id}`} className="whitespace-nowrap font-semibold text-brand hover:text-brand-hover hover:underline">
-          {r.id}
-        </Link>
+        <CellStack
+          primary={
+            <Link href={`/suppliers/${r.id}`} className="text-ink no-underline hover:underline">
+              {r.name}
+            </Link>
+          }
+          secondary={
+            <>
+              <span className="font-semibold text-brand">{r.id}</span> · {r.company}
+            </>
+          }
+        />
       ),
     },
-    { key: "name", header: "Supplier name", className: "font-medium" },
-    { key: "company", header: "Company name" },
-    { key: "contactPerson", header: "Contact person" },
     {
-      key: "phone",
-      header: "Phone",
+      key: "contactPerson",
+      header: "Contact",
       cell: (r) => (
-        <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="whitespace-nowrap hover:underline">
-          {r.phone}
-        </a>
+        <CellStack
+          primary={r.contactPerson}
+          secondary={
+            <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="whitespace-nowrap hover:underline">
+              {r.phone}
+            </a>
+          }
+        />
       ),
     },
     {
@@ -69,15 +81,18 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
       header: "Email",
       cell: (r) =>
         r.email ? (
-          <a href={`mailto:${r.email}`} className="hover:underline">
+          <a href={`mailto:${r.email}`} className="break-all hover:underline">
             {r.email}
           </a>
         ) : (
           <span className="text-muted">—</span>
         ),
     },
-    { key: "category", header: "Category" },
-    { key: "paymentTerms", header: "Payment terms", cell: (r) => <span className="whitespace-nowrap">{r.paymentTerms}</span> },
+    {
+      key: "category",
+      header: "Category / terms",
+      cell: (r) => <CellStack primary={r.category} secondary={r.paymentTerms} />,
+    },
     { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
   ];
 
@@ -86,7 +101,7 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
       columns={columns}
       rows={pageRows}
       getRowId={(r) => r.id}
-      minWidth={1250}
+      minWidth={760}
       toolbar={
         <FilterBar
           searchPlaceholder="Search by ID, name, company, contact, phone or email"
@@ -106,6 +121,11 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
             setSearch("");
             setPage(1);
           }}
+          actions={
+            <Button href="/suppliers/new" icon={<Plus className="size-4" aria-hidden="true" />}>
+              Add supplier
+            </Button>
+          }
         />
       }
       actions={(r) => (

@@ -29,7 +29,7 @@ async function EditShop({ params }: Props) {
 
   return (
     <>
-      <PageHeader title={`Edit ${shop.name}`} back={{ href: `/shops/${shop.id}`, label: "Back to shop details" }} />
+      <PageHeader title={`Edit ${shop.name}`}  />
       <ShopForm shop={shop} />
     </>
   );

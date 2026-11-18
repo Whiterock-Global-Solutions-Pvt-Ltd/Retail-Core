@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { Button, PageHeader, StatCard, StatGrid } from "@/components";
 import { formatCurrency } from "@/lib/utils";
 import { getAllPurchases, getSuppliers, outstandingOf } from "@/lib/suppliers";
-import { SupplierTable } from "./SupplierTable";
+import { SupplierTable } from "../../../components/suppliers/SupplierTable";
 
 export const metadata: Metadata = { title: "Suppliers" };
 
@@ -16,26 +16,6 @@ export default async function SuppliersPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Supplier Management"
-        title="Suppliers"
-        actions={
-          <Button href="/suppliers/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-            Add supplier
-          </Button>
-        }
-      />
-      <StatGrid>
-        <StatCard label="Total suppliers" value={suppliers.length} />
-        <StatCard label="Active" value={active} tone="success" />
-        <StatCard label="Outstanding balance" value={formatCurrency(outstanding)} hint="Owed across all suppliers" />
-        <StatCard
-          label="Overdue purchase orders"
-          value={overdue}
-          tone={overdue > 0 ? "danger" : "default"}
-          hint={overdue > 0 ? "Past their due date" : "Nothing overdue"}
-        />
-      </StatGrid>
       <SupplierTable rows={suppliers} />
     </>
   );

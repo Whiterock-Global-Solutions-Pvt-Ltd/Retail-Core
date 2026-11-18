@@ -230,26 +230,6 @@ export function SupplierForm({ supplier, documents = [] }: SupplierFormProps) {
             />
           </FormSection>
 
-          <FormSection title="Tax & payment terms" columns={2}>
-            <TextField
-              label="Tax / registration number"
-              name="tax_number"
-              placeholder="e.g. PV 00123456"
-              hint="Optional"
-              defaultValue={supplier?.taxNumber}
-            />
-            <SelectField
-              label="Payment terms"
-              name="payment_terms"
-              required
-              placeholder="Select payment terms"
-              options={PAYMENT_TERMS}
-              defaultValue={supplier?.paymentTerms ?? ""}
-              hint="“Net 30 days” = pay within 30 days of the purchase"
-              error={errors.payment_terms}
-            />
-          </FormSection>
-
           <FormSection title="Bank details" description="Optional. Used when you pay this supplier by bank transfer." columns={2}>
             <TextField
               label="Bank name"
@@ -272,6 +252,30 @@ export function SupplierForm({ supplier, documents = [] }: SupplierFormProps) {
               placeholder="e.g. 0071234521"
               defaultValue={supplier?.bankAccountNumber}
               error={errors.bank_account_number}
+            />
+          </FormSection>
+
+        </form>
+      }
+      aside={
+        <>
+          <FormSection title="Tax & payment terms" columns={1}>
+            <TextField
+              label="Tax / registration number"
+              name="tax_number"
+              placeholder="e.g. PV 00123456"
+              hint="Optional"
+              defaultValue={supplier?.taxNumber}
+            />
+            <SelectField
+              label="Payment terms"
+              name="payment_terms"
+              required
+              placeholder="Select payment terms"
+              options={PAYMENT_TERMS}
+              defaultValue={supplier?.paymentTerms ?? ""}
+              hint="“Net 30 days” = pay within 30 days of the purchase"
+              error={errors.payment_terms}
             />
           </FormSection>
 
@@ -314,22 +318,6 @@ export function SupplierForm({ supplier, documents = [] }: SupplierFormProps) {
             submitLabel={isEdit ? "Save changes" : "Save supplier"}
             submitting={saving}
           />
-        </form>
-      }
-      aside={
-        <>
-          <KeyValueList
-            title="Record info"
-            items={[
-              { label: "Supplier ID", value: supplier?.id ?? "Generated on save" },
-              { label: "Created date", value: supplier ? formatDate(supplier.createdAt) : "On save" },
-              { label: "Created by", value: supplier?.createdBy ?? user.fullName },
-            ]}
-          />
-          <Alert>
-            Fields marked <span className="font-semibold text-red-600">*</span> are required. Bank details and documents can
-            be added later.
-          </Alert>
         </>
       }
     />

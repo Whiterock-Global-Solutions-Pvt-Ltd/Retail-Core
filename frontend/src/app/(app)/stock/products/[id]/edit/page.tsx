@@ -34,11 +34,9 @@ async function EditProductPageContent({ params }: Props) {
     <>
       <header className="flex flex-col gap-1.5">
         <Link href={`/stock/products/${product.id}`} className="text-[13px] font-medium text-brand no-underline hover:underline">
-          ← Back to {product.name}
         </Link>
         <h1 className="m-0 text-[28px] font-bold">Edit product</h1>
       </header>
-      <StockNav />
       <ProductForm
         businesses={businesses}
         shops={shops}
