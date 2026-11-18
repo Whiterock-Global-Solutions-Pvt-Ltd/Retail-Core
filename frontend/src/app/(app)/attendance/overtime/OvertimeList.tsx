@@ -89,13 +89,6 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
 
   return (
     <>
-      <StatGrid>
-        <StatCard label="Overtime hours" value={formatDuration(sumMinutes(filtered.filter((r) => r.approval !== "Rejected")))} hint={`${filtered.length} entries`} />
-        <StatCard label="Approved overtime pay" value={formatCurrency(sumAmount(approved))} tone="success" />
-        <StatCard label="Waiting for approval" value={formatCurrency(sumAmount(pending))} tone={pending.length ? "warning" : "default"} hint={`${pending.length} entries`} />
-        <StatCard label="Staff with overtime" value={new Set(filtered.map((r) => r.employee.id)).size} />
-      </StatGrid>
-
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <DataTable
           columns={columns}

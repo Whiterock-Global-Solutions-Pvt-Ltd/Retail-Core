@@ -103,13 +103,6 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
         </Button>
       </div>
 
-      <StatGrid>
-        <StatCard label="Requests to review" value={pending.length} tone={pending.length ? "warning" : "default"} />
-        <StatCard label="On leave today" value={onLeaveToday} />
-        <StatCard label="Upcoming approved" value={upcoming} />
-        <StatCard label="Approved leave days" value={approvedDays} />
-      </StatGrid>
-
       {flash && <Alert tone="success">{flash}</Alert>}
       {!canApprove && pending.length > 0 && <Alert>Only managers with attendance approval rights can approve or reject requests.</Alert>}
 

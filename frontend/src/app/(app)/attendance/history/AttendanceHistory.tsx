@@ -25,7 +25,7 @@ import {
   type AttendanceRecord,
   type Employee,
 } from "@/lib/attendance";
-import { AuditHistoryModal } from "../AuditHistoryModal";
+import { AuditHistoryModal } from "../../../../components/attendance/AuditHistoryModal";
 
 interface AttendanceHistoryProps {
   employees: Employee[];
@@ -108,13 +108,6 @@ export function AttendanceHistory({ employees, records }: AttendanceHistoryProps
 
       {employee && (
         <>
-          <StatGrid>
-            <StatCard label="Days worked" value={count("Present") + count("Late") + count("Half-day")} hint={`${count("Late")} late · ${count("Half-day")} half-day`} />
-            <StatCard label="Absent" value={count("Absent")} tone={count("Absent") > 0 ? "danger" : "default"} hint={`${count("Holiday")} on holiday`} />
-            <StatCard label="Total hours" value={formatDuration(worked)} hint="Rejected records not counted" />
-            <StatCard label="Overtime" value={formatDuration(overtime)} tone="success" />
-          </StatGrid>
-
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
             <DataTable
               columns={columns}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
 import { getAttendance, getEmployees, getWageInputs } from "@/lib/attendance";
-import { AttendanceTabs } from "../AttendanceTabs";
+import { AttendanceTabs } from "../../../../components/attendance/AttendanceTabs";
 import { WageReport } from "../wages/WageReport";
 
 export const metadata: Metadata = { title: "Staff wage reports" };
@@ -11,7 +11,6 @@ export default async function WageReportsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Staff Attendance" title="Staff wage reports by branch" />
       <AttendanceTabs />
       <WageReport employees={employees} records={records} initialApprovals={approvals} advances={advances} />
     </>

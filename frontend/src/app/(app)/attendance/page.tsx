@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
 import { getAttendance, getEmployees, getRota } from "@/lib/attendance";
-import { AttendanceTabs } from "./AttendanceTabs";
-import { DailyAttendance } from "../attendance/DailyAttendance";
+import { AttendanceTabs } from "../../../components/attendance/AttendanceTabs";
+import { DailyAttendance } from "../../../components/attendance/DailyAttendance";
 
 export const metadata: Metadata = { title: "Daily attendance" };
 
@@ -11,7 +11,6 @@ export default async function DailyAttendancePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Staff Attendance" title="Daily attendance" />
       <AttendanceTabs />
       <DailyAttendance employees={employees} initialRecords={records} rota={rota} />
     </>

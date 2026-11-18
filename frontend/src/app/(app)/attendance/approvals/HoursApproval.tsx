@@ -30,7 +30,7 @@ import {
   type AttendanceRecord,
   type Employee,
 } from "@/lib/attendance";
-import { AuditHistoryModal } from "../AuditHistoryModal";
+import { AuditHistoryModal } from "../../../../components/attendance/AuditHistoryModal";
 
 export function HoursApproval({ employees, initialRecords }: { employees: Employee[]; initialRecords: AttendanceRecord[] }) {
   const { businessId, shopId, shops, user, can } = useApp();
@@ -150,13 +150,6 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
 
   return (
     <>
-      <StatGrid>
-        <StatCard label="Waiting for approval" value={pending.length} tone={pending.length ? "warning" : "default"} />
-        <StatCard label="Hours waiting" value={formatDuration(pendingMinutes)} />
-        <StatCard label="Overtime pay waiting" value={formatCurrency(pendingOtPay)} />
-        <StatCard label="Edited after approval" value={editedAfterApproval} tone={editedAfterApproval ? "warning" : "default"} hint="Check these carefully" />
-      </StatGrid>
-
       {flash && <Alert tone="success">{flash}</Alert>}
       {!canApprove && <Alert tone="warning">You can see submitted hours, but only managers with attendance approval rights can approve them.</Alert>}
 

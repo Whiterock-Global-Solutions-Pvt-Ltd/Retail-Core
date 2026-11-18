@@ -135,13 +135,6 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
         </Button>
       </div>
 
-      <StatGrid>
-        <StatCard label="Total payable" value={formatCurrency(sum(rows, "totalPayable"))} hint={`${rows.length} employees · ${monthLabel(period)}`} />
-        <StatCard label="Basic wages" value={formatCurrency(sum(rows, "basicWage"))} />
-        <StatCard label="Overtime pay" value={formatCurrency(sum(rows, "overtimeAmount"))} tone="success" />
-        <StatCard label="Deductions" value={formatCurrency(sum(rows, "deductions"))} hint="EPF + salary advances" />
-      </StatGrid>
-
       {flash && <Alert tone="success">{flash}</Alert>}
       {pendingRecords > 0 && (
         <Alert tone="warning">

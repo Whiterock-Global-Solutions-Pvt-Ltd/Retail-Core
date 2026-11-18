@@ -165,14 +165,7 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
           Copy previous week
         </Button>
       </div>
-
-      <StatGrid>
-        <StatCard label="Shifts this week" value={weekShifts.filter((s) => s.status !== "Cancelled").length} />
-        <StatCard label="Scheduled hours" value={formatDuration(totalMinutes)} />
-        <StatCard label="Staff scheduled" value={`${scheduledPeople} / ${team.length}`} />
-        <StatCard label="Missed shifts" value={weekShifts.filter((s) => s.status === "Missed").length} tone="danger" />
-      </StatGrid>
-
+      
       {flash && <Alert tone="success">{flash}</Alert>}
 
       <DataTable

@@ -199,13 +199,6 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
         </span>
       </div>
 
-      <StatGrid>
-        <StatCard label="At work" value={working} tone="success" hint={`${late} late`} />
-        <StatCard label="Not recorded yet" value={notRecorded} tone={notRecorded > 0 && !isFuture ? "warning" : "default"} hint="Scheduled, no attendance" />
-        <StatCard label="Absent" value={absent} tone={absent > 0 ? "danger" : "default"} />
-        <StatCard label="On holiday" value={holiday} />
-      </StatGrid>
-
       {flash && <Alert tone="success">{flash}</Alert>}
       {isFuture && <Alert>This date is in the future. You can see who is scheduled, but attendance can only be recorded on the day.</Alert>}
 
