@@ -3,9 +3,9 @@ import { UserPlus } from "lucide-react";
 import { Button, PageHeader } from "@/components";
 import { getAttendance } from "@/lib/attendance";
 import { getStaff } from "@/lib/staff";
-import { StaffTable } from "../staff/StaffTable";
-import { StaffTabs } from "./StaffTabs";
-
+import { StaffTable } from "@/components/staff/StaffTable";
+import { StaffTabs } from "@/components/staff/StaffTabs";
+import { Plus} from "lucide-react";
 export const metadata: Metadata = { title: "Staff" };
 
 export default async function StaffPage() {
@@ -17,16 +17,13 @@ export default async function StaffPage() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Staff Management"
-        title="Staff"
+      <StaffTabs 
         actions={
-          <Button href="/staff/new" icon={<UserPlus className="size-4" aria-hidden="true" />}>
+          <Button href="/staff/new" icon={<Plus className="size-4" aria-hidden="true" />}>
             Add employee
           </Button>
         }
       />
-      <StaffTabs />
       <StaffTable initialRows={staff} attendanceCount={attendanceCount} />
     </>
   );

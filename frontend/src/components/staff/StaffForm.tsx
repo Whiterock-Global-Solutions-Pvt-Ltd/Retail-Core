@@ -300,7 +300,79 @@ export function StaffForm({ member, documents = [], existing, nextCode }: StaffF
             />
           </FormSection>
 
-          <FormSection title="Employment" columns={2}>
+          <FormSection title="Pay & working hours" columns={2}>
+            <SelectField
+              label="Payment frequency"
+              name="pay_frequency"
+              required
+              value={payFrequency}
+              onChange={(e) => setPayFrequency(e.target.value as PayFrequency)}
+              options={PAY_FREQUENCIES}
+            />
+            <TextField
+              label={`Basic salary / wage rate (LKR per ${{ Monthly: "month", Weekly: "week", Daily: "day", Hourly: "hour" }[payFrequency]})`}
+              name="wage"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              required
+              value={wageAmount}
+              onChange={(e) => setWageAmount(e.target.value)}
+              error={errors.wage}
+            />
+            <CalculatedField
+              label="Hourly rate (for attendance pay and overtime)"
+              value={hourly ? `${formatCurrency(hourly)} / hour` : "—"}
+              hint={
+                payFrequency === "Hourly"
+                  ? "Same as the wage rate"
+                  : `Salary ÷ ${{ Monthly: STAFF_RULES.hoursPerMonth, Weekly: STAFF_RULES.hoursPerWeek, Daily: STAFF_RULES.hoursPerDay }[payFrequency]} hours`
+              }
+              full
+            />
+            <TextField label="Usual shift start" name="shift_start" type="time" defaultValue={member?.shiftStart ?? "08:00"} />
+            <TextField label="Usual shift end" name="shift_end" type="time" defaultValue={member?.shiftEnd ?? "17:00"} error={errors.shift_end} />
+            <div className="col-span-full flex flex-col gap-1">
+              <CheckboxChips
+                label="Working days"
+                options={dayLabels}
+                value={WORK_DAYS.filter((d) => workDays.includes(d.value)).map((d) => d.label)}
+                onChange={(labels) => {
+                  setWorkDays(WORK_DAYS.filter((d) => labels.includes(d.label)).map((d) => d.value));
+                  setDirty(true);
+                  setErrors((prev) => withoutKey(prev, "work_days"));
+                }}
+              />
+              {errors.work_days && <p className="text-xs text-red-700">{errors.work_days}</p>}
+              <p className="text-xs text-muted">The usual shift and days are used as defaults in the weekly rota.</p>
+            </div>
+          </FormSection>
+
+          <FormSection title="Notes">
+            <TextAreaField label="Notes" name="notes" placeholder="Anything HR or the branch should know (optional)" defaultValue={member?.notes} />
+          </FormSection>
+
+        </form>
+      }
+      aside={
+        <>
+        <Alert>
+            {isEdit
+              ? "Changing the position, branch, pay, contract type or status adds an entry to Employment history."
+              : "After saving, the employee can clock in with their share code and appears in the weekly rota."}
+          </Alert>
+          
+          <KeyValueList
+            title="Record info"
+            items={[
+              { label: "Employee ID", value: member?.id ?? "Generated on save" },
+              { label: "Created date", value: member ? formatDate(member.createdAt) : "On save" },
+              { label: "Created by", value: member?.createdBy ?? user.fullName },
+            ]}
+          />
+          
+          <FormSection title="Employment" columns={1}>
             <TextField
               label="Job position"
               name="position"
@@ -373,55 +445,6 @@ export function StaffForm({ member, documents = [], existing, nextCode }: StaffF
             />
           </FormSection>
 
-          <FormSection title="Pay & working hours" columns={2}>
-            <SelectField
-              label="Payment frequency"
-              name="pay_frequency"
-              required
-              value={payFrequency}
-              onChange={(e) => setPayFrequency(e.target.value as PayFrequency)}
-              options={PAY_FREQUENCIES}
-            />
-            <TextField
-              label={`Basic salary / wage rate (LKR per ${{ Monthly: "month", Weekly: "week", Daily: "day", Hourly: "hour" }[payFrequency]})`}
-              name="wage"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
-              required
-              value={wageAmount}
-              onChange={(e) => setWageAmount(e.target.value)}
-              error={errors.wage}
-            />
-            <CalculatedField
-              label="Hourly rate (for attendance pay and overtime)"
-              value={hourly ? `${formatCurrency(hourly)} / hour` : "—"}
-              hint={
-                payFrequency === "Hourly"
-                  ? "Same as the wage rate"
-                  : `Salary ÷ ${{ Monthly: STAFF_RULES.hoursPerMonth, Weekly: STAFF_RULES.hoursPerWeek, Daily: STAFF_RULES.hoursPerDay }[payFrequency]} hours`
-              }
-              full
-            />
-            <TextField label="Usual shift start" name="shift_start" type="time" defaultValue={member?.shiftStart ?? "08:00"} />
-            <TextField label="Usual shift end" name="shift_end" type="time" defaultValue={member?.shiftEnd ?? "17:00"} error={errors.shift_end} />
-            <div className="col-span-full flex flex-col gap-1">
-              <CheckboxChips
-                label="Working days"
-                options={dayLabels}
-                value={WORK_DAYS.filter((d) => workDays.includes(d.value)).map((d) => d.label)}
-                onChange={(labels) => {
-                  setWorkDays(WORK_DAYS.filter((d) => labels.includes(d.label)).map((d) => d.value));
-                  setDirty(true);
-                  setErrors((prev) => withoutKey(prev, "work_days"));
-                }}
-              />
-              {errors.work_days && <p className="text-xs text-red-700">{errors.work_days}</p>}
-              <p className="text-xs text-muted">The usual shift and days are used as defaults in the weekly rota.</p>
-            </div>
-          </FormSection>
-
           <FormSection title="Documents" description="NIC copy, CV, appointment letter, certificates.">
             {documents.length > 0 && (
               <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
@@ -444,29 +467,8 @@ export function StaffForm({ member, documents = [], existing, nextCode }: StaffF
               }}
             />
           </FormSection>
-
-          <FormSection title="Notes">
-            <TextAreaField label="Notes" name="notes" placeholder="Anything HR or the branch should know (optional)" defaultValue={member?.notes} />
-          </FormSection>
-
+          
           <FormActions cancelHref={isEdit ? `/staff/${member.id}` : "/staff"} submitLabel={isEdit ? "Save changes" : "Save employee"} submitting={saving} />
-        </form>
-      }
-      aside={
-        <>
-          <KeyValueList
-            title="Record info"
-            items={[
-              { label: "Employee ID", value: member?.id ?? "Generated on save" },
-              { label: "Created date", value: member ? formatDate(member.createdAt) : "On save" },
-              { label: "Created by", value: member?.createdBy ?? user.fullName },
-            ]}
-          />
-          <Alert>
-            {isEdit
-              ? "Changing the position, branch, pay, contract type or status adds an entry to Employment history."
-              : "After saving, the employee can clock in with their share code and appears in the weekly rota."}
-          </Alert>
         </>
       }
     />

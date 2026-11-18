@@ -36,7 +36,10 @@ export function Modal({ open, onClose, title, description, children, footer }: M
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // Ignore a "close" that arrives after the dialog was already reopened (React dev mode runs effects twice).
+      onClose={() => {
+        if (!ref.current?.open) onClose();
+      }}
       onClick={(e) => e.target === ref.current && onClose()}
       className="m-auto w-[min(520px,calc(100%-32px))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
     >

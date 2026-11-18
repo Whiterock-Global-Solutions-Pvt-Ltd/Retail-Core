@@ -9,8 +9,6 @@ import {
   DataTable,
   FilterBar,
   Pagination,
-  StatCard,
-  StatGrid,
   useApp,
   type Column,
   type FilterDef,
@@ -20,7 +18,8 @@ import { formatDate } from "@/lib/utils";
 import { downloadCsv } from "@/lib/csv";
 import { inScope } from "@/lib/attendance";
 import type { EmploymentEvent, EmploymentEventType, StaffMember } from "@/lib/staff";
-import { StaffAvatar } from "../StaffAvatar";
+import { StaffAvatar } from "@/components/staff/StaffAvatar";
+import { StaffTabs } from "@/components/staff/StaffTabs";
 
 const EVENT_TONE: Record<EmploymentEventType, Tone> = {
   Joined: "success",
@@ -108,18 +107,18 @@ export function EmploymentHistory({ staff, events }: { staff: StaffMember[]; eve
 
   return (
     <>
-      <div className="flex justify-end">
-        <Button variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} onClick={exportCsv} disabled={filtered.length === 0}>
-          Download CSV
-        </Button>
-      </div>
-
-      <StatGrid>
-        <StatCard label="Joined" value={count("Joined")} tone="success" />
-        <StatCard label="Left" value={count("Left")} tone={count("Left") ? "danger" : "default"} />
-        <StatCard label="Promotions & transfers" value={count("Promotion") + count("Transfer")} />
-        <StatCard label="Pay changes" value={count("Pay change")} />
-      </StatGrid>
+     <StaffTabs
+        actions={
+          <Button
+            variant="secondary"
+            icon={<Download className="size-4" aria-hidden="true" />}
+            onClick={exportCsv}
+            disabled={filtered.length === 0}
+          >
+            Download CSV
+          </Button>
+        }
+      />
 
       <DataTable
         columns={columns}

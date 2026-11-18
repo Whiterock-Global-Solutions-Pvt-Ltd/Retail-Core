@@ -51,7 +51,7 @@ import {
   type StaffDocument,
   type StaffMember,
 } from "@/lib/staff";
-import { StaffAvatar } from "../StaffAvatar";
+import { StaffAvatar } from "@/components/staff/StaffAvatar";
 
 type TabId = "personal" | "employment" | "branches" | "attendance" | "rota" | "holidays" | "overtime" | "wages" | "documents";
 

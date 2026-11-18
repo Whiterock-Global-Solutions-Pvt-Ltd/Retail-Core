@@ -39,7 +39,10 @@ export function Drawer({ open, onClose, title, description, children, footer }: 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // Ignore a "close" that arrives after the dialog was already reopened (React dev mode runs effects twice).
+      onClose={() => {
+        if (!ref.current?.open) onClose();
+      }}
       onClick={(e) => e.target === ref.current && onClose()}
       className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(480px,100%)] max-w-none border-0 border-l border-line bg-surface p-0 text-ink shadow-2xl transition-transform duration-200 ease-out backdrop:bg-black/40 starting:open:translate-x-full"
     >
