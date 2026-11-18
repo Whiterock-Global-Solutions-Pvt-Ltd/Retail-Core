@@ -5,7 +5,7 @@ import { Button, PageHeader } from "@/components";
 import { getShops } from "@/lib/shops";
 import { getScope } from "@/lib/scope-server";
 import { scopeShops } from "@/lib/scope";
-import { ShopTable } from "./ShopTable";
+import { ShopTable } from "../../../components/shops/ShopTable";
 
 export const metadata: Metadata = { title: "Shops" };
 
