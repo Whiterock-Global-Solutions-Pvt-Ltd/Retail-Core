@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
 import { getStaff, nextShareCode } from "@/lib/staff";
-import { StaffForm } from "../StaffForm";
-import { StaffTabs } from "../StaffTabs";
+import { StaffForm } from "@/components/staff/StaffForm";
+import { StaffTabs } from "@/components/staff/StaffTabs";
 
 export const metadata: Metadata = { title: "Add employee" };
 
@@ -11,8 +11,7 @@ export default async function NewEmployeePage() {
 
   return (
     <>
-      <PageHeader eyebrow="Staff Management" title="Add employee" />
-      <StaffTabs />
+      <PageHeader title="Add employee" />
       <StaffForm existing={staff.map(({ id, shareCode, nic }) => ({ id, shareCode, nic }))} nextCode={nextShareCode(staff)} />
     </>
   );

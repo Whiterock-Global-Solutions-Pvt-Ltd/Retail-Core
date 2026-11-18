@@ -141,13 +141,6 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
 
   return (
     <>
-      <StatGrid>
-        <StatCard label="Active staff" value={active.length} tone="success" hint={`${scoped.length - active.length} inactive`} />
-        <StatCard label="Full-time" value={active.filter((r) => r.employmentType === "Full-time").length} />
-        <StatCard label="Part-time / temporary" value={active.filter((r) => r.employmentType !== "Full-time").length} hint={`${temporary} temporary`} />
-        <StatCard label="Joined this month" value={newThisMonth} />
-      </StatGrid>
-
       {flash && <Alert tone="success">{flash}</Alert>}
 
       <DataTable

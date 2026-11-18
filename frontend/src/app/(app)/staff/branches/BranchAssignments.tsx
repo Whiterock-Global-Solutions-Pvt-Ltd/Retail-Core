@@ -26,7 +26,9 @@ import { addDays } from "@/lib/dates";
 import { useToday } from "@/lib/use-today";
 import { inScope } from "@/lib/attendance";
 import { assignmentStatus, type BranchAssignment, type StaffMember } from "@/lib/staff";
-import { StaffAvatar } from "../StaffAvatar";
+import { StaffAvatar } from "@/components/staff/StaffAvatar";
+import { Drawer } from "@/components/ui/Drawer";
+import { StaffTabs } from "@/components/staff/StaffTabs";
 
 const STATUS_TONE = { Active: "success", Upcoming: "info", Ended: "neutral" } as const;
 
@@ -99,25 +101,19 @@ export function BranchAssignments({ staff, initialAssignments }: BranchAssignmen
 
   return (
     <>
-      <div className="flex justify-end">
-        <Button
-          icon={<Plus className="size-4" aria-hidden="true" />}
-          onClick={() => {
-            setFlash("");
-            setAdding(true);
-          }}
-        >
-          Assign to a branch
-        </Button>
-      </div>
-
-      <StatGrid>
-        <StatCard label="Active assignments" value={active.length} />
-        <StatCard label="Covering extra branches" value={extra.length} hint="Staff working outside their home branch" />
-        <StatCard label="Ending in 30 days" value={endingSoon} tone={typeof endingSoon === "number" && endingSoon > 0 ? "warning" : "default"} />
-        <StatCard label="Branches staffed" value={new Set(active.map((a) => a.shopId)).size} />
-      </StatGrid>
-
+      <StaffTabs
+        actions={
+          <Button
+            icon={<Plus className="size-4" aria-hidden="true" />}
+            onClick={() => {
+              setFlash("");
+              setAdding(true);
+            }}
+          >
+            Assign to a branch
+          </Button>
+        }
+      />
       {flash && <Alert tone="success">{flash}</Alert>}
       <Alert>
         The <strong>home branch</strong> is set on the employee&apos;s profile (Edit employee). Use this page for <strong>extra</strong> branches, such as
@@ -254,7 +250,7 @@ function AssignModal({ staff, assignments, today, userName, onClose, onSave }: A
   }
 
   return (
-    <Modal
+    <Drawer
       open
       onClose={onClose}
       title="Assign to a branch"
@@ -315,6 +311,6 @@ function AssignModal({ staff, assignments, today, userName, onClose, onSave }: A
         <TextField label="End date" name="end" type="date" min={start} value={end} onChange={(e) => setEnd(e.target.value)} hint="Leave empty if ongoing" error={errors.end} />
         <TextAreaField label="Notes" name="notes" full placeholder="Optional, e.g. covering while someone is on leave" />
       </form>
-    </Modal>
+      </Drawer>
   );
 }
