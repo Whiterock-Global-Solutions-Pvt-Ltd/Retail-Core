@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, Loader2, LogOut, Menu, Search, Settings, User } from "lucide-react";
+import { Bell, ChevronDown, Loader2, LogOut, Menu, Settings, User } from "lucide-react";
 import { initials } from "@/lib/utils";
 import { useApp } from "@/components/providers/AppProvider";
-import { searchEverything, type SearchResult } from "@/lib/search-actions";
+import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import type { AppNotification } from "@/lib/notifications";
 
 interface TopBarProps {
@@ -28,7 +27,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         <Menu className="size-5" />
       </button>
 
-      <GlobalSearch />
+      <Breadcrumbs />
 
       <div className="ml-auto flex flex-wrap items-center gap-2.5">
         {scopeChanging && (
@@ -70,129 +69,6 @@ function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: ()
       document.removeEventListener("keydown", onKey);
     };
   }, [ref, open, close]);
-}
-
-function GlobalSearch() {
-  const router = useRouter();
-  const ref = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [searchedFor, setSearchedFor] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const [loading, startSearch] = useTransition();
-  const { businessId, shopId } = useApp();
-
-  useDismiss(ref, open, () => setOpen(false));
-
-  // Search 250 ms after typing stops; also re-run when the scope changes.
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    const timer = setTimeout(() => {
-      startSearch(async () => {
-        const found = await searchEverything(q);
-        setResults(found);
-        setSearchedFor(q);
-        setActive(-1);
-      });
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query, businessId, shopId]);
-
-  const go = (r: SearchResult) => {
-    setOpen(false);
-    setQuery("");
-    setResults([]);
-    router.push(r.href);
-  };
-
-  const ready = query.trim().length >= 2;
-  const shown = ready ? results : [];
-  const groups = [...new Set(shown.map((r) => r.group))];
-
-  return (
-    <div ref={ref} className="relative max-w-md flex-1 basis-60">
-      <label className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-gray-50 px-3 text-muted focus-within:border-brand">
-        {loading ? (
-          <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
-        ) : (
-          <Search className="size-4 shrink-0" aria-hidden="true" />
-        )}
-        <span className="sr-only">Search</span>
-        <input
-          type="search"
-          role="combobox"
-          aria-expanded={open && ready}
-          aria-controls="global-search-results"
-          aria-autocomplete="list"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setOpen(true);
-              setActive((i) => Math.min(i + 1, shown.length - 1));
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setActive((i) => Math.max(i - 1, 0));
-            } else if (e.key === "Enter" && shown.length) {
-              e.preventDefault();
-              go(shown[Math.max(active, 0)]);
-            }
-          }}
-          placeholder="Search products, sales, staff…"
-          className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
-        />
-      </label>
-
-      {open && ready && (
-        <div
-          id="global-search-results"
-          role="listbox"
-          className="absolute left-0 right-0 top-12 z-30 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-lg"
-        >
-          {shown.length === 0 ? (
-            <p className="m-0 px-3 py-2.5 text-sm text-muted">
-              {loading || searchedFor !== query.trim() ? "Searching…" : `No results for “${query.trim()}”`}
-            </p>
-          ) : (
-            groups.map((group) => (
-              <div key={group} className="py-1">
-                <p className="m-0 px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">{group}</p>
-                {shown
-                  .filter((r) => r.group === group)
-                  .map((r) => {
-                    const index = shown.indexOf(r);
-                    return (
-                      <Link
-                        key={`${r.group}-${r.id}`}
-                        href={r.href}
-                        role="option"
-                        aria-selected={index === active}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          go(r);
-                        }}
-                        onMouseEnter={() => setActive(index)}
-                        className={`flex flex-col rounded-lg px-3 py-2 no-underline ${index === active ? "bg-gray-100" : "hover:bg-gray-50"}`}
-                      >
-                        <span className="text-sm font-medium text-ink">{r.title}</span>
-                        <span className="text-xs text-muted">{r.subtitle}</span>
-                      </Link>
-                    );
-                  })}
-              </div>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
 }
 
 const TONE_DOT: Record<AppNotification["tone"], string> = {
