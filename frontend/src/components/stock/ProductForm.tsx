@@ -361,37 +361,6 @@ export function ProductForm({
           </Field>
         </FormSection>
 
-        <FormSection title="Image & status">
-          <Field label="Product image">
-            <span
-              className={cn(
-                "relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed p-6 text-center",
-                image ? "border-brand bg-indigo-50" : "border-gray-300 bg-gray-50 hover:bg-gray-100",
-              )}
-            >
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="" className="h-20 w-20 rounded-lg object-cover" />
-              ) : (
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475467" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <circle cx="9" cy="10" r="2" />
-                  <path d="M21 16l-5-5-9 9" />
-                </svg>
-              )}
-              <span className="text-sm font-semibold text-brand">{image ? image.name : "Click to upload"}</span>
-              <span className="text-xs text-muted">PNG or JPG · up to 5 MB</span>
-              <input type="file" accept="image/png,image/jpeg" onChange={handleImage} className="absolute inset-0 cursor-pointer opacity-0" />
-            </span>
-          </Field>
-          <Field label="Product status" hint="Inactive products are hidden from sales and stock counts">
-            <select value={form.active} onChange={set("active")} className={inputCls}>
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </select>
-          </Field>
-        </FormSection>
-
         {error && (
           <p role="alert" className="m-0 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
             {error}
@@ -436,6 +405,36 @@ export function ProductForm({
             ))}
           </ul>
         </Card>
+        <FormSection title="Image & status" columns={1}>
+          <Field label="Product image">
+            <span
+              className={cn(
+                "relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed p-6 text-center",
+                image ? "border-brand bg-indigo-50" : "border-gray-300 bg-gray-50 hover:bg-gray-100",
+              )}
+            >
+              {preview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview} alt="" className="h-20 w-20 rounded-lg object-cover" />
+              ) : (
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475467" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <circle cx="9" cy="10" r="2" />
+                  <path d="M21 16l-5-5-9 9" />
+                </svg>
+              )}
+              <span className="text-sm font-semibold text-brand">{image ? image.name : "Click to upload"}</span>
+              <span className="text-xs text-muted">PNG or JPG · up to 5 MB</span>
+              <input type="file" accept="image/png,image/jpeg" onChange={handleImage} className="absolute inset-0 cursor-pointer opacity-0" />
+            </span>
+          </Field>
+          <Field label="Product status" hint="Inactive products are hidden from sales and stock counts">
+            <select value={form.active} onChange={set("active")} className={inputCls}>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </Field>
+        </FormSection>
 
         {barcode && !validateBarcode(barcode, barcodeFormat) && (
           <Card>
@@ -451,12 +450,20 @@ export function ProductForm({
 }
 
 /* ---------- Small local building blocks ---------- */
-
-function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
+function FormSection({
+  title,
+  columns = 2,
+  children,
+}: {
+  title: string;
+  /** 1 for narrow places like the side panel; 2 (default) for the main form. */
+  columns?: 1 | 2;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-xl border border-line bg-white p-5">
       <h2 className="m-0 mb-4 text-base font-semibold text-gray-900">{title}</h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
+      <div className={cn("grid grid-cols-1 gap-4", columns === 2 && "sm:grid-cols-2")}>{children}</div>
     </section>
   );
 }

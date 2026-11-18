@@ -31,7 +31,6 @@ async function StockAdjustmentsPageContent({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Stock Management" title="Stock adjustments" />
       <StockNav />
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <AdjustmentList adjustments={adjustments} products={products} businesses={businesses} shops={shops} />

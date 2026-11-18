@@ -23,12 +23,6 @@ async function AddProductPageContent() {
 
   return (
     <>
-      <header className="flex flex-col gap-1.5">
-        <Link href="/stock/products" className="text-[13px] font-medium text-brand no-underline hover:underline">
-          ← Back to products
-        </Link>
-        <h1 className="m-0 text-[28px] font-bold">Add product</h1>
-      </header>
       <StockNav />
       <ProductForm businesses={businesses} shops={shops} products={products} barcodes={barcodes} currentUser={user} />
     </>

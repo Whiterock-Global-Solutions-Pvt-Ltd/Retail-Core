@@ -29,7 +29,6 @@ async function BarcodesPageContent() {
 
   return (
     <>
-      <PageHeader eyebrow="Stock Management" title="Barcode management" />
       <StockNav />
       <BarcodeManager products={products} barcodes={barcodes} businesses={businesses} shops={shops} />
     </>

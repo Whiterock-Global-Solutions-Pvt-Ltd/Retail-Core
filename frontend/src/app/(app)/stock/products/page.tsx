@@ -11,6 +11,7 @@ import { getScope } from "@/lib/scope-server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock-data";
 
+
 export const metadata: Metadata = { title: "Products" };
 
 export default function ProductsPage() {
@@ -34,20 +35,7 @@ async function ProductsPageContent() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Stock Management"
-        title="Products"
-        actions={<Button href="/stock/products/new">Add product</Button>}
-      />
-      <StockNav />
-
-      <StatGrid min={200}>
-        <StatCard label="Total products" value={formatQty(products.length)} hint={`${formatQty(active.length)} active`} />
-        <StatCard label="Low stock" value={formatQty(low)} tone="warning" hint="At or below reorder level" />
-        <StatCard label="Out of stock" value={formatQty(out)} tone="danger" />
-        <StatCard label="Stock value" value={formatCompactLKR(value)} hint="At purchase price" />
-      </StatGrid>
-
+      <StockNav actions={<Button href="/stock/products/new">Add product</Button>} />
       <ProductTable products={products} businesses={businesses} shops={shops} />
     </>
   );

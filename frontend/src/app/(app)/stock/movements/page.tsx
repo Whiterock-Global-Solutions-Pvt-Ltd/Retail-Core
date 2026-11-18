@@ -28,7 +28,6 @@ async function StockMovementsPageContent() {
 
   return (
     <>
-      <PageHeader eyebrow="Stock Management" title="Stock movement history" />
       <StockNav />
       <StockAlerts products={products} businesses={businesses} shops={shops} />
       <MovementTable movements={movements} products={products} businesses={businesses} shops={shops} />
