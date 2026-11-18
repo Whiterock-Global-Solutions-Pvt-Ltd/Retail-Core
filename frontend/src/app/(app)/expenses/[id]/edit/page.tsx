@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, PageSkeleton } from "@/components";
 import { getExpense, getExpenseCategories } from "@/lib/expenses";
-import { ExpenseForm } from "../../ExpenseForm";
+import { ExpenseForm } from "../../../../../components/expenses/ExpenseForm";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -27,7 +27,7 @@ async function EditExpense({ params }: Props) {
 
   return (
     <>
-      <PageHeader title={`Edit ${expense.id}`} back={{ href: "/expenses", label: "Back to expenses" }} />
+      <PageHeader title={`Edit ${expense.id}`}  />
       <ExpenseForm expense={expense} categories={categories} />
     </>
   );
