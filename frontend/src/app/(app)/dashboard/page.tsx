@@ -56,7 +56,6 @@ async function DashboardContent() {
     <div className="flex flex-col gap-4 xl:-mb-6 xl:h-[calc(100dvh-120px)] xl:min-h-[600px]">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold leading-tight">Dashboard</h1>
           <p className="text-[13px] text-muted">
             {greeting()}, {user.fullName.split(" ")[0]} · {business} · {shop} · figures up to{" "}
             <strong className="font-semibold text-ink-2">{latest}</strong>, the latest day with sales entered

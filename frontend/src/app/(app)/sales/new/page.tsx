@@ -12,12 +12,6 @@ const steps = ["Enter sales", "System validates", "Submit", "Manager approval"];
 export default function AddDailySalesPage() {
   return (
     <>
-      <header className="flex flex-col gap-1.5">
-        <Link href="/sales" className="text-[13px] font-medium text-brand no-underline hover:underline">
-          ← Back to sales history
-        </Link>
-        <h1 className="m-0 text-[28px] font-bold">Add daily sales</h1>
-      </header>
 
       <ol aria-label="Sales workflow" className="m-0 flex list-none flex-wrap gap-2 p-0">
         {steps.map((step, i) => (

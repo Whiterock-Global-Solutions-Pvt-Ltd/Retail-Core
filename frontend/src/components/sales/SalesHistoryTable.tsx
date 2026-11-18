@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useToday } from "@/lib/use-today";
 import { deleteSalesRecord } from "@/lib/sales-actions";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/Badge";
 import type { Status } from "@/types";
 import type { PaymentMethod, SalesRecord } from "@/types/index";
 import { PAGE_SIZE, addDays, formatDate, formatLKR, formatMonth, salesTotal, todayISO } from "@/lib/mock-data";
+
 
 const TABS = ["Sales records", "By business", "By shop", "Daily summary", "Monthly summary"] as const;
 type Tab = (typeof TABS)[number];
@@ -88,7 +89,14 @@ function exportCsv(rows: SalesRecord[]) {
   URL.revokeObjectURL(url);
 }
 
-export function SalesHistoryTable({ initialRecords }: { initialRecords: SalesRecord[] }) {
+export function SalesHistoryTable({
+  initialRecords,
+  actions,
+}: {
+  initialRecords: SalesRecord[];
+  /** Buttons shown at the right end of the tab row, e.g. "Add daily sales". */
+  actions?: ReactNode;
+}) {
   const [records, setRecords] = useState(initialRecords);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [tab, setTab] = useState<Tab>("Sales records");
@@ -151,21 +159,24 @@ export function SalesHistoryTable({ initialRecords }: { initialRecords: SalesRec
 
   return (
     <>
-      <div role="tablist" aria-label="Sales views" className="flex gap-1 overflow-x-auto border-b border-gray-200">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`h-11 whitespace-nowrap border-0 border-b-2 bg-transparent px-3.5 text-sm ${
-              tab === t ? "border-brand font-semibold text-gray-900" : "border-transparent text-muted hover:text-gray-900"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-gray-200">
+        <div role="tablist" aria-label="Sales views" className="flex gap-1 overflow-x-auto">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`h-11 whitespace-nowrap border-0 border-b-2 bg-transparent px-3.5 text-sm ${
+                tab === t ? "border-brand font-semibold text-gray-900" : "border-transparent text-muted hover:text-gray-900"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        {actions && <div className="flex shrink-0 flex-wrap gap-2.5 pb-2">{actions}</div>}
       </div>
 
       <Card>
