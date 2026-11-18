@@ -282,7 +282,6 @@ export function ShopForm({ shop }: ShopFormProps) {
               type="email"
               placeholder="branch@business.lk"
               defaultValue={shop?.email}
-              hint="Optional"
               error={errors.email}
             />
 
