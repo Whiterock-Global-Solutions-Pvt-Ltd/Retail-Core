@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore,type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import {
   Button,
   CellStack,
@@ -19,7 +19,7 @@ import {
   type FilterDef,
 } from "@/components";
 import { cn, formatDate } from "@/lib/utils";
-import { formatTime, isOpenAt, type ShopRecord, type ShopStatus } from "@/lib/shops";
+import { formatDays, formatTime, isOpenAt, type ShopRecord, type ShopStatus } from "@/lib/shops";
 
 const PAGE_SIZE = 10;
 const EMPTY_FILTERS: Record<string, string> = { business: "all", city: "all", status: "all" };
@@ -88,6 +88,24 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
   const activeCount = rows.filter((r) => r.status === "Active").length;
   const openNowCount = now ? rows.filter((r) => isOpenAt(r, now)).length : "–";
 
+  // Click anywhere on a row → open the shop details page
+  function handleRowClick(e: MouseEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement;
+
+    // Let links and buttons (code link, phone, Edit, Power, Delete) work normally
+    if (target.closest("a, button, input, select, textarea, label")) return;
+
+    // Don't navigate if the user is selecting text
+    if (window.getSelection()?.toString()) return;
+
+    const tr = target.closest("tbody tr");
+    if (!tr?.parentElement) return;
+
+    const index = Array.from(tr.parentElement.children).indexOf(tr);
+    const row = pageRows[index];
+
+    if (row) router.push(`/shops/${row.id}`);
+  }
   const columns: Column<ShopRecord>[] = [
     {
       key: "code",
@@ -98,7 +116,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         </Link>
       ),
     },
-    { key: "name", header: "Business / Shop", cell: (r) => <CellStack primary={r.name} secondary={r.business} /> },
+    { key: "name", header: "Business / Shop", },
     { key: "manager", header: "Branch manager" },
     {
       key: "phone",
@@ -109,6 +127,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         </a>
       ),
     },
+    { key: "workingdays", header: "Working Days", cell: (r) => <span className="whitespace-nowrap">{formatDays(r.workingDays)}</span> },
     { key: "openingTime", header: "Opens", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.openingTime)}</span> },
     { key: "closingTime", header: "Closes", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.closingTime)}</span> },
     {
@@ -128,11 +147,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         );
       },
     },
-    {
-      key: "createdAt",
-      header: "Created",
-      cell: (r) => <CellStack primary={formatDate(r.createdAt)} secondary={`by ${r.createdBy}`} />,
-    },
+    
   ];
 
   function confirmToggle() {
@@ -152,11 +167,12 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
 
   return (
     <>
-      <DataTable
-        columns={columns}
-        rows={pageRows}
-        getRowId={(r) => r.id}
-        toolbar={
+      <div onClick={handleRowClick}>
+        <DataTable
+          columns={columns}
+          rows={pageRows}
+          getRowId={(r) => r.id}
+          toolbar={
           <>
             <FilterBar
               searchPlaceholder="Search by code, shop, manager, phone or city"
@@ -184,26 +200,27 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
             />
           </>
           
-        }
-        actions={(r) => (
-          <div className="inline-flex gap-1.5">
-            <IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/shops/${r.id}`)} />
-            <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/shops/${r.id}/edit`)} />
-            <IconButton
-              label={r.status === "Active" ? `Deactivate ${r.name}` : `Activate ${r.name}`}
-              icon={<Power className="size-4" />}
-              onClick={() => setToToggle(r)}
-            />
-            <IconButton label={`Delete ${r.name}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(r)} />
-          </div>
-        )}
-        footer={<Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} noun="shops" onPageChange={setPage} />}
-        emptyMessage={
-          rows.length === 0
-            ? "No shops yet. Click “Add new shop” to create your first branch."
-            : "No shops match your search or filters. Try clearing the filters."
-        }
-      />
+          }
+          actions={(r) => (
+            <div className="inline-flex gap-1.5">
+              {/*<IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/shops/${r.id}`)} /> */}
+              <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/shops/${r.id}/edit`)} />
+              <IconButton
+                label={r.status === "Active" ? `Deactivate ${r.name}` : `Activate ${r.name}`}
+                icon={<Power className="size-4" />}
+                onClick={() => setToToggle(r)}
+              />
+              <IconButton label={`Delete ${r.name}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(r)} />
+            </div>
+          )}
+          footer={<Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} noun="shops" onPageChange={setPage} />}
+          emptyMessage={
+            rows.length === 0
+              ? "No shops yet. Click “Add new shop” to create your first branch."
+              : "No shops match your search or filters. Try clearing the filters."
+          }
+        />
+      </div>
 
       {/* ConfirmDialog calls onConfirm and then onClose, so state is reset automatically */}
       <ConfirmDialog
