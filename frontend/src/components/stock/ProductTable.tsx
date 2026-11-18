@@ -143,18 +143,15 @@ export function ProductTable({
         </span>
       </div>
 
+            {/* Related details share one cell (ID + code + barcode, selling + cost, stock + reorder) so the table fits the screen. */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1200px] border-collapse text-sm">
+        <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <HeadRow>
-              <Th>Code</Th>
               <Th>Product</Th>
-              <Th>Barcode</Th>
               <Th>Category</Th>
-              <Th right>Purchase</Th>
-              <Th right>Selling</Th>
-              <Th right>Available</Th>
-              <Th right>Reorder</Th>
+              <Th right>Price (LKR)</Th>
+              <Th right>Stock</Th>
               <Th>Business / Shop</Th>
               <Th>Status</Th>
               <Th right>Actions</Th>
@@ -162,33 +159,39 @@ export function ProductTable({
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={11}>No products match these filters.</EmptyRow>
+              <EmptyRow colSpan={7}>No products match these filters.</EmptyRow>
             ) : (
               slice.map((p) => {
                 const status = stockStatus(p);
                 return (
-                  <tr key={p.id} className={cn("border-t border-gray-100 tabular-nums hover:bg-gray-50/50", !p.active && "opacity-60")}>
-                    <td className="whitespace-nowrap p-3.5 font-semibold">{p.id}</td>
+                  <tr
+                    key={p.id}
+                    className={cn("border-t border-gray-100 tabular-nums hover:bg-gray-50/50", !p.active && "opacity-60")}
+                  >
                     <td className="p-3.5">
                       <p className="m-0 font-medium">{p.name}</p>
                       <p className="m-0 text-xs text-muted">
-                        {p.code} · {p.unit}
+                        <span className="font-semibold text-ink-2">{p.id}</span> · {p.code} · {p.unit}
                       </p>
+                      {p.barcode && <p className="m-0 font-mono text-[11px] text-muted">{p.barcode}</p>}
                     </td>
-                    <td className="p-3.5 font-mono text-xs">{p.barcode ?? <span className="text-muted">—</span>}</td>
                     <td className="p-3.5">{p.category}</td>
-                    <td className="p-3.5 text-right">{formatMoney(p.purchasePrice)}</td>
-                    <td className="p-3.5 text-right">{formatMoney(p.sellingPrice)}</td>
-                    <td
-                      className={cn(
-                        "p-3.5 text-right font-semibold",
-                        status === "Out of stock" && "text-red-700",
-                        status === "Low stock" && "text-amber-700",
-                      )}
-                    >
-                      {formatQty(p.quantity)}
+                    <td className="p-3.5 text-right">
+                      <p className="m-0 font-medium">{formatMoney(p.sellingPrice)}</p>
+                      <p className="m-0 text-xs text-muted">cost {formatMoney(p.purchasePrice)}</p>
                     </td>
-                    <td className="p-3.5 text-right text-muted">{formatQty(p.reorderLevel)}</td>
+                    <td className="p-3.5 text-right">
+                      <p
+                        className={cn(
+                          "m-0 font-semibold",
+                          status === "Out of stock" && "text-red-700",
+                          status === "Low stock" && "text-amber-700",
+                        )}
+                      >
+                        {formatQty(p.quantity)}
+                      </p>
+                      <p className="m-0 whitespace-nowrap text-xs text-muted">reorder at {formatQty(p.reorderLevel)}</p>
+                    </td>
                     <td className="p-3.5">
                       <p className="m-0">{lookup.shopName(p.shopId)}</p>
                       <p className="m-0 text-xs text-muted">{lookup.businessName(p.businessId)}</p>
