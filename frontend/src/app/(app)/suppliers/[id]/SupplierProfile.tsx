@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Download, FileText, Plus, Wallet } from "lucide-react";
 import {
   Alert,
   Button,
@@ -11,8 +12,6 @@ import {
   EmptyState,
   FileUploadField,
   KeyValueList,
-  StatCard,
-  StatGrid,
   StatusBadge,
   TwoColumn,
   useApp,
@@ -24,43 +23,18 @@ import {
   formatFileSize,
   maskAccount,
   outstandingOf,
-  statusAfterPayment,
   type SupplierDocument,
-  type SupplierPayment,
   type SupplierProduct,
   type SupplierProfileData,
-  type SupplierPurchase,
+  type SupplierRecord,
 } from "@/lib/suppliers";
-import { RecordPaymentModal, type NewPayment } from "./RecordPaymentModal";
+import type { Product } from "@/types/index";
+import { PaymentDrawer } from "./PaymentDrawer";
+import { PaymentsView } from "../PaymentsView";
+import { PurchaseDrawer } from "../PurchaseDrawer";
+import { PurchasesView } from "../PurchasesView";
 
 type TabId = "overview" | "products" | "purchases" | "payments" | "documents";
-
-const purchaseColumns: Column<SupplierPurchase>[] = [
-  { key: "id", header: "PO number", className: "font-semibold whitespace-nowrap" },
-  { key: "date", header: "Date", cell: (p) => formatDate(p.date) },
-  { key: "shop", header: "Shop" },
-  { key: "items", header: "Items", align: "right" },
-  { key: "total", header: "Total", align: "right", cell: (p) => formatCurrency(p.total) },
-  { key: "paid", header: "Paid", align: "right", cell: (p) => formatCurrency(p.paid) },
-  {
-    key: "balance",
-    header: "Balance",
-    align: "right",
-    cell: (p) => <span className={cn(balanceOf(p) > 0 && "font-semibold")}>{formatCurrency(balanceOf(p))}</span>,
-  },
-  { key: "dueDate", header: "Due date", cell: (p) => formatDate(p.dueDate) },
-  { key: "status", header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
-];
-
-const paymentColumns: Column<SupplierPayment>[] = [
-  { key: "id", header: "Payment ID", className: "font-semibold whitespace-nowrap" },
-  { key: "date", header: "Date", cell: (p) => formatDate(p.date) },
-  { key: "purchaseId", header: "Purchase order" },
-  { key: "method", header: "Method" },
-  { key: "reference", header: "Reference", cell: (p) => p.reference ?? <span className="text-muted">—</span> },
-  { key: "recordedBy", header: "Recorded by" },
-  { key: "amount", header: "Amount", align: "right", cell: (p) => <span className="font-semibold">{formatCurrency(p.amount)}</span> },
-];
 
 const productColumns: Column<SupplierProduct>[] = [
   { key: "sku", header: "SKU", className: "font-semibold" },
@@ -70,50 +44,46 @@ const productColumns: Column<SupplierProduct>[] = [
   { key: "lastSupplied", header: "Last supplied", cell: (p) => formatDate(p.lastSupplied) },
 ];
 
-export function SupplierProfile({ data }: { data: SupplierProfileData }) {
-  const { supplier, products } = data;
+interface SupplierProfileProps {
+  data: SupplierProfileData;
+  /** All suppliers (for names in the payment drawer) */
+  suppliers: SupplierRecord[];
+  /** Stock products, for new purchase orders */
+  stockProducts: Product[];
+}
+
+export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProfileProps) {
+  const { supplier, products, purchases, payments } = data;
   const { user } = useApp();
+  const router = useRouter();
 
   const [tab, setTab] = useState<TabId>("overview");
-  const [purchases, setPurchases] = useState(data.purchases);
-  const [payments, setPayments] = useState(data.payments);
   const [documents, setDocuments] = useState(data.documents);
   const [paying, setPaying] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const [flash, setFlash] = useState("");
 
   const unpaid = purchases.filter((p) => balanceOf(p) > 0);
   const totalPurchased = purchases.reduce((s, p) => s + p.total, 0);
   const totalPaid = purchases.reduce((s, p) => s + p.paid, 0);
   const outstanding = outstandingOf(purchases);
-  const lastPurchase = purchases[0]?.date;
+  const overdue = unpaid.filter((p) => p.status === "Overdue");
 
   const tabs: { id: TabId; label: string; count?: number }[] = [
     { id: "overview", label: "Supplier information" },
     { id: "products", label: "Supplied products", count: products.length },
-    { id: "purchases", label: "Purchase history", count: purchases.length },
+    { id: "purchases", label: "Purchase orders", count: purchases.length },
     { id: "payments", label: "Payment history", count: payments.length },
     { id: "documents", label: "Documents", count: documents.length },
   ];
 
-  function savePayment(p: NewPayment) {
-    // TODO: POST /api/suppliers/{id}/payments/ then router.refresh()
-    const payment: SupplierPayment = {
-      id: `PAY-${String(Date.now()).slice(-5)}`,
-      supplierId: supplier.id,
-      recordedBy: user.fullName,
-      ...p,
-    };
-    setPayments((prev) => [payment, ...prev]);
-    setPurchases((prev) =>
-      prev.map((po) => {
-        if (po.id !== p.purchaseId) return po;
-        const paid = po.paid + p.amount;
-        return { ...po, paid, status: statusAfterPayment(po, paid) };
-      }),
-    );
+  // After a purchase or payment is saved: show the message and reload the figures from the server
+  function saved(message: string, goTo: TabId) {
+    setOrdering(false);
     setPaying(false);
-    setTab("payments");
-    setFlash(`Payment of ${formatCurrency(p.amount)} recorded for ${p.purchaseId}.`);
+    setTab(goTo);
+    setFlash(message);
+    router.refresh();
   }
 
   function addDocuments(files: File[]) {
@@ -132,7 +102,7 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
 
   const recordPaymentButton = (
     <Button
-      size="sm"
+      variant="secondary"
       icon={<Wallet className="size-4" aria-hidden="true" />}
       onClick={() => {
         setFlash("");
@@ -146,26 +116,59 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
 
   return (
     <>
-      <p className="-mt-3 text-sm text-muted">
-        {supplier.company} · {supplier.id} · <StatusBadge status={supplier.status} />
-      </p>
-
-      <StatGrid>
-        <StatCard label="Total purchased" value={formatCurrency(totalPurchased)} hint={`${purchases.length} purchase orders`} />
-        <StatCard label="Total paid" value={formatCurrency(totalPaid)} tone="success" />
-        <StatCard
-          label="Outstanding balance"
-          value={formatCurrency(outstanding)}
-          tone={outstanding > 0 ? "danger" : "success"}
-          hint={outstanding > 0 ? `${unpaid.length} unpaid purchase order${unpaid.length > 1 ? "s" : ""}` : "Fully paid"}
-        />
-        <StatCard label="Last purchase" value={lastPurchase ? formatDate(lastPurchase) : "—"} />
-      </StatGrid>
+      {/* Summary and the two main actions */}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-line bg-surface px-5 py-4">
+        <div>
+          <p className="m-0 text-sm text-muted">
+            {supplier.company} · {supplier.id} · {supplier.paymentTerms}
+          </p>
+          <p className="m-0 mt-1">
+            <StatusBadge status={supplier.status} />
+          </p>
+        </div>
+        {[
+          ["Purchased", formatCurrency(totalPurchased), `${purchases.length} orders`],
+          ["Paid", formatCurrency(totalPaid), `${payments.length} payments`],
+        ].map(([label, value, hint]) => (
+          <div key={label}>
+            <p className="m-0 text-xs text-muted">{label}</p>
+            <p className="m-0 font-semibold tabular-nums">{value}</p>
+            <p className="m-0 text-xs text-muted">{hint}</p>
+          </div>
+        ))}
+        <div>
+          <p className="m-0 text-xs text-muted">Outstanding</p>
+          <p className={cn("m-0 text-lg font-bold tabular-nums", outstanding > 0 ? "text-red-700" : "text-green-700")}>
+            {formatCurrency(outstanding)}
+          </p>
+          <p className={cn("m-0 text-xs", overdue.length ? "font-medium text-red-700" : "text-muted")}>
+            {overdue.length ? `${overdue.length} overdue` : outstanding > 0 ? `${unpaid.length} unpaid` : "Fully paid"}
+          </p>
+        </div>
+        <div className="ml-auto flex flex-wrap gap-2.5">
+          {recordPaymentButton}
+          <Button
+            icon={<Plus className="size-4" aria-hidden="true" />}
+            disabled={supplier.status !== "Active"}
+            title={supplier.status !== "Active" ? "Inactive suppliers can't get new orders" : undefined}
+            onClick={() => {
+              setFlash("");
+              setOrdering(true);
+            }}
+          >
+            New purchase
+          </Button>
+        </div>
+      </div>
 
       {flash && <Alert tone="success">{flash}</Alert>}
 
       {/* Tabs (switch in the page, no reload) */}
-      <div role="tablist" aria-label="Supplier profile" className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line">
+      <div
+        role="tablist"
+        aria-label="Supplier profile"
+        className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -248,7 +251,12 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
               <>
                 <Card>
                   <CardHeader title="Outstanding balance" />
-                  <p className={cn("text-2xl font-bold tabular-nums", outstanding > 0 ? "text-red-700" : "text-green-700")}>
+                  <p
+                    className={cn(
+                      "text-2xl font-bold tabular-nums",
+                      outstanding > 0 ? "text-red-700" : "text-green-700",
+                    )}
+                  >
                     {formatCurrency(outstanding)}
                   </p>
                   {unpaid.length > 0 ? (
@@ -269,7 +277,6 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
                   ) : (
                     <p className="text-sm text-muted">Nothing owed to this supplier.</p>
                   )}
-                  {recordPaymentButton}
                 </Card>
                 <KeyValueList
                   title="Record info"
@@ -294,40 +301,22 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
         )}
 
         {tab === "purchases" && (
-          <DataTable
-            columns={purchaseColumns}
-            rows={purchases}
-            getRowId={(p) => p.id}
-            minWidth={1000}
-            emptyMessage="No purchases from this supplier yet."
-            footer={
-              <p className="flex flex-wrap justify-end gap-x-6 gap-y-1 border-t border-line px-4 py-3.5 text-[13px] text-muted">
-                <span>
-                  Total purchased <strong className="text-ink">{formatCurrency(totalPurchased)}</strong>
-                </span>
-                <span>
-                  Outstanding <strong className={outstanding > 0 ? "text-red-700" : "text-ink"}>{formatCurrency(outstanding)}</strong>
-                </span>
-              </p>
-            }
+          <PurchasesView
+            purchases={purchases}
+            suppliers={suppliers}
+            products={stockProducts}
+            supplierId={supplier.id}
+            showNewButton={false}
           />
         )}
 
         {tab === "payments" && (
-          <DataTable
-            columns={paymentColumns}
-            rows={payments}
-            getRowId={(p) => p.id}
-            minWidth={900}
-            toolbar={
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
-                <p className="text-[13px] text-muted">
-                  Total paid <strong className="text-ink">{formatCurrency(totalPaid)}</strong>
-                </p>
-                {recordPaymentButton}
-              </div>
-            }
-            emptyMessage="No payments recorded for this supplier yet."
+          <PaymentsView
+            payments={payments}
+            purchases={purchases}
+            suppliers={suppliers}
+            supplierId={supplier.id}
+            showRecordButton={false}
           />
         )}
 
@@ -346,7 +335,12 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
                       </p>
                     </div>
                     {/* TODO: link to the file URL from the API */}
-                    <Button variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden="true" />} disabled>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<Download className="size-4" aria-hidden="true" />}
+                      disabled
+                    >
                       Download
                     </Button>
                   </li>
@@ -355,12 +349,34 @@ export function SupplierProfile({ data }: { data: SupplierProfileData }) {
             ) : (
               <EmptyState title="No documents yet" message="Upload the business registration or a price list below." />
             )}
-            <FileUploadField label="Upload more documents" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx" multiple onFiles={addDocuments} />
+            <FileUploadField
+              label="Upload more documents"
+              accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
+              multiple
+              onFiles={addDocuments}
+            />
           </Card>
         )}
       </div>
 
-      {paying && <RecordPaymentModal unpaid={unpaid} onClose={() => setPaying(false)} onSave={savePayment} />}
+      {paying && (
+        <PaymentDrawer
+          suppliers={suppliers}
+          unpaid={unpaid}
+          supplierId={supplier.id}
+          onClose={() => setPaying(false)}
+          onSaved={(m) => saved(m, "payments")}
+        />
+      )}
+      {ordering && (
+        <PurchaseDrawer
+          suppliers={suppliers.filter((s) => s.status === "Active")}
+          products={stockProducts}
+          supplierId={supplier.id}
+          onClose={() => setOrdering(false)}
+          onSaved={(m) => saved(m, "purchases")}
+        />
+      )}
     </>
   );
 }

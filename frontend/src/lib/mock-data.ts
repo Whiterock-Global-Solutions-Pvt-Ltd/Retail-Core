@@ -166,9 +166,17 @@ export interface SupplierPayment {
   date: string;
   amount: number;
   method: PaymentMethod;
-  /** Cheque number or bank transfer reference */
+    /** Cheque number or bank transfer reference */
   reference?: string;
+  /** Receipts, bank slips or cheque copies */
+  attachments?: PaymentAttachment[];
   recordedBy: string;
+}
+
+/** A file attached to a supplier payment */
+export interface PaymentAttachment {
+  name: string;
+  sizeKb: number;
 }
 
 export interface SupplierProduct {
@@ -189,6 +197,40 @@ export interface SupplierDocument {
   uploadedBy: string;
 }
 
+/** One product on a purchase order. */
+export interface PurchaseLine {
+  productId: string;
+  name: string;
+  quantity: number;
+  /** Cost price per unit */
+  unitCost: number;
+}
+
+export interface SupplierPurchase {
+  /** Purchase order number, e.g. "PO-1014" */
+  id: string;
+  supplierId: string;
+  date: string;
+  /** Worked out from the supplier's payment terms when the order is created */
+  dueDate: string;
+  shop: string;
+  shopId?: string;
+  /** Total quantity of all lines */
+  items: number;
+  total: number;
+  paid: number;
+  /** Stored for old data only. Pages use purchaseStatus(), which works it out from the balance and due date. */
+  status: PurchaseStatus;
+  /** The products on the order (older sample orders have none) */
+  lines?: PurchaseLine[];
+  /** false = ordered, goods not received yet. Missing = received (older sample orders). */
+  received?: boolean;
+  receivedAt?: string;
+  receivedBy?: string;
+  notes?: string;
+  createdBy?: string;
+}
+
 export const mockSupplierRecords: SupplierRecord[] = [
   { id: "SUP-001", name: "Lanka Fresh", company: "Lanka Fresh Distributors (Pvt) Ltd", contactPerson: "Ruwan Fernando", phone: "011 245 6789", email: "orders@lankafresh.lk", address: "120 Baseline Road", city: "Colombo", category: "Groceries & FMCG", taxNumber: "PV 00123456", paymentTerms: "Net 30 days", bankName: "Bank of Ceylon", bankAccountName: "Lanka Fresh Distributors (Pvt) Ltd", bankAccountNumber: "0071234521", status: "Active", notes: "Deliveries on Mondays and Thursdays. Call 1 day ahead for large orders.", createdAt: "2026-01-15", createdBy: "Siva K." },
   { id: "SUP-002", name: "Hill Country Veg", company: "Hill Country Vegetables", contactPerson: "Saman Kumara", phone: "077 812 3456", city: "Nuwara Eliya", category: "Fresh produce", paymentTerms: "Cash on delivery", status: "Active", createdAt: "2026-02-02", createdBy: "Siva K." },
@@ -206,7 +248,8 @@ export const mockSupplierPurchases: SupplierPurchase[] = [
   { id: "PO-1019", supplierId: "SUP-002", date: "2026-10-20", dueDate: "2026-10-20", shop: "Colombo 05", items: 18, total: 86400, paid: 86400, status: "Paid" },
   { id: "PO-1031", supplierId: "SUP-002", date: "2026-11-12", dueDate: "2026-11-12", shop: "Nugegoda", items: 22, total: 94250, paid: 94250, status: "Paid" },
   { id: "PO-1022", supplierId: "SUP-003", date: "2026-10-25", dueDate: "2026-11-08", shop: "Kandy Branch", items: 12, total: 540000, paid: 300000, status: "Overdue" },
-  { id: "PO-1025", supplierId: "SUP-004", date: "2026-11-01", dueDate: "2026-12-01", shop: "Galle Branch", items: 30, total: 176800, paid: 0, status: "Pending" },
+    // Ordered but not delivered yet: "Mark as received" adds the 520 bottles to stock
+  { id: "PO-1025", supplierId: "SUP-004", date: "2026-11-01", dueDate: "2026-12-01", shop: "Galle Branch", shopId: "s2", items: 520, total: 176800, paid: 0, status: "Pending", received: false, lines: [{ productId: "PRD-0003", name: "Elephant House Ginger Beer 1.5L", quantity: 520, unitCost: 340 }] },
   { id: "PO-1009", supplierId: "SUP-005", date: "2026-09-18", dueDate: "2026-11-02", shop: "Kurunegala", items: 64, total: 623400, paid: 623400, status: "Paid" },
   { id: "PO-1029", supplierId: "SUP-006", date: "2026-11-08", dueDate: "2026-11-08", shop: "Negombo", items: 15, total: 1250000, paid: 1250000, status: "Paid" },
 ];

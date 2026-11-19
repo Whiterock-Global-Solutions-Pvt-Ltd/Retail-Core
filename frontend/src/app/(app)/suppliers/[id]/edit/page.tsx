@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, PageSkeleton } from "@/components";
-import { getSupplier, getSupplierDocuments } from "@/lib/suppliers";
+import { getAllPurchases, getSupplier, getSupplierDocuments } from "@/lib/supplier-data";
+import { outstandingOf } from "@/lib/suppliers";
 import { SupplierForm } from "../../../../../components/suppliers/SupplierForm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -23,12 +24,20 @@ export default function EditSupplierPage({ params }: Props) {
 
 async function EditSupplier({ params }: Props) {
   const { id } = await params;
-  const [supplier, documents] = await Promise.all([getSupplier(id), getSupplierDocuments(id)]);
+    const [supplier, documents, purchases] = await Promise.all([
+    getSupplier(id),
+    getSupplierDocuments(id),
+    getAllPurchases(),
+  ]);
   if (!supplier) notFound();
 
   return (
     <>
-      <SupplierForm supplier={supplier} documents={documents} />
+      <SupplierForm
+        supplier={supplier}
+        documents={documents}
+        outstanding={outstandingOf(purchases.filter((p) => p.supplierId === supplier.id))}
+      />
     </>
   );
 }

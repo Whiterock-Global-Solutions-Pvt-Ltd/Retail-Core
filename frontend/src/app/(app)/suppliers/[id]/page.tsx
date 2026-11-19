@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Button, PageHeader, PageSkeleton } from "@/components";
-import { getSupplier, getSupplierProfile } from "@/lib/suppliers";
+import { getSupplier, getSupplierProfile, getSuppliers } from "@/lib/supplier-data";
+import { getProducts } from "@/lib/stock-data";
 import { SupplierProfile } from "./SupplierProfile";
 
 type Props = { params: Promise<{ id: string }> };
@@ -24,7 +25,7 @@ export default function SupplierProfilePage({ params }: Props) {
 
 async function SupplierProfileContent({ params }: Props) {
   const { id } = await params;
-  const data = await getSupplierProfile(id);
+  const [data, suppliers, stockProducts] = await Promise.all([getSupplierProfile(id), getSuppliers(), getProducts()]);
   if (!data) notFound();
 
   return (
@@ -41,7 +42,7 @@ async function SupplierProfileContent({ params }: Props) {
           </Button>
         }
       />
-      <SupplierProfile data={data} />
+      <SupplierProfile data={data} suppliers={suppliers} stockProducts={stockProducts} />
     </>
   );
 }

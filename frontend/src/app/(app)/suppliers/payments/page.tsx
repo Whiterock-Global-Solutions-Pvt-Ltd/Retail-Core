@@ -1,0 +1,28 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { PageSkeleton } from "@/components";
+import { getAllPurchases, getAllSupplierPayments, getSuppliers } from "@/lib/supplier-data";
+import { SupplierTabs } from "../SupplierTabs";
+import { PaymentsView } from "../PaymentsView";
+
+export const metadata: Metadata = { title: "Supplier payments" };
+
+export default function SupplierPaymentsPage() {
+  return (
+    <>
+      <SupplierTabs />
+      <Suspense fallback={<PageSkeleton label="Loading payments" />}>
+        <SupplierPayments />
+      </Suspense>
+    </>
+  );
+}
+
+async function SupplierPayments() {
+  const [payments, purchases, suppliers] = await Promise.all([
+    getAllSupplierPayments(),
+    getAllPurchases(),
+    getSuppliers(),
+  ]);
+  return <PaymentsView payments={payments} purchases={purchases} suppliers={suppliers} />;
+}

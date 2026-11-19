@@ -1,24 +1,22 @@
 /**
- * Data access and helpers for the Suppliers module.
- * Mock data lives in @/lib/mock-data. Swap the get…() functions for API calls later.
+ * Types, lists and helpers for the Suppliers module. Safe to use in client components.
+ * Reading data: @/lib/supplier-data (server). Changing data: @/lib/supplier-actions (server actions).
  */
-import {
-  mockSupplierDocuments,
-  mockSupplierPayments,
-  mockSupplierProducts,
-  mockSupplierPurchases,
-  mockSupplierRecords,
-  type PaymentMethod,
-  type PurchaseStatus,
-  type SupplierDocument,
-  type SupplierPayment,
-  type SupplierProduct,
-  type SupplierPurchase,
-  type SupplierRecord,
+import type {
+  PaymentMethod,
+  PurchaseLine,
+  PurchaseStatus,
+  SupplierDocument,
+  SupplierPayment,
+  SupplierProduct,
+  SupplierPurchase,
+  SupplierRecord,
 } from "@/lib/mock-data";
+import { addDays } from "@/lib/dates";
 
 export type {
   PaymentMethod,
+  PurchaseLine,
   PurchaseStatus,
   SupplierDocument,
   SupplierPayment,
@@ -49,49 +47,14 @@ export const PAYMENT_TERMS = [
 ];
 
 export const PAYMENT_METHODS: PaymentMethod[] = ["Cash", "Bank transfer", "Cheque"];
+export const PURCHASE_STATUSES: PurchaseStatus[] = ["Pending", "Partly paid", "Overdue", "Paid"];
 
-/** Everything the supplier profile page shows. */
 export interface SupplierProfileData {
   supplier: SupplierRecord;
   products: SupplierProduct[];
   purchases: SupplierPurchase[];
   payments: SupplierPayment[];
   documents: SupplierDocument[];
-}
-
-const newestFirst = <T extends { date: string }>(a: T, b: T) => b.date.localeCompare(a.date);
-
-// TODO: GET /api/suppliers/
-export async function getSuppliers(): Promise<SupplierRecord[]> {
-  return mockSupplierRecords;
-}
-
-// TODO: GET /api/suppliers/{id}/
-export async function getSupplier(id: string): Promise<SupplierRecord | null> {
-  return mockSupplierRecords.find((s) => s.id === id) ?? null;
-}
-
-// TODO: GET /api/purchases/
-export async function getAllPurchases(): Promise<SupplierPurchase[]> {
-  return mockSupplierPurchases;
-}
-
-// TODO: GET /api/suppliers/{id}/documents/
-export async function getSupplierDocuments(id: string): Promise<SupplierDocument[]> {
-  return mockSupplierDocuments.filter((d) => d.supplierId === id);
-}
-
-// TODO: one call to GET /api/suppliers/{id}/profile/ (or several calls in parallel)
-export async function getSupplierProfile(id: string): Promise<SupplierProfileData | null> {
-  const supplier = await getSupplier(id);
-  if (!supplier) return null;
-  return {
-    supplier,
-    products: mockSupplierProducts.filter((p) => p.supplierId === id),
-    purchases: mockSupplierPurchases.filter((p) => p.supplierId === id).sort(newestFirst),
-    payments: mockSupplierPayments.filter((p) => p.supplierId === id).sort(newestFirst),
-    documents: await getSupplierDocuments(id),
-  };
 }
 
 /** Amount still owed on one purchase order. */
@@ -104,11 +67,23 @@ export function outstandingOf(purchases: SupplierPurchase[]): number {
   return purchases.reduce((sum, p) => sum + balanceOf(p), 0);
 }
 
-/** Status of a purchase after a payment brings `paid` to a new value. */
-export function statusAfterPayment(p: SupplierPurchase, newPaid: number): PurchaseStatus {
-  if (newPaid >= p.total) return "Paid";
-  if (p.status === "Overdue") return "Overdue";
-  return newPaid > 0 ? "Partly paid" : "Pending";
+/**
+ * Payment status, worked out (never typed in):
+ * nothing owed → Paid · past the due date with a balance → Overdue · some paid → Partly paid · else Pending.
+ */
+export function purchaseStatus(p: SupplierPurchase, today: string): PurchaseStatus {
+  if (balanceOf(p) <= 0) return "Paid";
+  if (p.dueDate < today) return "Overdue";
+  return p.paid > 0 ? "Partly paid" : "Pending";
+}
+
+/** Older sample orders have no "received" flag; they were all delivered. */
+export const isReceived = (p: SupplierPurchase) => p.received !== false;
+
+/** Due date from the supplier's payment terms: "Net 30 days" → +30 days; cash on delivery / advance → same day. */
+export function dueDateFor(paymentTerms: string, orderDate: string): string {
+  const net = /Net (\d+) days/i.exec(paymentTerms);
+  return net ? addDays(orderDate, Number(net[1])) : orderDate;
 }
 
 /** "0071234521" → "•••• 4521" so full account numbers aren't shown on screen. */

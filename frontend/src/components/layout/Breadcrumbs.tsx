@@ -25,6 +25,8 @@ const WORDS: Record<string, string> = {
   products: "Products",
   branches: "Branches",
   roles: "Roles",
+  purchases: "Purchase orders",
+  payments: "Payments",
 };
 
 /** Pages that open from the user menu, not the sidebar. */

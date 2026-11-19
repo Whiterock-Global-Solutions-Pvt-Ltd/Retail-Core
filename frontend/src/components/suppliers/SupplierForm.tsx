@@ -15,7 +15,7 @@ import {
   TwoColumn,
   useApp,
 } from "@/components";
-import { formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate } from "@/lib/utils";
 import { mockSupplierRecords } from "@/lib/mock-data";
 import {
   PAYMENT_TERMS,
@@ -69,14 +69,17 @@ interface SupplierFormProps {
   /** Pass a supplier to edit it. Leave it out to add a new one. */
   supplier?: SupplierRecord;
   /** Documents already uploaded (edit mode). */
-  documents?: SupplierDocument[];
+    documents?: SupplierDocument[];
+  /** Amount still owed to this supplier (edit mode), to warn before making them inactive */
+  outstanding?: number;
 }
 
 /** One form for both "Add supplier" and "Edit supplier". */
-export function SupplierForm({ supplier, documents = [] }: SupplierFormProps) {
+export function SupplierForm({ supplier, documents = [], outstanding = 0 }: SupplierFormProps) {
   const isEdit = supplier !== undefined;
   const router = useRouter();
   const { user } = useApp();
+  const [status, setStatus] = useState(supplier?.status ?? "Active");
 
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -183,13 +186,22 @@ export function SupplierForm({ supplier, documents = [] }: SupplierFormProps) {
               defaultValue={supplier?.category ?? ""}
               error={errors.category}
             />
-            <SelectField
+                        <SelectField
               label="Supplier status"
               name="status"
               options={["Active", "Inactive"]}
-              defaultValue={supplier?.status ?? "Active"}
+              value={status}
+              onChange={(e) => setStatus(e.target.value as "Active" | "Inactive")}
               hint="Inactive suppliers can't be picked on new purchases"
             />
+            {status === "Inactive" && outstanding > 0 && (
+              <div className="col-span-full">
+                <Alert tone="warning">
+                  You still owe this supplier <strong>{formatCurrency(outstanding)}</strong>. They can be made inactive, but
+                  the unpaid orders stay open, so keep recording payments until the balance is zero.
+                </Alert>
+              </div>
+            )}
           </FormSection>
 
           <FormSection title="Contact details" columns={2}>

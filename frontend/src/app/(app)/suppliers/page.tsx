@@ -1,22 +1,23 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Plus } from "lucide-react";
-import { Button, PageHeader, StatCard, StatGrid } from "@/components";
-import { formatCurrency } from "@/lib/utils";
-import { getAllPurchases, getSuppliers, outstandingOf } from "@/lib/suppliers";
-import { SupplierTable } from "../../../components/suppliers/SupplierTable";
+import { PageSkeleton } from "@/components";
+import { getSuppliers } from "@/lib/supplier-data";
+import { SupplierTabs } from "./SupplierTabs";
+import { SupplierTable } from "@/components/suppliers/SupplierTable";
 
 export const metadata: Metadata = { title: "Suppliers" };
 
-export default async function SuppliersPage() {
-  const [suppliers, purchases] = await Promise.all([getSuppliers(), getAllPurchases()]);
-
-  const active = suppliers.filter((s) => s.status === "Active").length;
-  const outstanding = outstandingOf(purchases);
-  const overdue = purchases.filter((p) => p.status === "Overdue").length;
-
+export default function SuppliersPage() {
   return (
     <>
-      <SupplierTable rows={suppliers} />
+      <SupplierTabs />
+      <Suspense fallback={<PageSkeleton label="Loading suppliers" />}>
+        <Suppliers />
+      </Suspense>
     </>
   );
+}
+
+async function Suppliers() {
+  return <SupplierTable rows={await getSuppliers()} />;
 }
