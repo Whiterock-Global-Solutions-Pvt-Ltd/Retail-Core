@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { Tabs } from "@/components";
 
 /** Sub-navigation for the Staff Attendance pages. The active tab follows the URL. */
-export function AttendanceTabs() {
+export function AttendanceTabs({ actions }: { actions?: ReactNode }) {
   return (
     <div className="no-scrollbar overflow-x-auto">
       <Tabs
@@ -14,6 +15,7 @@ export function AttendanceTabs() {
           { label: "Hours approval", href: "/attendance/approvals" },
           { label: "Wage reports", href: "/attendance/wages" },
         ]}
+        actions={actions}
       />
     </div>
   );

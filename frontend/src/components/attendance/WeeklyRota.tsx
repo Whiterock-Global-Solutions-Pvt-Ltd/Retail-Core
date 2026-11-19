@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { addDays, formatDay, mondayOf } from "@/lib/dates";
 import { useToday } from "@/lib/use-today";
 import { formatDuration, inScope, spanMinutes, type Employee, type HolidayRecord, type RotaShift, type ShiftStatus } from "@/lib/attendance";
+import { Drawer } from "../ui/Drawer";
 
 const SHIFT_TONE: Record<ShiftStatus, Tone> = { Scheduled: "info", Completed: "success", Missed: "danger", Cancelled: "neutral" };
 const SHIFT_STATUSES: ShiftStatus[] = ["Scheduled", "Completed", "Missed", "Cancelled"];
@@ -261,7 +262,7 @@ function ShiftModal({ team, shifts, shift, weekDays, userName, onClose, onSave, 
   }
 
   return (
-    <Modal
+    <Drawer
       open
       onClose={onClose}
       title={isEdit ? `Edit shift ${shift.id}` : "Add shift"}
@@ -325,6 +326,6 @@ function ShiftModal({ team, shifts, shift, weekDays, userName, onClose, onSave, 
         />
         <CalculatedField label="Total scheduled hours" value={formatDuration(scheduled)} hint="(End − start) − break" />
       </form>
-    </Modal>
+    </Drawer>
   );
 }

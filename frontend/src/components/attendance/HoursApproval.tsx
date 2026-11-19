@@ -30,7 +30,7 @@ import {
   type AttendanceRecord,
   type Employee,
 } from "@/lib/attendance";
-import { AuditHistoryModal } from "../../../../components/attendance/AuditHistoryModal";
+import { AuditHistoryModal } from "./AuditHistoryModal";
 
 export function HoursApproval({ employees, initialRecords }: { employees: Employee[]; initialRecords: AttendanceRecord[] }) {
   const { businessId, shopId, shops, user, can } = useApp();

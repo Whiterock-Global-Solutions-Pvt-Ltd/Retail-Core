@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download, History } from "lucide-react";
 import {
   Button,
+  CellStack,
   DataTable,
   IconButton,
   KeyValueList,
@@ -14,7 +15,7 @@ import {
   useApp,
   type Column,
 } from "@/components";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { downloadCsv } from "@/lib/csv";
 import { formatDay, monthLabel } from "@/lib/dates";
 import {
@@ -25,7 +26,7 @@ import {
   type AttendanceRecord,
   type Employee,
 } from "@/lib/attendance";
-import { AuditHistoryModal } from "../../../../components/attendance/AuditHistoryModal";
+import { AuditHistoryModal } from "./AuditHistoryModal";
 
 interface AttendanceHistoryProps {
   employees: Employee[];
@@ -52,26 +53,70 @@ export function AttendanceHistory({ employees, records }: AttendanceHistoryProps
   const overtime = counted.reduce((s, r) => s + overtimeMinutes(workedMinutes(r)), 0);
   const count = (status: string) => rows.filter((r) => r.status === status).length;
 
+    // Related details share one cell (clock-in + out + break, worked + overtime, status + approval) so the table fits the screen.
   const columns: Column<AttendanceRecord>[] = [
     { key: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap font-medium">{formatDay(r.date)}</span> },
-    { key: "clockIn", header: "Clock-in", cell: (r) => r.clockIn ?? "—" },
-    { key: "clockOut", header: "Clock-out", cell: (r) => r.clockOut ?? "—" },
-    { key: "break", header: "Break", align: "right", cell: (r) => (r.clockIn ? `${r.breakMinutes} min` : "—") },
-    { key: "worked", header: "Worked", align: "right", cell: (r) => (r.clockOut ? formatDuration(workedMinutes(r)) : "—") },
     {
-      key: "overtime",
-      header: "Overtime",
+      key: "clock",
+      header: "Clock-in / out",
+      cell: (r) =>
+        r.clockIn ? (
+          <CellStack
+            primary={<span className="whitespace-nowrap">{`${r.clockIn} → ${r.clockOut ?? "—"}`}</span>}
+            secondary={`Break ${r.breakMinutes} min`}
+          />
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    {
+      key: "worked",
+      header: "Worked",
       align: "right",
       cell: (r) => {
+        if (!r.clockOut) return "—";
         const ot = overtimeMinutes(workedMinutes(r));
-        return ot ? <span className="font-semibold text-green-700">{formatDuration(ot)}</span> : "—";
+        return (
+          <CellStack
+            primary={<span className="whitespace-nowrap font-semibold">{formatDuration(workedMinutes(r))}</span>}
+            secondary={
+              ot ? <span className="whitespace-nowrap font-medium text-green-700">+{formatDuration(ot)} overtime</span> : undefined
+            }
+          />
+        );
       },
     },
-    { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
-    { key: "approval", header: "Approval", cell: (r) => <StatusBadge status={r.approval} /> },
-    { key: "notes", header: "Notes", cell: (r) => <span className="text-xs text-muted">{r.notes ?? ""}</span> },
+    {
+      key: "status",
+      header: "Status",
+      cell: (r) => (
+        <div className="flex flex-col items-start gap-0.5">
+          <StatusBadge status={r.status} />
+          {/* Approval as a small line under the status, so the two aren't confused */}
+          <span
+            className={cn(
+              "whitespace-nowrap text-xs",
+              r.approval === "Approved" && "text-green-700",
+              r.approval === "Pending" && "text-amber-700",
+              r.approval === "Rejected" && "font-medium text-red-700",
+            )}
+          >
+            {r.approval === "Pending" ? "Awaiting approval" : `Hours ${r.approval.toLowerCase()}`}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "notes",
+      header: "Notes",
+      cell: (r) =>
+        r.notes ? (
+          <span className="line-clamp-2 max-w-56 text-xs text-muted" title={r.notes}>
+            {r.notes}
+          </span>
+        ) : null,
+    },
   ];
-
   function exportCsv() {
     if (!employee) return;
     downloadCsv(`attendance-${employee.shareCode}-${month}.csv`, [
@@ -108,12 +153,12 @@ export function AttendanceHistory({ employees, records }: AttendanceHistoryProps
 
       {employee && (
         <>
-          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_260px]">
             <DataTable
               columns={columns}
               rows={rows}
               getRowId={(r) => r.id}
-              minWidth={980}
+              minWidth={620}
               actions={(r) => (
                 <IconButton
                   label={`Change history for ${formatDay(r.date)} (${r.history.length})`}

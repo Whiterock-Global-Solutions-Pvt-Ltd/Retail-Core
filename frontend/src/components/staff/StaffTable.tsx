@@ -83,47 +83,71 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
     },
   ];
 
+    // Related details share one cell (name + ID + share code, position + type, phone + joining date, wage + period) so the table fits the screen.
   const columns: Column<StaffMember>[] = [
     {
-      key: "id",
-      header: "Employee ID",
-      cell: (r) => (
-        <Link href={`/staff/${r.id}`} className="whitespace-nowrap font-semibold text-brand hover:text-brand-hover hover:underline">
-          {r.id}
-        </Link>
-      ),
-    },
-    {
       key: "name",
-      header: "Employee name",
+      header: "Employee",
       cell: (r) => (
         <div className="flex items-center gap-2.5">
           <StaffAvatar name={r.name} photoUrl={r.photoUrl} size="sm" />
-          <CellStack primary={r.name} secondary={r.shareCode} />
+          <CellStack
+            primary={
+              <Link href={`/staff/${r.id}`} className="text-ink no-underline hover:underline">
+                {r.name}
+              </Link>
+            }
+            secondary={
+              <span className="whitespace-nowrap">
+                <span className="font-semibold text-brand">{r.id}</span> · {r.shareCode}
+              </span>
+            }
+          />
         </div>
       ),
     },
-    { key: "role", header: "Job position" },
+    { key: "role", header: "Position", cell: (r) => <CellStack primary={r.role} secondary={r.employmentType} /> },
     {
       key: "shop",
       header: "Business / Shop",
-      cell: (r) => <CellStack primary={shops.find((s) => s.id === r.shopId)?.name ?? ""} secondary={businesses.find((b) => b.id === r.businessId)?.name} />,
+      cell: (r) => (
+        <CellStack
+          primary={shops.find((s) => s.id === r.shopId)?.name ?? ""}
+          secondary={businesses.find((b) => b.id === r.businessId)?.name}
+        />
+      ),
     },
     {
       key: "phone",
-      header: "Contact number",
+      header: "Contact",
       cell: (r) => (
-        <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="whitespace-nowrap hover:underline">
-          {r.phone}
-        </a>
+        <CellStack
+          primary={
+            <a href={`tel:${r.phone.replace(/\s/g, "")}`} className="whitespace-nowrap hover:underline">
+              {r.phone}
+            </a>
+          }
+          secondary={<span className="whitespace-nowrap">Joined {formatDate(r.joiningDate)}</span>}
+        />
       ),
     },
-    { key: "joiningDate", header: "Joining date", cell: (r) => <span className="whitespace-nowrap">{formatDate(r.joiningDate)}</span> },
-    { key: "employmentType", header: "Employment type" },
-    { key: "wage", header: "Wage rate", align: "right", cell: (r) => <span className="whitespace-nowrap">{wageLabel(r.wageAmount, r.payFrequency)}</span> },
+    {
+      key: "wage",
+      header: "Wage rate",
+      align: "right",
+      cell: (r) => {
+        // "LKR 145,600.00 / month" → amount on top, "per month" under it
+        const [amount, per] = wageLabel(r.wageAmount, r.payFrequency).split(" / ");
+        return (
+          <CellStack
+            primary={<span className="whitespace-nowrap">{amount}</span>}
+            secondary={per ? `per ${per}` : undefined}
+          />
+        );
+      },
+    },
     { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
   ];
-
   const hasAttendance = toRemove ? (attendanceCount[toRemove.id] ?? 0) > 0 : false;
 
   function markInactive(member: StaffMember) {
@@ -147,7 +171,7 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
         columns={columns}
         rows={pageRows}
         getRowId={(r) => r.id}
-        minWidth={1250}
+        minWidth={860}
         toolbar={
           <FilterBar
             searchPlaceholder="Search by ID, name, share code, phone or NIC"

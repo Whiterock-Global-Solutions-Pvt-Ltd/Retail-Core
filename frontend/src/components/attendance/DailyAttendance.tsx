@@ -31,6 +31,7 @@ import {
 } from "@/lib/attendance";
 import { AttendanceFormModal } from "../attendance/AttendanceFormModal";
 import { AuditHistoryModal } from "../attendance/AuditHistoryModal";
+import { cn } from "@/lib/utils";
 
 interface Row {
   employee: Employee;
@@ -93,9 +94,7 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
   const notRecorded = count((r) => !r.record && !!r.shift);
 
   const isFuture = !!today && date > today;
-  const placeName = (e: Employee) =>
-    `${businesses.find((b) => b.id === e.businessId)?.name ?? ""} · ${shops.find((s) => s.id === e.shopId)?.name ?? ""}`;
-
+  
   const filterDefs: FilterDef[] = [
     {
       name: "status",
@@ -109,40 +108,68 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
     },
   ];
 
+    // Related details share one cell (shop + business, clock-in + out + break, worked + overtime, status + approval) so the table fits the screen.
+    // Related details share one cell (shop + business, clock-in + out + break, worked + overtime, status + approval) so the table fits the screen.
   const columns: Column<Row>[] = [
     {
       key: "employee",
       header: "Employee",
       cell: (r) => <CellStack primary={r.employee.name} secondary={`${r.employee.shareCode} · ${r.employee.role}`} />,
     },
-    { key: "shop", header: "Business / Shop", cell: (r) => <span className="whitespace-nowrap">{placeName(r.employee)}</span> },
+    {
+      key: "shop",
+      header: "Business / Shop",
+      cell: (r) => (
+        <CellStack
+          primary={shops.find((s) => s.id === r.employee.shopId)?.name ?? ""}
+          secondary={businesses.find((b) => b.id === r.employee.businessId)?.name}
+        />
+      ),
+    },
     {
       key: "shift",
       header: "Shift",
-      cell: (r) => (r.shift ? <span className="whitespace-nowrap">{`${r.shift.start}–${r.shift.end}`}</span> : <span className="text-muted">Day off</span>),
-    },
-    { key: "clockIn", header: "Clock-in", cell: (r) => r.record?.clockIn ?? <span className="text-muted">—</span> },
-    {
-      key: "clockOut",
-      header: "Clock-out",
       cell: (r) =>
-        r.record?.clockOut ??
-        (r.record?.clockIn ? <span className="whitespace-nowrap text-xs font-medium text-green-700">● Still working</span> : <span className="text-muted">—</span>),
+        r.shift ? (
+          <span className="whitespace-nowrap">{`${r.shift.start}–${r.shift.end}`}</span>
+        ) : (
+          <span className="text-muted">Day off</span>
+        ),
     },
-    { key: "break", header: "Break", align: "right", cell: (r) => (r.record?.clockIn ? `${r.record.breakMinutes} min` : "—") },
+    {
+      key: "clock",
+      header: "Clock-in / out",
+      cell: (r) =>
+        r.record?.clockIn ? (
+          <CellStack
+            primary={
+              <span className="whitespace-nowrap">
+                {r.record.clockIn} →{" "}
+                {r.record.clockOut ?? <span className="text-xs font-medium text-green-700">● Still working</span>}
+              </span>
+            }
+            secondary={`Break ${r.record.breakMinutes} min`}
+          />
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
     {
       key: "worked",
       header: "Worked",
       align: "right",
-      cell: (r) => (r.record?.clockOut ? <span className="font-semibold">{formatDuration(workedMinutes(r.record))}</span> : "—"),
-    },
-    {
-      key: "overtime",
-      header: "Overtime",
-      align: "right",
       cell: (r) => {
-        const ot = r.record ? overtimeMinutes(workedMinutes(r.record)) : 0;
-        return ot ? <span className="font-semibold text-green-700">{formatDuration(ot)}</span> : "—";
+        if (!r.record?.clockOut) return "—";
+        const worked = workedMinutes(r.record);
+        const ot = overtimeMinutes(worked);
+        return (
+          <CellStack
+            primary={<span className="whitespace-nowrap font-semibold">{formatDuration(worked)}</span>}
+            secondary={
+              ot ? <span className="whitespace-nowrap font-medium text-green-700">+{formatDuration(ot)} overtime</span> : undefined
+            }
+          />
+        );
       },
     },
     {
@@ -150,14 +177,26 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
       header: "Status",
       cell: (r) =>
         r.record ? (
-          <StatusBadge status={r.record.status} />
+          <div className="flex flex-col items-start gap-0.5">
+            <StatusBadge status={r.record.status} />
+            {/* Approval as a small line under the status, so the two aren't confused */}
+            <span
+              className={cn(
+                "whitespace-nowrap text-xs",
+                r.record.approval === "Approved" && "text-green-700",
+                r.record.approval === "Pending" && "text-amber-700",
+                r.record.approval === "Rejected" && "font-medium text-red-700",
+              )}
+            >
+              {r.record.approval === "Pending" ? "Awaiting approval" : `Hours ${r.record.approval.toLowerCase()}`}
+            </span>
+          </div>
         ) : r.shift ? (
           <span className="whitespace-nowrap text-xs font-medium text-amber-700">Not recorded</span>
         ) : (
           <span className="text-xs text-muted">Day off</span>
         ),
     },
-    { key: "approval", header: "Approval", cell: (r) => (r.record ? <StatusBadge status={r.record.approval} /> : null) },
   ];
 
   function save(record: AttendanceRecord, isNew: boolean) {
@@ -206,7 +245,7 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
         columns={columns}
         rows={visible}
         getRowId={(r) => r.employee.id}
-        minWidth={1250}
+        minWidth={860}
         toolbar={
           <FilterBar
             searchPlaceholder="Search by name or share code"

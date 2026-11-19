@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components";
 import { getAttendance, getEmployees } from "@/lib/attendance";
 import { AttendanceTabs } from "../../../../components/attendance/AttendanceTabs";
-import { HoursApproval } from "../approvals/HoursApproval";
+import { HoursApproval } from "../../../../components/attendance/HoursApproval";
 
 export const metadata: Metadata = { title: "Working hours approval" };
 

@@ -25,6 +25,7 @@ import {
 import { daysInclusive, formatDay } from "@/lib/dates";
 import { useToday } from "@/lib/use-today";
 import { HOLIDAY_TYPES, inScope, type Employee, type HolidayRecord, type HolidayType } from "@/lib/attendance";
+import { AttendanceTabs } from "./AttendanceTabs";
 
 const EMPTY_FILTERS: Record<string, string> = { type: "all", status: "all" };
 
@@ -91,7 +92,8 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
 
   return (
     <>
-      <div className="flex justify-end">
+      <AttendanceTabs
+        actions={
         <Button
           icon={<Plus className="size-4" aria-hidden="true" />}
           onClick={() => {
@@ -101,7 +103,8 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
         >
           Add holiday
         </Button>
-      </div>
+      }
+      />
 
       {flash && <Alert tone="success">{flash}</Alert>}
       {!canApprove && pending.length > 0 && <Alert>Only managers with attendance approval rights can approve or reject requests.</Alert>}

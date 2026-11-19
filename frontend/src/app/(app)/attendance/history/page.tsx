@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components";
 import { getAttendance, getEmployees } from "@/lib/attendance";
 import { AttendanceTabs } from "../../../../components/attendance/AttendanceTabs";
-import { AttendanceHistory } from "../history/AttendanceHistory";
+import { AttendanceHistory } from "../../../../components/attendance/AttendanceHistory";
 
 export const metadata: Metadata = { title: "Attendance history" };
 

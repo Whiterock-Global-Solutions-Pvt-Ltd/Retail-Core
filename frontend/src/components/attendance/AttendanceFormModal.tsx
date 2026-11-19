@@ -17,6 +17,7 @@ import {
   type AttendanceStatus,
   type Employee,
 } from "@/lib/attendance";
+import { Drawer } from "../ui/Drawer";
 
 interface AttendanceFormModalProps {
   /** Employees that can be picked (active, in the selected business/shop) */
@@ -125,7 +126,7 @@ export function AttendanceFormModal(props: AttendanceFormModalProps) {
   const shopName = employee ? shops.find((s) => s.id === employee.shopId)?.name : undefined;
 
   return (
-    <Modal
+    <Drawer
       open
       onClose={onClose}
       title={isEdit ? `Edit attendance ${record.id}` : "Record attendance"}
@@ -243,6 +244,6 @@ export function AttendanceFormModal(props: AttendanceFormModalProps) {
           />
         )}
       </form>
-    </Modal>
+    </Drawer>
   );
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components";
 import { getAttendance, getEmployees, getWageInputs } from "@/lib/attendance";
 import { AttendanceTabs } from "../../../../components/attendance/AttendanceTabs";
-import { WageReport } from "../wages/WageReport";
+import { WageReport } from "../../../../components/attendance/WageReport";
 
 export const metadata: Metadata = { title: "Staff wage reports" };
 
