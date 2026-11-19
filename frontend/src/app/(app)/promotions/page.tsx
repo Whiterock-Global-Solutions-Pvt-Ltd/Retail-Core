@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { PromotionNav } from "@/components/promotions/PromotionNav";
@@ -28,24 +27,11 @@ async function PromotionsPageContent() {
   const onPromotion = new Set(active.flatMap((p) => productsInPromotion(p, products).map((prod) => prod.id))).size;
 
   return (
-    <>
-      <PageHeader
-        eyebrow="Offers & Promotions"
-        title="Offers & promotions"
-        actions={<Button href="/promotions/new">Create promotion</Button>}
-      />
-      <PromotionNav />
-
-      <StatGrid min={200}>
-        <StatCard label="Total promotions" value={formatQty(promotions.length)} />
-        <StatCard label="Active" value={formatQty(active.length)} tone="success" hint="Running today" />
-        <StatCard label="Upcoming" value={formatQty(upcoming)} hint="Scheduled to start" />
-        <StatCard label="Products under promotion" value={formatQty(onPromotion)} hint="In active promotions" />
-      </StatGrid>
-
+    <> 
+      <PromotionNav actions={<Button href="/promotions/new">Create promotion</Button>} />
       <PromotionTable promotions={promotions} businesses={businesses} shops={shops} />
     </>
-  );
+  ); 
 }
 
 export default function PromotionsPage() {

@@ -38,9 +38,10 @@ interface Filters {
 }
 const EMPTY: Filters = { q: "", shopId: "", type: "", status: "" };
 
+// A fixed format ("en-GB"), so the server and the browser show the same text: "14 Nov 2026"
 const formatDate = (value: string) => {
   const [year, month, day] = value.slice(0, 10).split("-").map(Number);
-  return new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format(
+  return new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "short", day: "numeric" }).format(
     new Date(year, month - 1, day),
   );
 };

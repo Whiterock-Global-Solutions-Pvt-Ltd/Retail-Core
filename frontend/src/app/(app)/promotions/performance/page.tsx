@@ -34,20 +34,7 @@ async function PromotionPerformancePageContent() {
 
   return (
     <>
-      <PageHeader eyebrow="Offers & Promotions" title="Promotion performance" />
       <PromotionNav />
-
-      <StatGrid min={200}>
-        <StatCard label="Times promotions were used" value={formatQty(totals.uses)} />
-        <StatCard label="Sales with promotions" value={formatCompactLKR(totals.revenue)} />
-        <StatCard label="Discount given" value={formatCompactLKR(totals.discount)} tone="warning" />
-        <StatCard
-          label="Discount as % of sales"
-          value={totals.revenue ? `${((totals.discount / totals.revenue) * 100).toFixed(1)}%` : "—"}
-          hint="Lower means cheaper promotions"
-        />
-      </StatGrid>
-
       <Card>
         <CardHeader title="By promotion" description="Promotions that have been used at least once, best sellers first" />
         <div className="overflow-x-auto">

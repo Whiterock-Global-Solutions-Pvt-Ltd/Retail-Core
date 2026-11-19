@@ -59,8 +59,6 @@ async function ReportPageContent({ params, searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Reports" title="Reports" />
-
       <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex min-w-0 flex-col gap-5">
           <ReportFilterBar

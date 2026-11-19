@@ -41,7 +41,6 @@ async function ManagerReviewPageContent() {
 
   return (
     <>
-      <PageHeader eyebrow="Daily Reports" title="Manager review" />
       <ReportNav pendingReviews={waiting.length} />
 
       <Card>

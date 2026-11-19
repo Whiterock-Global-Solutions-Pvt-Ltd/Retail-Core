@@ -32,25 +32,7 @@ async function DailyReportsPageContent() {
 
   return (
     <>
-      <PageHeader
-        eyebrow="Daily Reports"
-        title="Daily reports"
-        actions={<Button href="/daily-reports/new">Submit daily report</Button>}
-      />
-      <ReportNav pendingReviews={awaiting} />
-
-      <StatGrid min={200}>
-        <StatCard label="Submitted today" value={`${submittedToday} of ${shops.length}`} hint="Shops that have reported" />
-        <StatCard label="Awaiting review" value={String(awaiting)} tone={awaiting ? "warning" : undefined} />
-        <StatCard
-          label="Cash differences"
-          value={String(withDifference.length)}
-          tone={withDifference.length ? "danger" : undefined}
-          hint={`Last 7 days · total LKR ${formatSignedLKR(differenceTotal)}`}
-        />
-        <StatCard label="Not yet submitted" value={String(shops.length - submittedToday)} hint="Today" />
-      </StatGrid>
-
+      <ReportNav pendingReviews={awaiting} actions={<Button href="/daily-reports/new">Submit daily report</Button>} />
       <ReportTable reports={reports} businesses={businesses} shops={shops} />
     </>
   );

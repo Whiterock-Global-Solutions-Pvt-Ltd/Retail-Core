@@ -1,33 +1,38 @@
 import Link from "next/link";
+import { createElement } from "react";
 import { cn } from "@/lib/utils";
 import { Pill, type BadgeTone } from "@/components/stock/StockBadge";
 import type { AuditAction, AuditEntry, UserStatus } from "@/types/users";
 
 /** Tabs across the top of the Users & Roles section. */
-export function UsersNav({ current }: { current: "users" | "roles" | "audit" }) {
+/** Tabs across the top of the Users & Roles section, with optional buttons at the right end. */
+export function UsersNav({ current, actions }: { current: "users" | "roles" | "audit"; actions?: React.ReactNode }) {
   const tabs = [
     { key: "users", label: "Users", href: "/users" },
     { key: "roles", label: "Roles & permissions", href: "/users/roles" },
     { key: "audit", label: "Audit logs", href: "/users/audit" },
   ] as const;
   return (
-    <nav aria-label="Users and roles" className="flex flex-wrap gap-1 border-b border-line print:hidden">
-      {tabs.map((t) => (
-        <Link
-          key={t.key}
-          href={t.href}
-          aria-current={t.key === current ? "page" : undefined}
-          className={cn(
-            "-mb-px inline-flex h-11 items-center border-b-2 px-3.5 text-sm no-underline",
-            t.key === current
-              ? "border-brand font-semibold text-gray-900"
-              : "border-transparent text-muted hover:text-gray-900",
-          )}
-        >
-          {t.label}
-        </Link>
-      ))}
-    </nav>
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line print:hidden">
+      <nav aria-label="Users and roles" className="flex flex-wrap gap-1">
+        {tabs.map((t) => (
+          <Link
+            key={t.key}
+            href={t.href}
+            aria-current={t.key === current ? "page" : undefined}
+            className={cn(
+              "-mb-px inline-flex h-11 items-center border-b-2 px-3.5 text-sm no-underline",
+              t.key === current
+                ? "border-brand font-semibold text-gray-900"
+                : "border-transparent text-muted hover:text-gray-900",
+            )}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      {actions && createElement("div", { className: "flex shrink-0 flex-wrap gap-2.5 pb-2" }, actions)}
+    </div>
   );
 }
 

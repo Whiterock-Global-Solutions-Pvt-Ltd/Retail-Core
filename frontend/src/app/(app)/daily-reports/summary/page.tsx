@@ -64,7 +64,6 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader eyebrow="Daily Reports" title="Branch daily summary" />
       <ReportNav pendingReviews={reports.filter((r) => r.status === "Submitted").length} />
 
       <form method="get" className="flex flex-wrap items-end gap-3">
@@ -95,17 +94,6 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
           )}
         </span>
       </form>
-
-      <StatGrid min={200}>
-        <StatCard label="Shops reported" value={`${sent.length} of ${shops.length}`} hint={formatDate(date)} />
-        <StatCard label="Total sales" value={`LKR ${formatLKR(totalSales)}`} hint="All shops, from sales records" />
-        <StatCard label="Cash expenses" value={`LKR ${formatLKR(totalExpenses)}`} hint="From submitted reports" />
-        <StatCard
-          label="Net cash difference"
-          value={`LKR ${formatSignedLKR(totalDifference)}`}
-          tone={totalDifference < 0 ? "danger" : totalDifference > 0 ? "warning" : undefined}
-        />
-      </StatGrid>
 
       <Card>
         <CardHeader title={`Shops on ${formatDate(date)}`} />

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { UsersNav } from "@/components/users/UserBits";
 import { UserTable } from "@/components/users/UserTable";
@@ -17,12 +16,7 @@ async function UsersPageContent({ searchParams }: { searchParams: Promise<{ role
 
   return (
     <>
-      <PageHeader
-        eyebrow="Administration & Security"
-        title="Users & roles"
-        actions={canManage ? <Button href="/users/new">+ Add user</Button> : undefined}
-      />
-      <UsersNav current="users" />
+      <UsersNav current="users" actions={canManage ? <Button href="/users/new">+ Add user</Button> : undefined} />
       <UserTable
         users={users}
         roles={roles}

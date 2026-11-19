@@ -20,12 +20,8 @@ async function SubmitDailyReportPageContent({ searchParams }: Props) {
   return (
     <>
       <header className="flex flex-col gap-1.5">
-        <Link href="/daily-reports" className="text-[13px] font-medium text-brand no-underline hover:underline">
-          ← Back to daily reports
-        </Link>
         <h1 className="m-0 text-[28px] font-bold">Submit daily report</h1>
       </header>
-      <ReportNav pendingReviews={reports.filter((r) => r.status === "Submitted").length} />
       <ReportForm
         // Re-mount when the ?shop= / ?date= link changes so the form picks it up.
         key={`${shop ?? ""}-${date ?? ""}`}
