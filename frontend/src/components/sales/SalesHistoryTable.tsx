@@ -22,7 +22,7 @@ const RANGES = [
 ];
 
 interface Filters {
-  biz: string;
+  
   shop: string;
   range: number;
   pay: "" | PaymentMethod;
@@ -30,7 +30,7 @@ interface Filters {
   by: string;
 }
 
-const EMPTY_FILTERS: Filters = { biz: "", shop: "", range: 7, pay: "", status: "", by: "" };
+const EMPTY_FILTERS: Filters = { shop: "", range: 7, pay: "", status: "", by: "" };
 
 const uniqueSorted = (values: string[]) => Array.from(new Set(values)).sort();
 
@@ -104,14 +104,18 @@ export function SalesHistoryTable({
   const [deleting, setDeleting] = useState<string | null>(null);
   const today = useToday();
 
+  /** One key per shop, so two shops with the same name in different businesses stay separate. */
+const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
+
   const options = useMemo(
-    () => ({
-      biz: uniqueSorted(records.map((r) => r.biz)),
-      shop: uniqueSorted(records.filter((r) => !filters.biz || r.biz === filters.biz).map((r) => r.shop)),
-      by: uniqueSorted(records.map((r) => r.by)),
-    }),
-    [records, filters.biz],
-  );
+  () => ({
+    shop: Array.from(new Map(records.map((r) => [shopKey(r), r.shop])))
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+    by: uniqueSorted(records.map((r) => r.by)),
+  }),
+  [records],
+);
 
   const filtered = useMemo(() => {
     // Until the client knows today's date (prerender/first paint), skip the date-range cutoff.
@@ -119,7 +123,6 @@ export function SalesHistoryTable({
     return records
       .filter(
         (r) =>
-          (!filters.biz || r.biz === filters.biz) &&
           (!filters.shop || r.shop === filters.shop) &&
           (!filters.status || r.status === filters.status) &&
           (!filters.by || r.by === filters.by) &&
@@ -136,7 +139,7 @@ export function SalesHistoryTable({
   const summary = tab === "Sales records" ? [] : summarise(filtered, tab);
 
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) => {
-    setFilters((f) => ({ ...f, [key]: value, ...(key === "biz" ? { shop: "" } : {}) }));
+    setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
   };
 
@@ -182,10 +185,9 @@ export function SalesHistoryTable({
       <Card>
         {/* Filters */}
         <div className="-mx-1 flex flex-wrap items-end gap-3 border-b border-gray-200 pb-4">
-          <FilterSelect label="Business" value={filters.biz} onChange={(v) => update("biz", v)}
-            options={[{ value: "", label: "All" }, ...options.biz.map((v) => ({ value: v, label: v }))]} />
-          <FilterSelect label="Shop" value={filters.shop} onChange={(v) => update("shop", v)}
-            options={[{ value: "", label: "All" }, ...options.shop.map((v) => ({ value: v, label: v }))]} />
+          
+          <FilterSelect label="Business / Shop" value={filters.shop} onChange={(v) => update("shop", v)}
+            options={[{ value: "", label: "All" }, ...options.shop]} />
           <FilterSelect label="Date range" value={String(filters.range)} onChange={(v) => update("range", Number(v))}
             options={RANGES.map((r) => ({ value: String(r.days), label: r.label }))} />
           <FilterSelect label="Payment method" value={filters.pay} onChange={(v) => update("pay", v as Filters["pay"])}
