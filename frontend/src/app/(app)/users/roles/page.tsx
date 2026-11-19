@@ -18,7 +18,6 @@ async function RolesPageContent() {
 
   return (
     <>
-      <PageHeader eyebrow="Administration & Security" title="Users & roles" />
       <UsersNav current="roles" />
       {canManage || can(mockUser, "users.manage") ? (
         <PermissionMatrix roles={roles} userCounts={userCounts} canManage={canManage} />

@@ -10,7 +10,6 @@ export function UsersNav({ current, actions }: { current: "users" | "roles" | "a
   const tabs = [
     { key: "users", label: "Users", href: "/users" },
     { key: "roles", label: "Roles & permissions", href: "/users/roles" },
-    { key: "audit", label: "Audit logs", href: "/users/audit" },
   ] as const;
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line print:hidden">
