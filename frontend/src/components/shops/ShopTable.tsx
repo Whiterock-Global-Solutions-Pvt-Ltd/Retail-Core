@@ -22,7 +22,7 @@ import { cn, formatDate } from "@/lib/utils";
 import { formatDays, formatTime, isOpenAt, type ShopRecord, type ShopStatus } from "@/lib/shops";
 
 const PAGE_SIZE = 10;
-const EMPTY_FILTERS: Record<string, string> = { business: "all", city: "all", status: "all" };
+const EMPTY_FILTERS: Record<string, string> = { shop: "all" };
 
 /** ["Kandy", "Galle", "Kandy"] → All + Galle + Kandy (unique, sorted) */
 function optionsFrom(values: string[]) {
@@ -56,16 +56,10 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
   const [toToggle, setToToggle] = useState<ShopRecord | null>(null);
 
   const filterDefs: FilterDef[] = [
-    { name: "business", label: "Business", options: optionsFrom(rows.map((r) => r.business)) },
-    { name: "city", label: "City", options: optionsFrom(rows.map((r) => r.city)) },
     {
-      name: "status",
-      label: "Status",
-      options: [
-        { value: "all", label: "All" },
-        { value: "Active", label: "Active" },
-        { value: "Inactive", label: "Inactive" },
-      ],
+      name: "shop",
+      label: "Business / Shop",
+      options: optionsFrom(rows.map((r) => r.name)),
     },
   ];
 
@@ -73,10 +67,8 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
     const q = search.trim().toLowerCase();
     return rows.filter(
       (r) =>
-        (filters.business === "all" || r.business === filters.business) &&
-        (filters.city === "all" || r.city === filters.city) &&
-        (filters.status === "all" || r.status === filters.status) &&
-        (!q || [r.code, r.name, r.business, r.manager, r.phone, r.city].some((v) => v.toLowerCase().includes(q))),
+        (filters.shop === "all" || r.name === filters.shop) &&
+        (!q || [r.code, r.name, r.manager, r.phone].some((v) => v.toLowerCase().includes(q))),
     );
   }, [rows, search, filters]);
 
@@ -127,7 +119,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         </a>
       ),
     },
-    { key: "workingdays", header: "Working Days", cell: (r) => <span className="whitespace-nowrap">{formatDays(r.workingDays)}</span> },
+    { key: "workingDays", header: "Working Days", cell: (r) => <span className="whitespace-nowrap">{formatDays(r.workingDays)}</span> },
     { key: "openingTime", header: "Opens", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.openingTime)}</span> },
     { key: "closingTime", header: "Closes", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.closingTime)}</span> },
     {
@@ -175,7 +167,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
           toolbar={
           <>
             <FilterBar
-              searchPlaceholder="Search by code, shop, manager, phone or city"
+              searchPlaceholder="Search by code, shop, manager or phone"
               search={search}
               onSearchChange={(v) => {
                 setSearch(v);

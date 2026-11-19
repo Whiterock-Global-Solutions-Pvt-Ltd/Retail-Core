@@ -11,7 +11,6 @@ import {
   SelectField,
   TextAreaField,
   TextField,
-  useApp,
 } from "@/components";
 
 import { cn } from "@/lib/utils";
@@ -78,10 +77,6 @@ function validate(
     errors.email = "Enter a valid email address.";
   }
 
-  if (!data.city?.trim()) {
-    errors.city = "Enter the city.";
-  }
-
   if (!data.opening_time) {
     errors.opening_time = "Enter the opening time.";
   }
@@ -103,7 +98,6 @@ export function ShopForm({ shop }: ShopFormProps) {
   const isEdit = shop !== undefined;
 
   const router = useRouter();
-  const { businesses } = useApp();
 
   const [days, setDays] = useState<string[]>(
     shop?.workingDays ?? WEEK_DAYS.slice(0, 6)
@@ -283,15 +277,6 @@ export function ShopForm({ shop }: ShopFormProps) {
               placeholder="branch@business.lk"
               defaultValue={shop?.email}
               error={errors.email}
-            />
-
-            <TextField
-              label="City"
-              name="city"
-              required
-              placeholder="e.g. Kandy"
-              defaultValue={shop?.city}
-              error={errors.city}
             />
 
             <TextField

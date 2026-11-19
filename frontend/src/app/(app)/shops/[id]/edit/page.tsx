@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components";
 import { getShop } from "@/lib/shops";
 import { ShopForm } from "../../../../../components/shops/ShopForm";
-import { ShopPageSkeleton } from "../../ShopPageSkeleton";
+import { ShopPageSkeleton } from "../../../../../components/shops/ShopPageSkeleton";
 
 type Props = { params: Promise<{ id: string }> };
 

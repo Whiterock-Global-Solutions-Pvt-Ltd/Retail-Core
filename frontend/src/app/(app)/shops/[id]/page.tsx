@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Button, Card, CardHeader, KeyValueList, PageHeader, StatusBadge, TwoColumn } from "@/components";
 import { formatDate } from "@/lib/utils";
-import { ShopPageSkeleton } from "../ShopPageSkeleton";
+import { ShopPageSkeleton } from "../../../../components/shops/ShopPageSkeleton";
 import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime, getShop } from "@/lib/shops";
 
 type Props = { params: Promise<{ id: string }> };
@@ -51,8 +51,7 @@ async function ShopDetails({ params }: Props) {
             <KeyValueList
               title="Shop details"
               items={[
-                { label: "Business", value: shop.business },
-                { label: "Shop / branch name", value: shop.name },
+                { label: "Business / Shop name", value: shop.name },
                 { label: "Shop code", value: shop.code },
                 { label: "Status", value: <StatusBadge status={shop.status} /> },
                 { label: "Branch manager", value: shop.manager },
@@ -74,7 +73,7 @@ async function ShopDetails({ params }: Props) {
                     "—"
                   ),
                 },
-                { label: "Address", value: [shop.address, shop.city].filter(Boolean).join(", ") },
+                { label: "Address", value: shop.address || "—" },
                 { label: "Shop opening date", value: shop.openingDate ? formatDate(shop.openingDate) : "—" },
               ]}
             />
