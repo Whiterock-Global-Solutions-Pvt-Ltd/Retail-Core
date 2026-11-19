@@ -33,19 +33,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         {scopeChanging && (
           <Loader2 className="size-4 animate-spin text-muted" aria-label="Updating for the selected business and shop" />
         )}
-        <ScopeSelect
-          label="Business"
-          value={businessId}
-          onChange={setBusinessId}
-          options={[{ value: "all", label: "All businesses" }, ...businesses.map((b) => ({ value: b.id, label: b.name }))]}
-        />
-        <ScopeSelect
-          label="Shop"
-          value={shopId}
-          onChange={setShopId}
-          options={[{ value: "all", label: "All shops" }, ...visibleShops.map((s) => ({ value: s.id, label: s.name }))]}
-        />
-
+        
         <NotificationMenu notifications={notifications} />
 
         <UserMenu name={user.fullName} role={user.role} />
