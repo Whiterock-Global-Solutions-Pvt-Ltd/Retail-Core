@@ -7,10 +7,10 @@ import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { PromotionNav } from "@/components/promotions/PromotionNav";
 import { PromotionStatusBadge } from "@/components/promotions/PromotionBadge";
 import { EmptyRow, HeadRow, Th } from "@/components/stock/table-parts";
-import { getPromotions } from "@/lib/promotion-data";
-import { getScope } from "@/lib/scope-server";
+import { getPromotions } from "@/lib/promotions/data";
+import { getScope } from "@/lib/scope/server";
 import { scopePromotions } from "@/lib/scope";
-import { mockShops } from "@/lib/mock-data";
+import { mockShops } from "@/lib/mock/data";
 import { discountValueLabel, promotionStatus } from "@/lib/promotions";
 import { formatCompactLKR, formatMoney, formatQty, todayLocal } from "@/lib/stock";
 

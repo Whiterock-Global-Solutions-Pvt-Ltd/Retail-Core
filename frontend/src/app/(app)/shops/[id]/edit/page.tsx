@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components";
-import { getShop } from "@/lib/shops";
+import { getShop } from "@/lib/shops/data";
 import { ShopForm } from "../../../../../components/shops/ShopForm";
 import { ShopPageSkeleton } from "../../../../../components/shops/ShopPageSkeleton";
 

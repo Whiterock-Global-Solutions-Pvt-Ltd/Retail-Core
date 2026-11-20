@@ -19,7 +19,7 @@ import {
   useApp,
 } from "@/components";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { useToday } from "@/lib/use-today";
+import { useToday } from "@/lib/utils/use-today";
 import {
   EMPLOYMENT_TYPES,
   JOB_POSITIONS,

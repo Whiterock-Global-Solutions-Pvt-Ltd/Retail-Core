@@ -1,18 +1,8 @@
 /**
- * Data access and helpers for Expense Management.
- * Mock data lives in @/lib/mock-data. Swap the get…() functions for API calls later.
+ * Expense Management rules and helpers (safe in the browser).
+ * Reading data: @/lib/expenses/data (server).
  */
-import {
-  mockBusinesses,
-  mockExpenseCategories,
-  mockExpenses,
-  mockShops,
-  type ExpenseAttachment,
-  type ExpenseCategory,
-  type ExpensePaymentMethod,
-  type ExpenseRecord,
-  type ExpenseStatus,
-} from "@/lib/mock-data";
+import type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, ExpenseRecord, ExpenseStatus } from "@/types/expenses";
 
 export type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, ExpenseRecord, ExpenseStatus };
 
@@ -23,30 +13,6 @@ export const EXPENSE_STATUSES: ExpenseStatus[] = ["Pending", "Approved", "Reject
 export interface ExpenseRow extends ExpenseRecord {
   business: string;
   shop: string;
-}
-
-function toRow(e: ExpenseRecord): ExpenseRow {
-  return {
-    ...e,
-    business: mockBusinesses.find((b) => b.id === e.businessId)?.name ?? "—",
-    shop: mockShops.find((s) => s.id === e.shopId)?.name ?? "—",
-  };
-}
-
-// TODO: GET /api/expenses/  (the API should send business and shop names too)
-export async function getExpenses(): Promise<ExpenseRow[]> {
-  return mockExpenses.map(toRow).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-}
-
-// TODO: GET /api/expenses/{id}/
-export async function getExpense(id: string): Promise<ExpenseRow | null> {
-  const e = mockExpenses.find((x) => x.id === id);
-  return e ? toRow(e) : null;
-}
-
-// TODO: GET /api/expense-categories/
-export async function getExpenseCategories(): Promise<ExpenseCategory[]> {
-  return mockExpenseCategories;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

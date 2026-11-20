@@ -8,10 +8,10 @@ import { StockNav } from "@/components/stock/StockNav";
 import { BarcodeSvg } from "@/components/stock/BarcodeSvg";
 import { DeleteProductButton } from "@/components/stock/DeleteProductButton";
 import { Pill, StockStatusBadge } from "@/components/stock/StockBadge";
-import { getBarcodes, getMovements, getProduct } from "@/lib/stock-data";
-import { guessFormat } from "@/lib/barcode";
+import { getBarcodes, getMovements, getProduct } from "@/lib/stock/data";
+import { guessFormat } from "@/lib/stock/barcode";
 import { formatChange, formatDateTime, formatMoney, formatQty, marginPct, stockStatus } from "@/lib/stock";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockShops } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -36,7 +36,6 @@ async function ProductPageContent({ params }: Props) {
   const [movements, barcodes] = await Promise.all([getMovements(id), getBarcodes(id)]);
 
   // Replace with fetches to /api/businesses/ and /api/shops/
-  const businessName = mockBusinesses.find((business) => business.id === product.businessId)?.name ?? product.businessId;
   const shop = mockShops.find((item) => item.id === product.shopId);
   const shopName = shop?.name ?? product.shopId;
   const status = stockStatus(product);
@@ -90,8 +89,7 @@ async function ProductPageContent({ params }: Props) {
           <dl className="m-0 flex flex-col gap-2.5 text-[13px]">
             <Detail label="Category" value={product.category} />
             <Detail label="Unit" value={product.unit} />
-            <Detail label="Business" value={businessName} />
-            <Detail label="Shop" value={shopName} />
+            <Detail label="Business / Shop" value={shopName} />
             <Detail label="Created" value={`${formatDateTime(product.createdAt)} by ${product.createdBy}`} />
           </dl>
           {product.description && <p className="mb-0 mt-3 text-[13px] text-gray-700">{product.description}</p>}

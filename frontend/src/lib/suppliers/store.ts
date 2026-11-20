@@ -3,12 +3,8 @@
  * Kept on globalThis so pages and server actions share ONE copy, and changes survive hot reloads.
  * Restarting the dev server resets it to the sample data.
  */
-import {
-  mockSupplierPayments,
-  mockSupplierPurchases,
-  type SupplierPayment,
-  type SupplierPurchase,
-} from "@/lib/mock-data";
+import { mockSupplierPayments, mockSupplierPurchases } from "@/lib/mock/data";
+import type { SupplierPayment, SupplierPurchase } from "@/types/suppliers";
 
 interface SupplierStore {
   purchases: SupplierPurchase[];

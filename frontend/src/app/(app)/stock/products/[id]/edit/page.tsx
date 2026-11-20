@@ -4,8 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StockNav } from "@/components/stock/StockNav";
 import { ProductForm } from "@/components/stock/ProductForm";
-import { getBarcodes, getProduct, getProducts } from "@/lib/stock-data";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { getBarcodes, getProduct, getProducts } from "@/lib/stock/data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 

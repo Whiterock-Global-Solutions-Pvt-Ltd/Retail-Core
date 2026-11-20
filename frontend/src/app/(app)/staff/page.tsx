@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { UserPlus } from "lucide-react";
 import { Button, PageHeader } from "@/components";
-import { getAttendance } from "@/lib/attendance";
-import { getStaff } from "@/lib/staff";
+import { getAttendance } from "@/lib/attendance/data";
+import { getStaff } from "@/lib/staff/data";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { StaffTabs } from "@/components/staff/StaffTabs";
 import { Plus} from "lucide-react";

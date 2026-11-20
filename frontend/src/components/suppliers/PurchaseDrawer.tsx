@@ -5,8 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { Alert, Button, SelectField, TextAreaField, TextField, useApp } from "@/components";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { todayLocal } from "@/lib/dates";
-import { createPurchase } from "@/lib/supplier-actions";
+import { todayLocal } from "@/lib/utils/dates";
+import { createPurchase } from "@/lib/suppliers/actions";
 import { dueDateFor, type SupplierRecord } from "@/lib/suppliers";
 import type { Product } from "@/types/index";
 

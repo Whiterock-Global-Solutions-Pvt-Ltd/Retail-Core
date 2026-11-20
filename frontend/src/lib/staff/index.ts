@@ -1,24 +1,10 @@
 /**
- * Staff Management: data access, rules and helpers.
- * An employee = core record (mockEmployees in mock-data.ts, also used by attendance)
- *             + HR profile (mock-staff.ts).
+ * Staff Management rules and helpers (safe in the browser). Reading data: @/lib/staff/data (server).
+ * An employee = core record (mockEmployees in mock/data.ts, also used by attendance)
+ *             + HR profile (mock/staff.ts).
  */
-import { mockEmployees, type Employee } from "@/lib/mock-data";
-import {
-  mockBranchAssignments,
-  mockEmploymentHistory,
-  mockFormerEmployees,
-  mockStaffDocuments,
-  mockStaffProfiles,
-  type BranchAssignment,
-  type EmploymentEvent,
-  type EmploymentEventType,
-  type EmploymentType,
-  type PayFrequency,
-  type StaffDocument,
-  type StaffDocumentType,
-  type StaffProfile,
-} from "@/lib/mock-staff";
+import type { Employee } from "@/types/attendance";
+import type { BranchAssignment, EmploymentEvent, EmploymentEventType, EmploymentType, PayFrequency, StaffDocument, StaffDocumentType, StaffProfile } from "@/types/staff";
 import { formatCurrency } from "@/lib/utils";
 
 export type {
@@ -71,41 +57,6 @@ export const STAFF_RULES = {
 /* ------------------------------------------------------------------ */
 /* Data access                                                         */
 /* ------------------------------------------------------------------ */
-
-const allEmployees = () => [...mockEmployees, ...mockFormerEmployees];
-
-function join(e: Employee): StaffMember | null {
-  const p = mockStaffProfiles.find((x) => x.employeeId === e.id);
-  return p ? { ...e, ...p } : null;
-}
-
-// TODO: GET /api/staff/
-export async function getStaff(): Promise<StaffMember[]> {
-  return allEmployees()
-    .map(join)
-    .filter((s): s is StaffMember => s !== null);
-}
-
-// TODO: GET /api/staff/{id}/
-export async function getStaffMember(id: string): Promise<StaffMember | null> {
-  const e = allEmployees().find((x) => x.id === id);
-  return e ? join(e) : null;
-}
-
-// TODO: GET /api/staff/branch-assignments/
-export async function getBranchAssignments(): Promise<BranchAssignment[]> {
-  return mockBranchAssignments;
-}
-
-// TODO: GET /api/staff/history/
-export async function getEmploymentHistory(): Promise<EmploymentEvent[]> {
-  return [...mockEmploymentHistory].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-}
-
-// TODO: GET /api/staff/{id}/documents/
-export async function getStaffDocuments(employeeId?: string): Promise<StaffDocument[]> {
-  return employeeId ? mockStaffDocuments.filter((d) => d.employeeId === employeeId) : mockStaffDocuments;
-}
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */

@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuditTable } from "@/components/users/AuditTable";
 import { NoPermission } from "@/components/users/NoPermission";
-import { getAuditLog } from "@/lib/user-data";
+import { getAuditLog } from "@/lib/users/data";
 import { can } from "@/lib/users";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Audit logs" };
 

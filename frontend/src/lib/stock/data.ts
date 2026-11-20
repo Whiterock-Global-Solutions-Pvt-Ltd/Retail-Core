@@ -6,7 +6,7 @@
  */
 import type { Product, ProductBarcode, StockAdjustment, StockMovement } from "@/types/index";
 import { connection } from "next/server";
-import { mockStock } from "@/lib/mock-stock";
+import { mockStock } from "@/lib/mock/stock";
 
 const newestFirst = <T extends { at: string }>(rows: T[]) => [...rows].sort((a, b) => b.at.localeCompare(a.at));
 

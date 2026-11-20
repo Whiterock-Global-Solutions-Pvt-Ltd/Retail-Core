@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { guessFormat, validateBarcode } from "@/lib/barcode";
-import { createProduct, updateProduct } from "@/lib/stock-actions";
+import { guessFormat, validateBarcode } from "@/lib/stock/barcode";
+import { createProduct, updateProduct } from "@/lib/stock/actions";
 import {
   CATEGORIES,
   MAX_IMAGE_BYTES,

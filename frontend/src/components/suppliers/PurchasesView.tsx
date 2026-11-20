@@ -18,11 +18,11 @@ import {
   type FilterDef,
 } from "@/components";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import { receivePurchase } from "@/lib/supplier-actions";
+import { receivePurchase } from "@/lib/suppliers/actions";
 import { PURCHASE_STATUSES, balanceOf, isReceived, type SupplierPurchase, type SupplierRecord } from "@/lib/suppliers";
 import type { Product } from "@/types/index";
-import { PaymentDrawer } from "./[id]/PaymentDrawer";
-import { PurchaseDrawer } from "./PurchaseDrawer";
+import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
+import { PurchaseDrawer } from "@/components/suppliers/PurchaseDrawer";
 
 const PAGE_SIZE = 10;
 const EMPTY: Record<string, string> = { supplier: "all", shop: "all", status: "all", delivery: "all" };

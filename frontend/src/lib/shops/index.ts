@@ -1,9 +1,9 @@
 /**
- * Data access and small helpers for the Shop Management module.
- * Mock data lives in @/lib/mock-data. Replace getShops()/getShop() with real API calls later.
+ * Shop Management rules and helpers (safe in the browser).
+ * Reading data: @/lib/shops/data (server).
  */
 
-import { mockShopRecords, type ShopRecord } from "@/lib/mock-data";
+import type { ShopRecord } from "@/types/shops";
 
 export type { ShopRecord };
 export type ShopStatus = ShopRecord["status"];
@@ -19,16 +19,6 @@ export const DAY_NAMES: Record<string, string> = {
   Sat: "Saturday",
   Sun: "Sunday",
 };
-
-// TODO: replace with `await fetch(`${process.env.API_URL}/shops/`)`
-export async function getShops(): Promise<ShopRecord[]> {
-  return mockShopRecords;
-}
-
-// TODO: replace with `await fetch(`${process.env.API_URL}/shops/${id}/`)`
-export async function getShop(id: string): Promise<ShopRecord | null> {
-  return mockShopRecords.find((s) => s.id === id) ?? null;
-}
 
 /** "08:00" → "8:00 AM" */
 export function formatTime(time: string): string {

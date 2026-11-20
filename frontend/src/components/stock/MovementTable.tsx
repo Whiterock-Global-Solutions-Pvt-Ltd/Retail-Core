@@ -15,6 +15,7 @@ const TYPES: MovementType[] = ["Purchase", "Sale", "Adjustment", "Transfer"];
 const TYPE_TONE: Record<MovementType, BadgeTone> = {
   Purchase: "green",
   Sale: "blue",
+  Return: "green",
   Adjustment: "amber",
   Transfer: "gray",
 };

@@ -2,8 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { Alert, Button, CalculatedField, Modal, SelectField, TextAreaField, TextField, useApp } from "@/components";
-import { formatDay, nowLocal } from "@/lib/dates";
-import { useToday } from "@/lib/use-today";
+import { formatDay, nowLocal } from "@/lib/utils/dates";
+import { useToday } from "@/lib/utils/use-today";
 import {
   ATTENDANCE_STATUSES,
   NO_WORK_STATUSES,

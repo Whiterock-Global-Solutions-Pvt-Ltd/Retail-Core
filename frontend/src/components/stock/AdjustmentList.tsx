@@ -26,19 +26,13 @@ export function AdjustmentList({
 }) {
   const lookup = useMemo(() => {
     const shopById = new Map(shops.map((shop) => [shop.id, shop]));
-    const businessNames = new Map(businesses.map((business) => [business.id, business.name]));
     const shopName = (id: string) => shopById.get(id)?.name ?? `${id} (deleted)`;
 
     return {
       shopName,
-      shopLabel: (id: string) => {
-        const shop = shopById.get(id);
-        if (!shop) return `${id} (deleted)`;
-        const businessName = businessNames.get(shop.businessId);
-        return businessName ? `${businessName} / ${shop.name}` : shop.name;
-      },
+      shopLabel: shopName,
     };
-  }, [businesses, shops]);
+  }, [shops]);
   const productName = useMemo(() => {
     const names = new Map(products.map((p) => [p.id, p.name]));
     return (id: string) => names.get(id) ?? `${id} (deleted)`;

@@ -8,13 +8,13 @@ import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { HeadRow, Th } from "@/components/stock/table-parts";
-import { getReports } from "@/lib/report-data";
-import { getSalesRecords } from "@/lib/sales-data";
+import { getReports } from "@/lib/reports/data";
+import { getSalesRecords } from "@/lib/sales/data";
 import { findSalesRecord, formatSignedLKR, reportFigures } from "@/lib/reports";
 import { todayLocal } from "@/lib/stock";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { scopeByShop, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 const addDays = (date: string, days: number) => {
   const result = new Date(`${date}T00:00:00Z`);

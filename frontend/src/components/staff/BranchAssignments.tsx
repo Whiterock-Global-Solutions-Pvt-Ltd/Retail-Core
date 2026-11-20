@@ -22,8 +22,8 @@ import {
   type FilterDef,
 } from "@/components";
 import { formatDate } from "@/lib/utils";
-import { addDays } from "@/lib/dates";
-import { useToday } from "@/lib/use-today";
+import { addDays } from "@/lib/utils/dates";
+import { useToday } from "@/lib/utils/use-today";
 import { inScope } from "@/lib/attendance";
 import { assignmentStatus, type BranchAssignment, type StaffMember } from "@/lib/staff";
 import { StaffAvatar } from "@/components/staff/StaffAvatar";
@@ -39,7 +39,7 @@ interface BranchAssignmentsProps {
 
 export function BranchAssignments({ staff, initialAssignments }: BranchAssignmentsProps) {
   const today = useToday();
-  const { businessId, shopId, businesses, shops, user } = useApp();
+  const { businessId, shopId, shops, user } = useApp();
 
   const [assignments, setAssignments] = useState(initialAssignments);
   const [search, setSearch] = useState("");
@@ -82,7 +82,7 @@ export function BranchAssignments({ staff, initialAssignments }: BranchAssignmen
     {
       key: "shop",
       header: "Business / Shop",
-      cell: (a) => <CellStack primary={shops.find((s) => s.id === a.shopId)?.name ?? ""} secondary={businesses.find((b) => b.id === a.businessId)?.name} />,
+      cell: (a) => <>{shops.find((s) => s.id === a.shopId)?.name ?? ""}</>,
     },
     { key: "role", header: "Role at branch" },
     { key: "type", header: "Type", cell: (a) => <Badge tone={a.isPrimary ? "info" : "neutral"}>{a.isPrimary ? "Home branch" : "Extra"}</Badge> },

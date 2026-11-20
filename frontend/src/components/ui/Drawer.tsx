@@ -11,13 +11,15 @@ interface DrawerProps {
   children?: ReactNode;
   /** Buttons pinned to the bottom of the drawer. */
   footer?: ReactNode;
+  /** 600px instead of 480px, for forms with item lines */
+  wide?: boolean;
 }
 
 /**
  * A panel that slides in from the right, built on the native <dialog> element
  * (Esc to close, focus stays inside, the page behind is dimmed). Click the dim area to close.
  */
-export function Drawer({ open, onClose, title, description, children, footer }: DrawerProps) {
+export function Drawer({ open, onClose, title, description, children, footer, wide }: DrawerProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
@@ -44,7 +46,7 @@ export function Drawer({ open, onClose, title, description, children, footer }: 
         if (!ref.current?.open) onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-[min(480px,100%)] max-w-none border-0 border-l border-line bg-surface p-0 text-ink shadow-2xl transition-transform duration-200 ease-out backdrop:bg-black/40 starting:open:translate-x-full"
+      className={`fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none ${wide ? "w-[min(600px,100%)]" : "w-[min(480px,100%)]"} max-w-none border-0 border-l border-line bg-surface p-0 text-ink shadow-2xl transition-transform duration-200 ease-out backdrop:bg-black/40 starting:open:translate-x-full`}
     >
       <div className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">

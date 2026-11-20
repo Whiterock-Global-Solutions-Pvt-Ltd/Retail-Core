@@ -16,7 +16,6 @@ export interface SystemSettings {
   weekStart: WeekStart;
 
   // Approvals
-  salesNeedApproval: boolean;
   /** A daily report whose cash difference is above this (LKR) needs a written explanation */
   cashDifferenceLimit: number;
   /** Expenses above this (LKR) need approval; at or below are approved automatically */
@@ -44,7 +43,7 @@ export type SettingKey = keyof SystemSettings;
 /** The signed-in user's own notification choices. */
 export interface UserPreferences {
   dailyReportSubmitted: boolean;
-  salesAwaitingApproval: boolean;
+  salesToReview: boolean;
   lowStock: boolean;
   largeCashDifference: boolean;
   weeklySummary: boolean;

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
-import { getEmployees, getHolidays } from "@/lib/attendance";
+import { getEmployees, getHolidays } from "@/lib/attendance/data";
 import { AttendanceTabs } from "../../../../components/attendance/AttendanceTabs";
 import { HolidayManager } from "../../../../components/attendance/HolidayManager";
 

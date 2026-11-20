@@ -6,10 +6,10 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { ReportForm } from "@/components/reports/ReportForm";
-import { getReport, getReports } from "@/lib/report-data";
-import { getSalesRecords } from "@/lib/sales-data";
+import { getReport, getReports } from "@/lib/reports/data";
+import { getSalesRecords } from "@/lib/sales/data";
 import { canEditReport } from "@/lib/reports";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 

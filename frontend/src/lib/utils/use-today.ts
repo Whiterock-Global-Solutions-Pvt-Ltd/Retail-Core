@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { todayLocal } from "@/lib/dates";
+import { todayLocal } from "@/lib/utils/dates";
 
 const noSubscribe = () => () => {};
 const serverToday = () => "";

@@ -4,7 +4,7 @@
  */
 import type { AppUser, AuditEntry, Role } from "@/types/users";
 import { connection } from "next/server";
-import { mockAudit, mockRoles, mockUsers } from "@/lib/mock-users";
+import { mockAudit, mockRoles, mockUsers } from "@/lib/mock/users";
 
 export async function getUsers(): Promise<AppUser[]> {
   await connection(); // read at request time, not at build (Cache Components)

@@ -15,7 +15,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { WEEK_DAYS, type ShopRecord } from "@/lib/shops";
-import { mockShopRecords } from "@/lib/mock-data";
+import { mockShopRecords } from "@/lib/mock/data";
 
 const DAY_PRESETS = [
   { label: "Mon – Sat", days: WEEK_DAYS.slice(0, 6) },

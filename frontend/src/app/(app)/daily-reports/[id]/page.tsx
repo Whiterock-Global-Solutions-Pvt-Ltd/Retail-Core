@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { DeleteReportButton, ReviewPanel } from "@/components/reports/ReportActions";
-import { getReport, getReports } from "@/lib/report-data";
-import { getSalesRecords } from "@/lib/sales-data";
+import { getReport, getReports } from "@/lib/reports/data";
+import { getSalesRecords } from "@/lib/sales/data";
 import { NOTE_FIELDS, canDeleteReport, canEditReport, findSalesRecord, reportFigures } from "@/lib/reports";
 import { formatDateTime, formatMoney } from "@/lib/stock";
 

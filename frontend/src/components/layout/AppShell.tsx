@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Sidebar } from "./Siderbar";
+import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "./TopBar";
 
 const COLLAPSED_KEY = "rc.sidebarCollapsed";

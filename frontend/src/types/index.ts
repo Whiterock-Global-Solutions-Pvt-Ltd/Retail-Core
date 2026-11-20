@@ -1,6 +1,6 @@
 /** Shared types used across RetailCore modules. */
 export type StockStatus = "In stock" | "Low stock" | "Reorder level" | "Out of stock";
-export type MovementType = "Purchase" | "Sale" | "Adjustment" | "Transfer";
+export type MovementType = "Purchase" | "Sale" | "Return" | "Adjustment" | "Transfer";
 export type AdjustmentType = "Stock In" | "Stock Out" | "Correction";
 export type BarcodeFormat = "Code 128" | "EAN-13" | "UPC-A";
 export type BarcodeSource = "Generated" | "Existing";
@@ -27,7 +27,7 @@ export type Permission =
   | "manage_suppliers"
   | "manage_promotions"
   | "approve_expenses"
-  | "approve_sales"
+  | "review_sales"
   | "approve_attendance"
   | "review_daily_reports"
   | "manage_users"
@@ -60,6 +60,10 @@ export type Status =
   | "Inactive"
   | "Suspended"
   | "Draft"
+  | "Saved"
+  | "Void"
+  | "Not reviewed"
+  | "Needs attention"
   | "Pending"
   | "Submitted"
   | "Approved"
@@ -82,6 +86,35 @@ export type Status =
 
 export type PaymentMethod = "cash" | "card" | "other";
 
+/** Draft = not finished, doesn't count. Saved = final, counts and moves stock. Void = cancelled, stock returned. */
+export type SalesStatus = "Draft" | "Saved" | "Void";
+/** A manager's check after saving. It never blocks the sale. */
+export type ReviewState = "Not reviewed" | "Reviewed" | "Needs attention";
+/** Bill = one customer sale entered item by item. Daily summary = one shop's totals for a day. */
+export type SalesKind = "Bill" | "Daily summary";
+
+/** One product on a bill or in a daily summary's "Items sold". */
+export interface SaleLine {
+  productId: string;
+  /** Product name when sold (kept even if the product is renamed later) */
+  name: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+/** A note on a sales record: a comment, a review, or an automatic note for an edit or void. */
+export interface SalesNote {
+  id: string;
+  /** ISO date-time */
+  at: string;
+  byId: string;
+  by: string;
+  text: string;
+  /** Ids of the users mentioned with @ */
+  mentions: string[];
+  kind: "note" | "review" | "change";
+}
+
 export interface SalesRecord {
   id: string;
   /** ISO date, e.g. "2026-11-16" */
@@ -94,11 +127,24 @@ export interface SalesRecord {
   refund: number;
   txns: number;
   by: string;
-  status: Status;
+  status: SalesStatus;
   notes?: string;
+  /** Missing = "Daily summary" (older records) */
+  kind?: SalesKind;
+  /** Products sold. Stock is deducted for these when the record is saved. */
+  lines?: SaleLine[];
+  /** ISO date-time the record was first saved (not draft) */
+  savedAt?: string;
+  /** Missing = "Not reviewed" */
+  review?: ReviewState;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  /** Notes, reviews and changes, oldest first */
+  thread?: SalesNote[];
+  voidReason?: string;
 }
 
-/** Payload sent from the Add daily sales form. */
+/** Payload sent from the sales forms. */
 export interface DailySalesInput {
   shopId: string;
   date: string;
@@ -109,8 +155,10 @@ export interface DailySalesInput {
   txns: number;
   notes: string;
   document?: File | null;
-  /** true = Submit for approval, false = Save as draft */
+  /** true = Save (final, moves stock), false = Save as draft */
   submit: boolean;
+  kind?: SalesKind;
+  lines?: { productId: string; quantity: number; unitPrice: number }[];
 }
 
 export interface Product {

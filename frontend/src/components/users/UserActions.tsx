@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { deleteRole, deleteUser, resetPassword } from "@/lib/user-actions";
+import { deleteRole, deleteUser, resetPassword } from "@/lib/users/actions";
 import { MIN_PASSWORD_LENGTH, passwordProblems } from "@/lib/users";
 
 const BinIcon = () => (

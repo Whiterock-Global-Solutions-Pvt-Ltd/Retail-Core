@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, PageSkeleton } from "@/components";
-import { getExpense, getExpenseCategories } from "@/lib/expenses";
+import { getExpense, getExpenseCategories } from "@/lib/expenses/data";
 import { ExpenseForm } from "../../../../../components/expenses/ExpenseForm";
 
 type Props = { params: Promise<{ id: string }> };

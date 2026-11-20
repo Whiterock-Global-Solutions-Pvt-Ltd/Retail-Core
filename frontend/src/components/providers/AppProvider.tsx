@@ -39,7 +39,7 @@ interface AppProviderProps {
 /**
  * Holds the signed-in user and the Business / Shop scope chosen in the top bar.
  * Client pages read it with `useApp()`. The scope is also saved in a cookie
- * (see lib/scope.ts) and server pages are refreshed, so they filter by it too.
+ * (see lib/scope/index.ts) and server pages are refreshed, so they filter by it too.
  */
 export function AppProvider({
   user,

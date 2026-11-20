@@ -20,8 +20,8 @@ import {
   type Tone,
 } from "@/components";
 import { cn } from "@/lib/utils";
-import { addDays, formatDay, mondayOf } from "@/lib/dates";
-import { useToday } from "@/lib/use-today";
+import { addDays, formatDay, mondayOf } from "@/lib/utils/dates";
+import { useToday } from "@/lib/utils/use-today";
 import { formatDuration, inScope, spanMinutes, type Employee, type HolidayRecord, type RotaShift, type ShiftStatus } from "@/lib/attendance";
 import { Drawer } from "../ui/Drawer";
 

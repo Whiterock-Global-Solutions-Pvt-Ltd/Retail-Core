@@ -22,8 +22,8 @@ import {
   type Column,
   type FilterDef,
 } from "@/components";
-import { daysInclusive, formatDay } from "@/lib/dates";
-import { useToday } from "@/lib/use-today";
+import { daysInclusive, formatDay } from "@/lib/utils/dates";
+import { useToday } from "@/lib/utils/use-today";
 import { HOLIDAY_TYPES, inScope, type Employee, type HolidayRecord, type HolidayType } from "@/lib/attendance";
 import { AttendanceTabs } from "./AttendanceTabs";
 
@@ -31,7 +31,7 @@ const EMPTY_FILTERS: Record<string, string> = { type: "all", status: "all" };
 
 export function HolidayManager({ employees, initialHolidays }: { employees: Employee[]; initialHolidays: HolidayRecord[] }) {
   const today = useToday();
-  const { businessId, shopId, businesses, shops, can } = useApp();
+  const { businessId, shopId, shops, can } = useApp();
   const canApprove = can("approve_attendance");
 
   const [holidays, setHolidays] = useState(initialHolidays);
@@ -80,7 +80,7 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
     {
       key: "shop",
       header: "Business / Shop",
-      cell: (h) => <CellStack primary={shops.find((s) => s.id === h.shopId)?.name ?? ""} secondary={businesses.find((b) => b.id === h.businessId)?.name} />,
+      cell: (h) => <>{shops.find((s) => s.id === h.shopId)?.name ?? ""}</>,
     },
     { key: "type", header: "Holiday type", cell: (h) => <span className="whitespace-nowrap">{h.type}</span> },
     { key: "start", header: "Start date", cell: (h) => <span className="whitespace-nowrap">{formatDay(h.startDate)}</span> },
@@ -184,7 +184,7 @@ interface HolidayModalProps {
 }
 
 function HolidayModal({ team, holidays, today, onClose, onSave }: HolidayModalProps) {
-  const { businesses, shops } = useApp();
+  const { shops } = useApp();
   const [employeeId, setEmployeeId] = useState("");
   const [type, setType] = useState<HolidayType>("Annual leave");
   const [start, setStart] = useState(today);
@@ -252,7 +252,7 @@ function HolidayModal({ team, holidays, today, onClose, onSave }: HolidayModalPr
           options={team.map((e) => ({ value: e.id, label: `${e.name} · ${e.shareCode}` }))}
           hint={
             employee
-              ? `${businesses.find((b) => b.id === employee.businessId)?.name} · ${shops.find((s) => s.id === employee.shopId)?.name}`
+              ? shops.find((s) => s.id === employee.shopId)?.name
               : undefined
           }
           error={errors.employee}

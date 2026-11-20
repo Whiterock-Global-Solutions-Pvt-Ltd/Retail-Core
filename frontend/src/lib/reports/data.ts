@@ -6,7 +6,7 @@
  */
 import type { DailyReport } from "@/types/index";
 import { connection } from "next/server";
-import { mockReports } from "@/lib/mock-reports";
+import { mockReports } from "@/lib/mock/reports";
 
 /** Newest date first, then newest report. */
 export async function getReports(): Promise<DailyReport[]> {

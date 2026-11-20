@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { UserForm } from "@/components/users/UserForm";
 import { NoPermission } from "@/components/users/NoPermission";
-import { getRoles, getUser, getUsers } from "@/lib/user-data";
+import { getRoles, getUser, getUsers } from "@/lib/users/data";
 import { can } from "@/lib/users";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Edit user" };
 

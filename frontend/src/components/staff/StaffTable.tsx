@@ -22,7 +22,7 @@ import {
   type FilterDef,
 } from "@/components";
 import { formatDate } from "@/lib/utils";
-import { useToday } from "@/lib/use-today";
+import { useToday } from "@/lib/utils/use-today";
 import { inScope } from "@/lib/attendance";
 import { EMPLOYMENT_TYPES, wageLabel, type StaffMember } from "@/lib/staff";
 import { StaffAvatar } from "./StaffAvatar";
@@ -38,7 +38,7 @@ interface StaffTableProps {
 export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
   const router = useRouter();
   const today = useToday();
-  const { businessId, shopId, businesses, shops } = useApp();
+  const { businessId, shopId, shops } = useApp();
 
   const [rows, setRows] = useState(initialRows);
   const [search, setSearch] = useState("");
@@ -113,7 +113,6 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
       cell: (r) => (
         <CellStack
           primary={shops.find((s) => s.id === r.shopId)?.name ?? ""}
-          secondary={businesses.find((b) => b.id === r.businessId)?.name}
         />
       ),
     },

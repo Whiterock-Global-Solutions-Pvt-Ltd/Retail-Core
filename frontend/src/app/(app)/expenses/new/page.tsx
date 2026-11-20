@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
-import { getExpenseCategories } from "@/lib/expenses";
+import { getExpenseCategories } from "@/lib/expenses/data";
 import { ExpenseForm } from "../../../../components/expenses/ExpenseForm";
 import { ExpenseTabs } from "../../../../components/expenses/ExpenseTabs";
 

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 import { NoPermission } from "@/components/users/NoPermission";
-import { getSettings } from "@/lib/settings-data";
-import { getAuditLog } from "@/lib/user-data";
+import { getSettings } from "@/lib/settings/data";
+import { getAuditLog } from "@/lib/users/data";
 import { can } from "@/lib/users";
 import { SETTINGS_TABS, type SettingsTab } from "@/lib/settings";
 import { formatDateTime } from "@/lib/stock";
-import { mockUser } from "@/lib/mock-data";
+import { mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Settings" };
 

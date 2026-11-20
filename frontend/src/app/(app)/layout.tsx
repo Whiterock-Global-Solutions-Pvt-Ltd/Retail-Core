@@ -1,9 +1,9 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { AppProvider } from "@/components/providers/AppProvider";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { getNotifications } from "@/lib/notifications";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 /** Wraps every signed-in page in the user/scope context plus the sidebar + top bar. */
 export default function AppLayout({ children }: { children: ReactNode }) {

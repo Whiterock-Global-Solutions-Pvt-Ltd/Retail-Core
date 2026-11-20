@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Button, PageHeader, PageSkeleton } from "@/components";
-import { getAttendance, getHolidays, getRota, getWageInputs } from "@/lib/attendance";
-import { getBranchAssignments, getEmploymentHistory, getStaffDocuments, getStaffMember } from "@/lib/staff";
-import { StaffProfile } from "../[id]/StaffProfile";
+import { getAttendance, getHolidays, getRota, getWageInputs } from "@/lib/attendance/data";
+import { getBranchAssignments, getEmploymentHistory, getStaffDocuments, getStaffMember } from "@/lib/staff/data";
+import { StaffProfile } from "@/components/staff/StaffProfile";
 
 type Props = { params: Promise<{ id: string }> };
 

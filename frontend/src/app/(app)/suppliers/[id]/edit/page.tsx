@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, PageSkeleton } from "@/components";
-import { getAllPurchases, getSupplier, getSupplierDocuments } from "@/lib/supplier-data";
+import { getAllPurchases, getSupplier, getSupplierDocuments } from "@/lib/suppliers/data";
 import { outstandingOf } from "@/lib/suppliers";
 import { SupplierForm } from "../../../../../components/suppliers/SupplierForm";
 

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader, PageSkeleton } from "@/components";
-import { getStaff, getStaffDocuments, getStaffMember, nextShareCode } from "@/lib/staff";
+import { nextShareCode } from "@/lib/staff";
+import { getStaff, getStaffDocuments, getStaffMember } from "@/lib/staff/data";
 import { StaffForm } from "@/components/staff/StaffForm";
 
 type Props = { params: Promise<{ id: string }> };

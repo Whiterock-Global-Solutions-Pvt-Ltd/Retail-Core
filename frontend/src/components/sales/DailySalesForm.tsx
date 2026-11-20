@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useToday } from "@/lib/use-today";
+import { useToday } from "@/lib/utils/use-today";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import type { Business, SalesRecord, Shop } from "@/types/index";
-import { MAX_UPLOAD_BYTES, REFUND_WARN_RATIO, formatDate, formatLKR, nextRecordId } from "@/lib/mock-data";
-import { saveSalesRecord } from "@/lib/sales-actions";
+import { MAX_UPLOAD_BYTES, REFUND_WARN_RATIO, formatDate, formatLKR, nextRecordId } from "@/lib/mock/data";
+import { saveSalesRecord } from "@/lib/sales/actions";
 
 type CheckType = "ok" | "warn" | "err" | "todo";
 interface Check { type: CheckType; text: string }
@@ -58,6 +58,9 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
     notes: record?.notes ?? "",
   });
   const [file, setFile] = useState<File | null>(null);
+    /** Editing a Saved record: it stays Saved, and the change needs a reason (kept in its history) */
+  const editingSaved = record?.status === "Saved";
+  const [reason, setReason] = useState("");
   const [saving, setSaving] = useState<false | "draft" | "submit">(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -94,13 +97,15 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
     if (total > 0 && refund > total) add("err", "Refunds can't exceed total sales");
     else if (total > 0 && refund / total > REFUND_WARN_RATIO) {
       add(form.notes.trim() ? "ok" : "warn",
-        form.notes.trim() ? "High refund explained in notes" : "Refunds exceed 5% of total — add a note for the approver");
+        form.notes.trim() ? "High refund explained in notes" : "Refunds exceed 5% of total — add a note for the reviewer");
     }
 
     add(file ? "ok" : "todo", file ? "Supporting document attached" : "Supporting document recommended");
 
+        if (editingSaved) add(reason.trim().length >= 3 ? "ok" : "err", "Reason for the change");
+
     return { checks: list, errors: list.filter((c) => c.type === "err").length };
-  }, [form, salesDate, file, shop, total, refund, today, existingRecords, record?.id]);
+  }, [form, salesDate, file, shop, total, refund, today, existingRecords, record?.id, editingSaved, reason]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
@@ -114,16 +119,16 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
     setFile(f);
   };
 
-  const save = async (submit: boolean) => {
+    const save = async (submit: boolean) => {
     if (submit && errors > 0) {
-      setError("Fix the validation errors before submitting.");
+      setError("Fix the items marked in red before saving.");
       return;
     }
     setError(null);
     setSaving(submit ? "submit" : "draft");
     try {
       // TODO: upload `file` (supporting document) alongside the record once the API supports it.
-      const { id } = await saveSalesRecord({
+      const result = await saveSalesRecord({
         shopId: form.shopId,
         date: salesDate,
         cash: num(form.cash),
@@ -133,8 +138,15 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
         txns: parseInt(form.txns, 10) || 0,
         notes: form.notes.trim(),
         submit,
-      }, record?.id);
-      router.push(record ? `/sales/${id}` : "/sales");
+        // Keep the items already on the record (the Items sold section comes in a later part)
+        lines: record?.lines?.map((l) => ({ productId: l.productId, quantity: l.quantity, unitPrice: l.unitPrice })),
+      }, record?.id, reason);
+      if (!result.ok) {
+        setError(result.error);
+        setSaving(false);
+        return;
+      }
+      router.push(record ? `/sales/${result.id}` : "/sales");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't save the record. Try again.");
       setSaving(false);
@@ -155,7 +167,7 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
           </Field>
           <Field label="Business / Shop *">
             <select required value={form.shopId} onChange={set("shopId")} className={inputCls}>
-              {options.map((s) => <option key={s.id} value={s.id}>{s.biz} – {s.shop}</option>)}
+              {options.map((s) => <option key={s.id} value={s.id}>{s.shop}</option>)}
             </select>
           </Field>
           <Field label="Sales date *">
@@ -204,26 +216,37 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
           </label>
           <Field label="Notes">
             <textarea rows={3} value={form.notes} onChange={set("notes")}
-              placeholder="Anything the approver should know about today's figures"
+              placeholder="Anything the reviewer should know about today's figures"
               className="resize-y rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" />
           </Field>
         </fieldset>
 
-        {error && (
-          <p role="alert" className="m-0 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>
+        {editingSaved && (
+          <fieldset className="m-0 flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-5">
+            <legend className="px-1.5 text-base font-semibold">Reason for the change *</legend>
+            <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g. Card total was entered wrong — corrected from the bank slip"
+              className="resize-y rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" />
+            <span className="text-xs text-amber-900">
+              This record is already saved. The reason and what changed are kept in its history
+              {record?.review && record.review !== "Not reviewed" ? ", and the review goes back to Not reviewed" : ""}.
+            </span>
+          </fieldset>
         )}
 
         <div className="flex flex-wrap justify-end gap-2.5">
           <Link href={record ? `/sales/${record.id}` : "/sales"} className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-semibold text-gray-700 no-underline hover:bg-gray-100">
             Cancel
           </Link>
-          <button type="button" disabled={!!saving} onClick={() => save(false)}
-            className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
-            {saving === "draft" ? "Saving…" : "Save as draft"}
-          </button>
+          {!editingSaved && (
+            <button type="button" disabled={!!saving} onClick={() => save(false)}
+              className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60">
+              {saving === "draft" ? "Saving…" : "Save as draft"}
+            </button>
+          )}
           <button type="submit" disabled={!!saving}
             className="h-11 rounded-lg border-0 bg-brand px-5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
-            {saving === "submit" ? "Submitting…" : "Submit for approval"}
+            {saving === "submit" ? "Saving…" : editingSaved ? "Save changes" : "Save"}
           </button>
         </div>
       </form>
@@ -245,9 +268,13 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
           <h2 className="m-0 mb-3 text-[15px] font-semibold">Recorded automatically</h2>
           <dl className="m-0 flex flex-col gap-2.5 text-[13px]">
             <Row label="Entered by" value={record?.by ?? currentUser} />
-            <Row label="Submitted" value="On submit" />
-            <Row label="Status after submit" value={<span className="font-semibold text-amber-700">Pending</span>} />
+            <Row label="Status after saving" value={<span className="font-semibold text-green-700">Saved</span>} />
+            <Row label="Review" value="By a manager, after saving" />
           </dl>
+          <p className="mb-0 mt-3 text-[13px] leading-relaxed text-muted">
+            Saved sales count straight away. Use <strong>Save as draft</strong> if the figures aren&apos;t final.
+            Changes after saving need a reason and are kept in the record&apos;s history.
+          </p>
           <p className="mb-0 mt-3 text-[13px] leading-relaxed text-muted">
             Once approved, this record can&apos;t be overwritten. Corrections are made as adjustments with a reason and kept in the history.
           </p>

@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { Button, PageHeader } from "@/components";
-import { getShops } from "@/lib/shops";
-import { getScope } from "@/lib/scope-server";
+import { getShops } from "@/lib/shops/data";
+import { getScope } from "@/lib/scope/server";
 import { scopeShops } from "@/lib/scope";
 import { ShopTable } from "../../../components/shops/ShopTable";
 

@@ -6,12 +6,12 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { EmptyRow, HeadRow, Th } from "@/components/stock/table-parts";
-import { getReports } from "@/lib/report-data";
+import { getReports } from "@/lib/reports/data";
 import { reportFigures } from "@/lib/reports";
 import { formatDateTime } from "@/lib/stock";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { scopeByShop } from "@/lib/scope";
-import { mockShops } from "@/lib/mock-data";
+import { mockShops } from "@/lib/mock/data";
 
 const lookup = {
   shopLabel: (shopId: string) => mockShops.find((shop) => shop.id === shopId)?.name ?? shopId,

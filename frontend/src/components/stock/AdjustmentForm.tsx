@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { createAdjustment } from "@/lib/stock-actions";
+import { createAdjustment } from "@/lib/stock/actions";
 import { ADJUSTMENT_REASONS, formatChange, formatQty, nextId } from "@/lib/stock";
 import type { Business, Shop } from "@/types";
 import type { AdjustmentType, Product, StockAdjustment } from "@/types/index";

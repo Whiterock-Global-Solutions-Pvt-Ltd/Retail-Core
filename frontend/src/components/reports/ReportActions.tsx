@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { deleteReport, reviewReport } from "@/lib/report-actions";
+import { deleteReport, reviewReport } from "@/lib/reports/actions";
 import type { ReportStatus } from "@/types/index";
 
 /**

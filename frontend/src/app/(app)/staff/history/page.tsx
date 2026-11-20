@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
-import { getEmploymentHistory, getStaff } from "@/lib/staff";
+import { getEmploymentHistory, getStaff } from "@/lib/staff/data";
 import { StaffTabs } from "@/components/staff/StaffTabs";
-import { EmploymentHistory } from "../history/EmploymentHistory";
+import { EmploymentHistory } from "@/components/staff/EmploymentHistory";
 
 export const metadata: Metadata = { title: "Employment history" };
 

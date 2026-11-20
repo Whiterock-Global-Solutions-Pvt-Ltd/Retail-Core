@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition, type ReactNode } from "rea
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { saveSettings } from "@/lib/settings-actions";
+import { saveSettings } from "@/lib/settings/actions";
 import {
   DATE_FORMATS,
   NUMBER_LIMITS,
@@ -250,13 +250,6 @@ export function SettingsForm({
         <div id="panel-approvals" role="tabpanel" aria-labelledby="tab-approvals" hidden={tab !== "approvals"}>
           <FormSection title="Approvals" description="Which changes need a manager to approve them.">
             <Switch
-              label={SETTING_LABELS.salesNeedApproval}
-              hint="Daily sales stay Pending until someone with “Approve Sales” approves them"
-              checked={form.salesNeedApproval}
-              disabled={!canEdit}
-              onChange={(v) => set("salesNeedApproval", v)}
-            />
-            <Switch
               label={SETTING_LABELS.attendanceEditsNeedApproval}
               hint="Changes to clock-in and clock-out times need a manager's approval"
               checked={form.attendanceEditsNeedApproval}
@@ -273,7 +266,7 @@ export function SettingsForm({
             {number("defaultReorderLevel", "Filled in for new products; can be changed per product")}
             <Switch
               label={SETTING_LABELS.allowNegativeStock}
-              hint="Let sales go through when the system shows zero stock. Off is safer."
+              hint="Let sales go through when the system shows too little stock (they are marked with a warning). Off blocks those sales."
               checked={form.allowNegativeStock}
               disabled={!canEdit}
               onChange={(v) => set("allowNegativeStock", v)}

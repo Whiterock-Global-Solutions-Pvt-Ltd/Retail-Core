@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { AuditActionBadge, ChangeSummary, Detail, UserStatusBadge } from "@/components/users/UserBits";
 import { DeleteUserButton, ResetPasswordPanel } from "@/components/users/UserActions";
-import { getAuditLog, getRoles, getUser, getUsers } from "@/lib/user-data";
+import { getAuditLog, getRoles, getUser, getUsers } from "@/lib/users/data";
 import { PERMISSIONS, can, deleteBlocker, rolePermissions } from "@/lib/users";
 import { formatDateTime } from "@/lib/stock";
-import { mockUser } from "@/lib/mock-data";
+import { mockUser } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 

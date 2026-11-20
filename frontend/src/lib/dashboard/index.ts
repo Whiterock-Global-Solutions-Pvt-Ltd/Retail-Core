@@ -4,19 +4,19 @@
  * Later this can be one Django endpoint (GET /api/dashboard/?business=…&shop=…) returning the same shape.
  */
 import type { Business, CurrentUser, Permission, SalesRecord, Shop } from "@/types";
-import { getSalesRecords } from "@/lib/sales-data";
-import { getReports } from "@/lib/report-data";
-import { getProducts } from "@/lib/stock-data";
-import { getPromotions } from "@/lib/promotion-data";
-import { getExpenses } from "@/lib/expenses";
-import { getAttendance, getEmployees, getHolidays } from "@/lib/attendance";
-import { getAllPurchases, getSuppliers } from "@/lib/supplier-data";
+import { getSalesRecords } from "@/lib/sales/data";
+import { getReports } from "@/lib/reports/data";
+import { getProducts } from "@/lib/stock/data";
+import { getPromotions } from "@/lib/promotions/data";
+import { getExpenses } from "@/lib/expenses/data";
+import { getAttendance, getEmployees, getHolidays } from "@/lib/attendance/data";
+import { getAllPurchases, getSuppliers } from "@/lib/suppliers/data";
 import { balanceOf } from "@/lib/suppliers";
-import { getShops } from "@/lib/shops";
-import { getUsers } from "@/lib/user-data";
+import { getShops } from "@/lib/shops/data";
+import { getUsers } from "@/lib/users/data";
 import { getNotifications } from "@/lib/notifications";
 import { promotionStatus } from "@/lib/promotions";
-import { addDays, formatDay, todayLocal } from "@/lib/dates";
+import { addDays, formatDay, todayLocal } from "@/lib/utils/dates";
 import { buildReport, growthPct, parseFilters, periodLabel, previousPeriod } from "@/lib/analytics";
 import { scopeByShop, scopePromotions, scopeSales, scopeShops, type Scope } from "@/lib/scope";
 import { connection } from "next/server";
@@ -88,7 +88,7 @@ export interface DashboardData {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const counted = (s: SalesRecord) => s.status !== "Rejected" && s.status !== "Draft";
+const counted = (s: SalesRecord) => s.status === "Saved";
 const gross = (s: SalesRecord) => s.cash + s.card + s.other;
 const inRange = (d: string, from: string, to: string) => d >= from && d <= to;
 const compactLKR = (n: number) =>
@@ -345,14 +345,17 @@ export async function buildDashboard(
   ];
   const basePermission: Record<string, Permission> = {
     reports: "review_daily_reports",
-    sales: "approve_sales",
+      sales: "review_sales",
+  "sales-attention": "manage_sales",
     out: "manage_stock",
     low: "manage_stock",
   };
   // The top-bar notifications have longer wording; the dashboard keeps each item to one line.
   const SHORT: Record<string, (n: number) => Pick<AttentionItem, "title" | "detail">> = {
     reports: (n) => ({ title: "Daily reports to review", detail: `${n} submitted` }),
-    sales: (n) => ({ title: "Sales to approve", detail: plural(n, "daily record") }),
+    sales: (n) => ({ title: "Sales to review", detail: plural(n, "saved record") }),
+    "sales-attention": (n) => ({ title: "Sales needing attention", detail: plural(n, "record") }),
+    "sales-mentions": (n) => ({ title: "You were mentioned", detail: `on ${plural(n, "sales record")}` }),
     out: (n) => ({ title: "Out of stock", detail: plural(n, "product") }),
     low: (n) => ({ title: "Low stock", detail: `${plural(n, "product")} at or below reorder level` }),
   };

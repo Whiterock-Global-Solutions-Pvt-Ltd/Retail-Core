@@ -5,11 +5,11 @@ import { Button } from "@/components/ui/Button";
 import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { StockNav } from "@/components/stock/StockNav";
 import { ProductTable } from "@/components/stock/ProductTable";
-import { getProducts } from "@/lib/stock-data";
+import { getProducts } from "@/lib/stock/data";
 import { formatCompactLKR, formatQty, stockStatus } from "@/lib/stock";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 
 export const metadata: Metadata = { title: "Products" };

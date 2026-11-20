@@ -7,13 +7,13 @@ import { ReportFilterBar } from "@/components/analytics/ReportFilterBar";
 import { ReportList } from "@/components/analytics/ReportList";
 import { ReportView } from "@/components/analytics/ReportView";
 import { REPORTS, buildReport, filtersToQuery, isReportKey, parseFilters } from "@/lib/analytics";
-import { getSalesRecords } from "@/lib/sales-data";
-import { getReports } from "@/lib/report-data";
-import { getProducts } from "@/lib/stock-data";
+import { getSalesRecords } from "@/lib/sales/data";
+import { getReports } from "@/lib/reports/data";
+import { getProducts } from "@/lib/stock/data";
 import { CATEGORIES } from "@/lib/stock";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeSales, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 type Props = {
   params: Promise<{ report: string }>;

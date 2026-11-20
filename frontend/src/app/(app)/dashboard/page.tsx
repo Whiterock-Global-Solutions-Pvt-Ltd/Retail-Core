@@ -11,9 +11,9 @@ import {
   ShopTable,
 } from "@/components/dashboard/DashboardParts";
 import { buildDashboard } from "@/lib/dashboard";
-import { formatDay } from "@/lib/dates";
-import { getScope } from "@/lib/scope-server";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { formatDay } from "@/lib/utils/dates";
+import { getScope } from "@/lib/scope/server";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 import type { Permission } from "@/types";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -81,7 +81,7 @@ async function DashboardContent() {
         {can("manage_sales") && (
           <Panel
             title="Sales summary"
-            subtitle="LKR · excludes rejected"
+            subtitle="LKR · saved records only"
             link={{ href: "/reports/daily-sales", label: "Daily sales report" }}
           >
             <SalesSummary periods={d.sales} />

@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { deletePromotion, setPromotionStatus } from "@/lib/promotion-actions";
+import { deletePromotion, setPromotionStatus } from "@/lib/promotions/actions";
 import type { PromotionSavedStatus } from "@/types/index";
 
 /**

@@ -16,7 +16,7 @@ import {
   useApp,
 } from "@/components";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { mockSupplierRecords } from "@/lib/mock-data";
+import { mockSupplierRecords } from "@/lib/mock/data";
 import {
   PAYMENT_TERMS,
   SUPPLIER_CATEGORIES,

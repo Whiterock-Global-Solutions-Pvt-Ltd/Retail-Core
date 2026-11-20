@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import type { SalesRecord } from "@/types";
-import { SAMPLE_SALES } from "@/lib/mock-data";
+import { SAMPLE_SALES } from "@/lib/mock/data";
 
 /**
  * In-memory sales store shared by the sales pages and server actions, so view, edit and
@@ -13,11 +13,11 @@ export const salesStore: SalesRecord[] = (g.__salesStore ??= SAMPLE_SALES.map((r
 
 export async function getSalesRecords(): Promise<SalesRecord[]> {
   await connection();
-  return salesStore.map((r) => ({ ...r }));
+  return structuredClone(salesStore);
 }
 
 export async function getSalesRecord(id: string): Promise<SalesRecord | null> {
   await connection();
   const record = salesStore.find((r) => r.id === id);
-  return record ? { ...record } : null;
+  return record ? structuredClone(record) : null;
 }

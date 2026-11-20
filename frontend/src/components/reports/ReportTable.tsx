@@ -31,10 +31,7 @@ function buildLookup(businesses: Business[], shops: Shop[]) {
     businessName: (businessId: string) => businessesById.get(businessId)?.name ?? "Unknown business",
     shopName: (shopId: string) => shopsById.get(shopId)?.name ?? "Unknown shop",
     shopLabel: (shopId: string) => {
-      const shop = shopsById.get(shopId);
-      if (!shop) return "Unknown shop";
-      const businessName = shop.businessId ? businessesById.get(shop.businessId)?.name : "";
-      return businessName ? `${businessName} / ${shop.name}` : shop.name;
+      return shopsById.get(shopId)?.name ?? "Unknown shop";
     },
   };
 }

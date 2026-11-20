@@ -6,10 +6,10 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { AuditActionBadge, Detail } from "@/components/users/UserBits";
 import { NoPermission } from "@/components/users/NoPermission";
-import { getAuditEntry } from "@/lib/user-data";
+import { getAuditEntry } from "@/lib/users/data";
 import { can } from "@/lib/users";
 import { formatDateTime } from "@/lib/stock";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 import type { AuditEntry } from "@/types/users";
 
 type Props = { params: Promise<{ id: string }> };

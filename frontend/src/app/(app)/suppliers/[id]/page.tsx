@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Button, PageHeader, PageSkeleton } from "@/components";
-import { getSupplier, getSupplierProfile, getSuppliers } from "@/lib/supplier-data";
-import { getProducts } from "@/lib/stock-data";
-import { SupplierProfile } from "./SupplierProfile";
+import { getSupplier, getSupplierProfile, getSuppliers } from "@/lib/suppliers/data";
+import { getProducts } from "@/lib/stock/data";
+import { SupplierProfile } from "@/components/suppliers/SupplierProfile";
 
 type Props = { params: Promise<{ id: string }> };
 

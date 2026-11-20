@@ -5,8 +5,8 @@ import { FileText, Paperclip, X } from "lucide-react";
 import { Alert, Button, SelectField, TextField } from "@/components";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { todayLocal } from "@/lib/dates";
-import { recordSupplierPayment } from "@/lib/supplier-actions";
+import { todayLocal } from "@/lib/utils/dates";
+import { recordSupplierPayment } from "@/lib/suppliers/actions";
 import {
   PAYMENT_METHODS,
   balanceOf,

@@ -1,4 +1,4 @@
-import { barcodeShape, encodeBarcode } from "@/lib/barcode";
+import { barcodeShape, encodeBarcode } from "@/lib/stock/barcode";
 import type { BarcodeFormat } from "@/types/index";
 
 /** Draws a barcode as SVG. Shows a hint instead when the value isn't valid for the format. */

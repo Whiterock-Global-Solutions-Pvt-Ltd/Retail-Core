@@ -5,11 +5,11 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ProfileDetailsForm, PasswordForm, PreferencesForm } from "@/components/settings/ProfileForms";
 import { Detail } from "@/components/users/UserBits";
-import { getCurrentUser, getPreferences, getSettings } from "@/lib/settings-data";
-import { getAuditLog, getRoles } from "@/lib/user-data";
+import { getCurrentUser, getPreferences, getSettings } from "@/lib/settings/data";
+import { getAuditLog, getRoles } from "@/lib/users/data";
 import { PERMISSIONS, rolePermissions } from "@/lib/users";
 import { formatDateTime } from "@/lib/stock";
-import { mockUser } from "@/lib/mock-data";
+import { mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "My profile" };
 

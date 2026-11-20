@@ -2,7 +2,7 @@
 
 import { History } from "lucide-react";
 import { Button, Modal } from "@/components";
-import { formatDateTime, formatDay } from "@/lib/dates";
+import { formatDateTime, formatDay } from "@/lib/utils/dates";
 import type { AttendanceRecord } from "@/lib/attendance";
 
 /** Shows every change made to an attendance record, newest first. */

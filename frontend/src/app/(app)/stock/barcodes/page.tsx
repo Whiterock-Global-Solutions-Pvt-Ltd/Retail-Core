@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BarcodeManager } from "@/components/stock/BarcodeManager";
-import { getBarcodes, getProducts } from "@/lib/stock-data";
-import { getScope } from "@/lib/scope-server";
+import { getBarcodes, getProducts } from "@/lib/stock/data";
+import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Barcode management" };
 

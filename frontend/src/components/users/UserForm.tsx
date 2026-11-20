@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { createUser, updateUser } from "@/lib/user-actions";
+import { createUser, updateUser } from "@/lib/users/actions";
 import {
   MIN_PASSWORD_LENGTH,
   SUPER_ADMIN_ROLE_ID,

@@ -18,12 +18,11 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   timeZone: "Asia/Colombo",
   dateFormat: "DD MMM YYYY",
   weekStart: "Monday",
-  salesNeedApproval: true,
   cashDifferenceLimit: 5000,
   expenseApprovalLimit: 10000,
   attendanceEditsNeedApproval: true,
   defaultReorderLevel: 10,
-  allowNegativeStock: false,
+  allowNegativeStock: true,
   minPasswordLength: 8,
   passwordExpiryDays: 0,
   maxFailedLogins: 5,
@@ -34,7 +33,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   dailyReportSubmitted: true,
-  salesAwaitingApproval: true,
+  salesToReview: true,
   lowStock: false,
   largeCashDifference: true,
   weeklySummary: true,
@@ -74,7 +73,6 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   timeZone: "Time zone",
   dateFormat: "Date format",
   weekStart: "Week starts on",
-  salesNeedApproval: "Sales records need approval",
   cashDifferenceLimit: "Cash difference limit",
   expenseApprovalLimit: "Expense approval limit",
   attendanceEditsNeedApproval: "Attendance edits need approval",
@@ -148,10 +146,10 @@ export const NOTIFICATION_OPTIONS: {
     needs: "dailyReports.review",
   },
   {
-    key: "salesAwaitingApproval",
-    label: "Sales awaiting approval",
-    hint: "When a daily sales record is waiting for you",
-    needs: "sales.approve",
+    key: "salesToReview",
+    label: "Sales to review",
+    hint: "When saved sales are waiting for a review, or someone mentions you on a sale",
+    needs: "sales.review",
   },
   {
     key: "largeCashDifference",
@@ -174,7 +172,7 @@ export const SETTINGS_TABS = [
   {
     id: "approvals",
     label: "Approvals",
-    fields: ["salesNeedApproval", "attendanceEditsNeedApproval", "cashDifferenceLimit", "expenseApprovalLimit"],
+    fields: ["attendanceEditsNeedApproval", "cashDifferenceLimit", "expenseApprovalLimit"],
   },
   { id: "stock", label: "Stock", fields: ["defaultReorderLevel", "allowNegativeStock"] },
   {

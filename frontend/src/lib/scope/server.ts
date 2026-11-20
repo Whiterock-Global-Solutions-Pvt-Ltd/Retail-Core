@@ -3,7 +3,7 @@
  * Reading cookies makes the caller render per request, so call it inside <Suspense> (Cache Components).
  */
 import { cookies } from "next/headers";
-import { mockShops } from "@/lib/mock-data";
+import { mockShops } from "@/lib/mock/data";
 import { SCOPE_COOKIE, parseScope, type Scope } from "@/lib/scope";
 
 export async function getScope(): Promise<Scope> {

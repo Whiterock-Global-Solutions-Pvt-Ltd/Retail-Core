@@ -25,6 +25,7 @@ export const STATUS_TONE: Record<Status, Tone> = {
   Active: "success",
   Approved: "success",
   Reviewed: "success",
+  Saved: "success",
   Present: "success",
   "In stock": "success",
   Paid: "success",
@@ -37,6 +38,7 @@ export const STATUS_TONE: Record<Status, Tone> = {
   Upcoming: "warning",
   "Partly paid": "warning",
   Rejected: "danger",
+  "Needs attention": "danger",
   Absent: "danger",
   "Out of stock": "danger",
   Expired: "danger",
@@ -44,6 +46,8 @@ export const STATUS_TONE: Record<Status, Tone> = {
   Overdue: "danger",
   Inactive: "neutral",
   Draft: "neutral",
+  Void: "neutral",
+  "Not reviewed": "neutral",
   Holiday: "info",
 };
 

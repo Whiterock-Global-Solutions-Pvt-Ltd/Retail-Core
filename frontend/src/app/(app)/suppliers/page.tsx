@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageSkeleton } from "@/components";
-import { getSuppliers } from "@/lib/supplier-data";
-import { SupplierTabs } from "./SupplierTabs";
+import { getSuppliers } from "@/lib/suppliers/data";
+import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 import { SupplierTable } from "@/components/suppliers/SupplierTable";
 
 export const metadata: Metadata = { title: "Suppliers" };

@@ -16,8 +16,8 @@ import {
   type Column,
 } from "@/components";
 import { cn, formatCurrency } from "@/lib/utils";
-import { downloadCsv } from "@/lib/csv";
-import { formatDay, monthLabel } from "@/lib/dates";
+import { downloadCsv } from "@/lib/utils/csv";
+import { formatDay, monthLabel } from "@/lib/utils/dates";
 import {
   formatDuration,
   inScope,
@@ -34,7 +34,7 @@ interface AttendanceHistoryProps {
 }
 
 export function AttendanceHistory({ employees, records }: AttendanceHistoryProps) {
-  const { businessId, shopId, businesses, shops } = useApp();
+  const { businessId, shopId, shops } = useApp();
   const team = employees.filter((e) => inScope(e, businessId, shopId));
   const months = [...new Set(records.map((r) => r.date.slice(0, 7)))].sort().reverse();
 
@@ -176,7 +176,7 @@ export function AttendanceHistory({ employees, records }: AttendanceHistoryProps
                 { label: "Role", value: employee.role },
                 {
                   label: "Business / Shop",
-                  value: `${businesses.find((b) => b.id === employee.businessId)?.name} · ${shops.find((s) => s.id === employee.shopId)?.name}`,
+                  value: shops.find((s) => s.id === employee.shopId)?.name ?? "",
                 },
                 { label: "Usual shift", value: `${employee.shiftStart}–${employee.shiftEnd}` },
                 { label: "Hourly rate", value: formatCurrency(employee.hourlyRate) },

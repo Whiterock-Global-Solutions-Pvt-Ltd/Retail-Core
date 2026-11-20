@@ -15,9 +15,9 @@ import type {
   ProductInput,
   StockAdjustment,
 } from "@/types/index";
-import { mockStock } from "@/lib/mock-stock";
-import { mockShops, mockUser } from "@/lib/mock-data";
-import { guessFormat, validateBarcode } from "@/lib/barcode";
+import { mockStock } from "@/lib/mock/stock";
+import { mockShops, mockUser } from "@/lib/mock/data";
+import { guessFormat, validateBarcode } from "@/lib/stock/barcode";
 import { nextId, nowISO } from "@/lib/stock";
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };

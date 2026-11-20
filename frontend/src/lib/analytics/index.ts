@@ -39,9 +39,7 @@ const formatLKR = (amount: number) =>
 
 const buildLookup = (businesses: Business[], shops: Shop[]): Lookup => {
   const businessNames = new Map(businesses.map((business) => [business.id, business.name]));
-  const shopLabels = new Map(
-    shops.map((shop) => [shop.id, `${businessNames.get(shop.businessId) ?? ""} / ${shop.name}`.trim()]),
-  );
+  const shopLabels = new Map(shops.map((shop) => [shop.id, shop.name]));
   return {
     shopLabel: (shopId) => shopLabels.get(shopId) ?? shopId,
     businessName: (businessId) => businessNames.get(businessId) ?? businessId,
@@ -177,7 +175,7 @@ export function filtersToQuery(f: ReportFilters): string {
 const inRange = (date: string, from: string, to: string) => date >= from && date <= to;
 
 /** Sales records that count: drafts and rejected records are left out of reports. */
-const counted = (s: SalesRecord) => !s.draft && s.status !== "Rejected";
+const counted = (s: SalesRecord) => !s.draft && s.status === "Saved";
 
 const salesAmount = (s: SalesRecord, pay: PaymentFilter) => (pay ? s[pay] : s.cash + s.card + s.other);
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { saveRolePermissions } from "@/lib/user-actions";
+import { saveRolePermissions } from "@/lib/users/actions";
 import { PERMISSIONS, SUPER_ADMIN_ROLE_ID, rolePermissions } from "@/lib/users";
 import { DeleteRoleButton } from "./UserActions";
 import type { PermissionKey, Role } from "@/types/users";

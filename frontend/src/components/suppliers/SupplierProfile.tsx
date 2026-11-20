@@ -29,10 +29,10 @@ import {
   type SupplierRecord,
 } from "@/lib/suppliers";
 import type { Product } from "@/types/index";
-import { PaymentDrawer } from "./PaymentDrawer";
-import { PaymentsView } from "../PaymentsView";
-import { PurchaseDrawer } from "../PurchaseDrawer";
-import { PurchasesView } from "../PurchasesView";
+import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
+import { PaymentsView } from "@/components/suppliers/PaymentsView";
+import { PurchaseDrawer } from "@/components/suppliers/PurchaseDrawer";
+import { PurchasesView } from "@/components/suppliers/PurchasesView";
 
 type TabId = "overview" | "products" | "purchases" | "payments" | "documents";
 

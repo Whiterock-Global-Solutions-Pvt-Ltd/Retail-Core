@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { RoleForm } from "@/components/users/RoleForm";
 import { NoPermission } from "@/components/users/NoPermission";
-import { getRoles } from "@/lib/user-data";
+import { getRoles } from "@/lib/users/data";
 import { can } from "@/lib/users";
-import { mockUser } from "@/lib/mock-data";
+import { mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Add role" };
 

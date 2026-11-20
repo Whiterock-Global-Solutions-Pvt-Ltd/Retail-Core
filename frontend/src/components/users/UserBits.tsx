@@ -48,6 +48,9 @@ const ACTION_TONE: Record<AuditAction, BadgeTone> = {
   Delete: "red",
   Approve: "green",
   Reject: "red",
+  Void: "red",
+  Review: "green",
+  Note: "gray",
 };
 
 export function AuditActionBadge({ action }: { action: AuditAction }) {

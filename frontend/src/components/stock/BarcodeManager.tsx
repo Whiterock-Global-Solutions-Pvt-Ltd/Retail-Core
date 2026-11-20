@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import { internalEan13, printBarcodeLabels, validateBarcode } from "@/lib/barcode";
+import { internalEan13, printBarcodeLabels, validateBarcode } from "@/lib/stock/barcode";
 import {
   createBarcode,
   deleteBarcode,
   setBarcodeActive,
   setPrimaryBarcode,
   type ActionResult,
-} from "@/lib/stock-actions";
+} from "@/lib/stock/actions";
 import { businessPrefix, formatMoney, nextInternalBarcode } from "@/lib/stock";
 import type { Business, Shop } from "@/types";
 import type { BarcodeFormat, Product, ProductBarcode } from "@/types/index";

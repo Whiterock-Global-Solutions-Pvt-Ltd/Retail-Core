@@ -6,7 +6,7 @@
  */
 import type { Promotion } from "@/types/index";
 import { connection } from "next/server";
-import { mockPromotions } from "@/lib/mock-promotions";
+import { mockPromotions } from "@/lib/mock/promotions";
 
 export async function getPromotions(): Promise<Promotion[]> {
   await connection(); // read at request time, not at build (Cache Components)

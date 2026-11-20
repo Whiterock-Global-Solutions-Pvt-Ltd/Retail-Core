@@ -4,9 +4,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { UsersNav } from "@/components/users/UserBits";
 import { PermissionMatrix } from "@/components/users/PermissionMatrix";
 import { NoPermission } from "@/components/users/NoPermission";
-import { getRoles, getUsers } from "@/lib/user-data";
+import { getRoles, getUsers } from "@/lib/users/data";
 import { can } from "@/lib/users";
-import { mockUser } from "@/lib/mock-data";
+import { mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Roles & permissions" };
 

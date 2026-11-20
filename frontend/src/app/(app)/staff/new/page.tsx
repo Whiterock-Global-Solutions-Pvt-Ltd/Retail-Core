@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components";
-import { getStaff, nextShareCode } from "@/lib/staff";
+import { nextShareCode } from "@/lib/staff";
+import { getStaff } from "@/lib/staff/data";
 import { StaffForm } from "@/components/staff/StaffForm";
 import { StaffTabs } from "@/components/staff/StaffTabs";
 

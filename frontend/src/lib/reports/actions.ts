@@ -7,8 +7,8 @@
  */
 import { revalidatePath } from "next/cache";
 import type { DailyReport, ReportInput } from "@/types/index";
-import { mockReports } from "@/lib/mock-reports";
-import { mockShops, mockUser } from "@/lib/mock-data";
+import { mockReports } from "@/lib/mock/reports";
+import { mockShops, mockUser } from "@/lib/mock/data";
 import { canDeleteReport, canEditReport, checkReport, findSalesRecord } from "@/lib/reports";
 import { nextId, nowISO } from "@/lib/stock";
 

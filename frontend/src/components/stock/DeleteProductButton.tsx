@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { deleteProduct } from "@/lib/stock-actions";
+import { deleteProduct } from "@/lib/stock/actions";
 
 /**
  * Delete a product with a confirm step. Disabled while the product still has stock.

@@ -4,13 +4,13 @@ import { Button } from "@/components/ui/Button";
 import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { PromotionNav } from "@/components/promotions/PromotionNav";
 import { PromotionTable } from "@/components/promotions/PromotionTable";
-import { getPromotions } from "@/lib/promotion-data";
-import { getProducts } from "@/lib/stock-data";
+import { getPromotions } from "@/lib/promotions/data";
+import { getProducts } from "@/lib/stock/data";
 import { productsInPromotion, promotionStatus } from "@/lib/promotions";
 import { formatQty, todayLocal } from "@/lib/stock";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopePromotions, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Offers & promotions" };
 

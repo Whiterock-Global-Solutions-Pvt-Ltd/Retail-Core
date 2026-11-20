@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { Download, Paperclip, Wallet } from "lucide-react";
 import { Alert, Button, CellStack, DataTable, FilterBar, Pagination, type Column, type FilterDef } from "@/components";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { downloadCsv } from "@/lib/csv";
-import { monthLabel } from "@/lib/dates";
+import { downloadCsv } from "@/lib/utils/csv";
+import { monthLabel } from "@/lib/utils/dates";
 import {
   PAYMENT_METHODS,
   balanceOf,
@@ -15,7 +15,7 @@ import {
   type SupplierPurchase,
   type SupplierRecord,
 } from "@/lib/suppliers";
-import { PaymentDrawer } from "./[id]/PaymentDrawer";
+import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
 
 const PAGE_SIZE = 15;
 const EMPTY: Record<string, string> = { supplier: "all", method: "all", month: "all" };

@@ -17,8 +17,8 @@ import {
   type Column,
   type FilterDef,
 } from "@/components";
-import { addDays, dayOfWeek, formatDay } from "@/lib/dates";
-import { useToday } from "@/lib/use-today";
+import { addDays, dayOfWeek, formatDay } from "@/lib/utils/dates";
+import { useToday } from "@/lib/utils/use-today";
 import {
   ATTENDANCE_STATUSES,
   formatDuration,
@@ -47,7 +47,7 @@ interface DailyAttendanceProps {
 
 export function DailyAttendance({ employees, initialRecords, rota }: DailyAttendanceProps) {
   const today = useToday();
-  const { businessId, shopId, businesses, shops } = useApp();
+  const { businessId, shopId, shops } = useApp();
 
   const [picked, setPicked] = useState("");
   const date = picked || today;
@@ -122,7 +122,6 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
       cell: (r) => (
         <CellStack
           primary={shops.find((s) => s.id === r.employee.shopId)?.name ?? ""}
-          secondary={businesses.find((b) => b.id === r.employee.businessId)?.name}
         />
       ),
     },

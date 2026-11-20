@@ -7,9 +7,9 @@
  */
 import { revalidatePath } from "next/cache";
 import type { Promotion, PromotionInput, PromotionSavedStatus } from "@/types/index";
-import { mockPromotions } from "@/lib/mock-promotions";
-import { mockUser } from "@/lib/mock-data";
-import { mockStock } from "@/lib/mock-stock";
+import { mockPromotions } from "@/lib/mock/promotions";
+import { mockUser } from "@/lib/mock/data";
+import { mockStock } from "@/lib/mock/stock";
 import { checkPromotion, normaliseCode, promotionToInput } from "@/lib/promotions";
 import { nextId, nowISO } from "@/lib/stock";
 

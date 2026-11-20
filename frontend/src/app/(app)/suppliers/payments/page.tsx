@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageSkeleton } from "@/components";
-import { getAllPurchases, getAllSupplierPayments, getSuppliers } from "@/lib/supplier-data";
-import { SupplierTabs } from "../SupplierTabs";
-import { PaymentsView } from "../PaymentsView";
+import { getAllPurchases, getAllSupplierPayments, getSuppliers } from "@/lib/suppliers/data";
+import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
+import { PaymentsView } from "@/components/suppliers/PaymentsView";
 
 export const metadata: Metadata = { title: "Supplier payments" };
 

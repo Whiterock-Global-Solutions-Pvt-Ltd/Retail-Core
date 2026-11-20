@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { ReportTable } from "@/components/reports/ReportTable";
-import { getReports } from "@/lib/report-data";
+import { getReports } from "@/lib/reports/data";
 import { formatSignedLKR, rangeBounds, reportFigures } from "@/lib/reports";
 import { todayLocal } from "@/lib/stock";
-import { getScope } from "@/lib/scope-server";
+import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Daily reports" };
 

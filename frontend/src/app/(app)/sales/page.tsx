@@ -2,33 +2,51 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/Button";
 import { SalesHistoryTable } from "@/components/sales/SalesHistoryTable";
-import { getSalesRecords } from "@/lib/sales-data";
-import { getScope } from "@/lib/scope-server";
+import { NewSaleButton } from "@/components/sales/NewSaleButton";
+import { getSalesRecords } from "@/lib/sales/data";
+import { getBarcodes, getProducts } from "@/lib/stock/data";
+import { getScope } from "@/lib/scope/server";
 import { scopeSales } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Sales history" };
 
-export default function SalesHistoryPage() {
+type Props = { searchParams: Promise<{ review?: string }> };
+
+export default function SalesHistoryPage({ searchParams }: Props) {
   return (
     <>
       <Suspense fallback={<p className="m-0 text-sm text-muted">Loading sales records…</p>}>
-        <SalesRecords />
+        <SalesRecords searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function SalesRecords() {
-  const [all, scope] = await Promise.all([getSalesRecords(), getScope()]);
+async function SalesRecords({ searchParams }: Props) {
+  const [all, scope, { review }, products, barcodes] = await Promise.all([
+    getSalesRecords(),
+    getScope(),
+    searchParams,
+    getProducts(),
+    getBarcodes(),
+  ]);
   // Replace with fetches to /api/businesses/ and /api/shops/
   const records = scopeSales(all, scope, mockShops, mockBusinesses);
-  // key: start fresh when the scope changes
+  // key: start fresh when the scope or the review link changes
   return (
-  <SalesHistoryTable 
-    key={`${scope.businessId}|${scope.shopId}`} 
-    initialRecords={records}
-    actions={<Button href="/sales/new">Add daily sales</Button>}
-   />
+    <SalesHistoryTable
+      key={`${scope.businessId}|${scope.shopId}|${review ?? ""}`}
+      initialRecords={records}
+      initialReview={review}
+      actions={
+        <>
+          <NewSaleButton products={products} barcodes={barcodes} shops={mockShops} />
+          <Button variant="secondary" href="/sales/new">
+            Add daily summary
+          </Button>
+        </>
+      }
+    />
   );
 }

@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageSkeleton } from "@/components";
-import { getAllPurchases, getSuppliers } from "@/lib/supplier-data";
-import { getProducts } from "@/lib/stock-data";
-import { SupplierTabs } from "../SupplierTabs";
-import { PurchasesView } from "../PurchasesView";
+import { getAllPurchases, getSuppliers } from "@/lib/suppliers/data";
+import { getProducts } from "@/lib/stock/data";
+import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
+import { PurchasesView } from "@/components/suppliers/PurchasesView";
 
 export const metadata: Metadata = { title: "Purchase orders" };
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { Button, PageHeader } from "@/components";
-import { getExpenseCategories, getExpenses } from "@/lib/expenses";
+import { getExpenseCategories, getExpenses } from "@/lib/expenses/data";
 import { ExpenseList } from "../../../components/expenses/ExpenseList";
 import { ExpenseTabs } from "../../../components/expenses/ExpenseTabs";
 

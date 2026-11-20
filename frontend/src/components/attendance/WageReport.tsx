@@ -16,8 +16,8 @@ import {
 } from "@/components";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatCurrency } from "@/lib/utils";
-import { downloadCsv } from "@/lib/csv";
-import { monthLabel } from "@/lib/dates";
+import { downloadCsv } from "@/lib/utils/csv";
+import { monthLabel } from "@/lib/utils/dates";
 import {
   ATTENDANCE_RULES,
   buildWageRow,
@@ -267,7 +267,7 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
                 <div>
                   <h2 className="m-0 text-base font-semibold">{shop.name}</h2>
                   <p className="m-0 text-xs text-muted">
-                    {businesses.find((b) => b.id === shop.businessId)?.name} · {branchRows.length} employee
+                    {branchRows.length} employee
                     {branchRows.length === 1 ? "" : "s"}
                   </p>
                 </div>

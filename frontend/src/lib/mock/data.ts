@@ -3,7 +3,11 @@
  * Replace these with fetches to your REST endpoints.
  */
 import type { Business, CurrentUser, SalesRecord, Shop } from "@/types";
-import { dayOfWeek } from "@/lib/dates";
+import { dayOfWeek } from "@/lib/utils/dates";
+import type { ApprovalStatus, AttendanceRecord, AttendanceStatus, AuditEntry, Employee, HolidayRecord, RotaShift, SalaryAdvance, ShiftStatus, WageApprovalStatus } from "@/types/attendance";
+import type { ExpenseAttachment, ExpenseCategory, ExpenseRecord } from "@/types/expenses";
+import type { ShopRecord } from "@/types/shops";
+import type { SupplierDocument, SupplierPayment, SupplierProduct, SupplierPurchase, SupplierRecord } from "@/types/suppliers";
 
 export const mockUser: CurrentUser = {
   id: "USR-001",
@@ -28,32 +32,6 @@ export const mockShops: Shop[] = [
   { id: "s6", businessId: "b4", name: "Negombo" },
 ];
 
-/** Full shop record used by Shop Management (list, details, add/edit). */
-export interface ShopRecord {
-  id: string;
-  code: string;
-  name: string;
-  businessId: string;
-  business: string;
-  manager: string;
-  phone: string;
-  email?: string;
-  address?: string;
-  city: string;
-  /** 24h "HH:mm" */
-  openingTime: string;
-  /** 24h "HH:mm" */
-  closingTime: string;
-  workingDays: string[];
-  /** yyyy-mm-dd */
-  openingDate?: string;
-  status: "Active" | "Inactive";
-  notes?: string;
-  /** yyyy-mm-dd or ISO date */
-  createdAt: string;
-  createdBy: string;
-}
-
 const MON_SAT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const EVERY_DAY = [...MON_SAT, "Sun"];
 
@@ -72,16 +50,16 @@ export const REFUND_WARN_RATIO = 0.05;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export const SAMPLE_SALES: SalesRecord[] = [
-  { id: "SR-10482", date: "2026-11-16", shop: "Kandy Branch", biz: "Super Mart", cash: 112400, card: 98600, other: 12500, refund: 1200, txns: 214, by: "Nimal P.", status: "Pending" },
-  { id: "SR-10481", date: "2026-11-16", shop: "Colombo 05", biz: "Fresh Grocers", cash: 84200, card: 102300, other: 8000, refund: 0, txns: 188, by: "Anushka R.", status: "Approved" },
-  { id: "SR-10480", date: "2026-11-16", shop: "Galle Branch", biz: "Super Mart", cash: 76900, card: 81450, other: 5200, refund: 850, txns: 160, by: "Kasun D.", status: "Approved" },
-  { id: "SR-10479", date: "2026-11-16", shop: "Negombo", biz: "Mobile Hub", cash: 45000, card: 138000, other: 0, refund: 12000, txns: 22, by: "Dilan S.", status: "Rejected" },
-  { id: "SR-10478", date: "2026-11-16", shop: "Kurunegala", biz: "Home & Kitchen", cash: 38600, card: 54200, other: 3100, refund: 0, txns: 61, by: "Sachini M.", status: "Pending" },
-  { id: "SR-10477", date: "2026-11-15", shop: "Kandy Branch", biz: "Super Mart", cash: 108700, card: 95100, other: 11800, refund: 400, txns: 207, by: "Nimal P.", status: "Approved" },
-  { id: "SR-10476", date: "2026-11-15", shop: "Nugegoda", biz: "Fresh Grocers", cash: 69300, card: 88900, other: 6400, refund: 0, txns: 171, by: "Tharindu S.", status: "Approved" },
-  { id: "SR-10475", date: "2026-11-15", shop: "Colombo 05", biz: "Fresh Grocers", cash: 81000, card: 97250, other: 7700, refund: 1500, txns: 182, by: "Anushka R.", status: "Approved" },
-  { id: "SR-10474", date: "2026-11-14", shop: "Galle Branch", biz: "Super Mart", cash: 72100, card: 79800, other: 4600, refund: 0, txns: 152, by: "Kasun D.", status: "Approved" },
-  { id: "SR-10473", date: "2026-11-14", shop: "Negombo", biz: "Mobile Hub", cash: 51200, card: 126500, other: 0, refund: 0, txns: 25, by: "Dilan S.", status: "Approved" },
+    { id: "SR-10482", date: "2026-11-16", shop: "Kandy Branch", biz: "Super Mart", cash: 112400, card: 98600, other: 12500, refund: 1200, txns: 214, by: "Nimal P.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", thread: [{ id: "N-2", at: "2026-11-16T21:45:00+05:30", byId: "USR-004", by: "Nimal Perera", text: "Card machine went offline for an hour, so some card sales were taken as cash. @Siva K. can you check the split?", mentions: ["USR-001"], kind: "note" }] },
+  { id: "SR-10481", date: "2026-11-16", shop: "Colombo 05", biz: "Fresh Grocers", cash: 84200, card: 102300, other: 8000, refund: 0, txns: 188, by: "Anushka R.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
+  { id: "SR-10480", date: "2026-11-16", shop: "Galle Branch", biz: "Super Mart", cash: 76900, card: 81450, other: 5200, refund: 850, txns: 160, by: "Kasun D.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
+  { id: "SR-10479", date: "2026-11-16", shop: "Negombo", biz: "Mobile Hub", cash: 45000, card: 138000, other: 0, refund: 12000, txns: 22, by: "Dilan S.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Needs attention", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:15:00+05:30", thread: [{ id: "N-1", at: "2026-11-16T22:15:00+05:30", byId: "USR-001", by: "Siva K.", text: "Refund of LKR 12,000 is high for 22 sales. @Dilan Senanayake please attach the refund slips.", mentions: ["USR-013"], kind: "review" }] },
+  { id: "SR-10478", date: "2026-11-16", shop: "Kurunegala", biz: "Home & Kitchen", cash: 38600, card: 54200, other: 3100, refund: 0, txns: 61, by: "Sachini M.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30" },
+  { id: "SR-10477", date: "2026-11-15", shop: "Kandy Branch", biz: "Super Mart", cash: 108700, card: 95100, other: 11800, refund: 400, txns: 207, by: "Nimal P.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
+  { id: "SR-10476", date: "2026-11-15", shop: "Nugegoda", biz: "Fresh Grocers", cash: 69300, card: 88900, other: 6400, refund: 0, txns: 171, by: "Tharindu S.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
+  { id: "SR-10475", date: "2026-11-15", shop: "Colombo 05", biz: "Fresh Grocers", cash: 81000, card: 97250, other: 7700, refund: 1500, txns: 182, by: "Anushka R.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
+  { id: "SR-10474", date: "2026-11-14", shop: "Galle Branch", biz: "Super Mart", cash: 72100, card: 79800, other: 4600, refund: 0, txns: 152, by: "Kasun D.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
+  { id: "SR-10473", date: "2026-11-14", shop: "Negombo", biz: "Mobile Hub", cash: 51200, card: 126500, other: 0, refund: 0, txns: 25, by: "Dilan S.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
 ];
 
 export const salesTotal = (r: Pick<SalesRecord, "cash" | "card" | "other">) => r.cash + r.card + r.other;
@@ -115,121 +93,6 @@ export function nextRecordId(records: SalesRecord[]): string {
 /* ------------------------------------------------------------------ */
 /* Suppliers                                                           */
 /* ------------------------------------------------------------------ */
-
-export interface SupplierRecord {
-  /** Auto-generated, e.g. "SUP-001" */
-  id: string;
-  /** Trading name the team uses day to day */
-  name: string;
-  /** Registered company name */
-  company: string;
-  contactPerson: string;
-  phone: string;
-  email?: string;
-  address?: string;
-  city: string;
-  category: string;
-  taxNumber?: string;
-  paymentTerms: string;
-  bankName?: string;
-  bankAccountName?: string;
-  bankAccountNumber?: string;
-  status: "Active" | "Inactive";
-  notes?: string;
-  /** yyyy-mm-dd */
-  createdAt: string;
-  createdBy: string;
-}
-
-export type PurchaseStatus = "Pending" | "Partly paid" | "Paid" | "Overdue";
-
-export interface SupplierPurchase {
-  /** Purchase order number, e.g. "PO-1014" */
-  id: string;
-  supplierId: string;
-  date: string;
-  dueDate: string;
-  shop: string;
-  items: number;
-  total: number;
-  paid: number;
-  status: PurchaseStatus;
-}
-
-export type PaymentMethod = "Cash" | "Bank transfer" | "Cheque";
-
-export interface SupplierPayment {
-  id: string;
-  supplierId: string;
-  /** Purchase order this payment was made against */
-  purchaseId: string;
-  date: string;
-  amount: number;
-  method: PaymentMethod;
-    /** Cheque number or bank transfer reference */
-  reference?: string;
-  /** Receipts, bank slips or cheque copies */
-  attachments?: PaymentAttachment[];
-  recordedBy: string;
-}
-
-/** A file attached to a supplier payment */
-export interface PaymentAttachment {
-  name: string;
-  sizeKb: number;
-}
-
-export interface SupplierProduct {
-  supplierId: string;
-  sku: string;
-  name: string;
-  unit: string;
-  lastCost: number;
-  lastSupplied: string;
-}
-
-export interface SupplierDocument {
-  id: string;
-  supplierId: string;
-  name: string;
-  sizeKb: number;
-  uploadedAt: string;
-  uploadedBy: string;
-}
-
-/** One product on a purchase order. */
-export interface PurchaseLine {
-  productId: string;
-  name: string;
-  quantity: number;
-  /** Cost price per unit */
-  unitCost: number;
-}
-
-export interface SupplierPurchase {
-  /** Purchase order number, e.g. "PO-1014" */
-  id: string;
-  supplierId: string;
-  date: string;
-  /** Worked out from the supplier's payment terms when the order is created */
-  dueDate: string;
-  shop: string;
-  shopId?: string;
-  /** Total quantity of all lines */
-  items: number;
-  total: number;
-  paid: number;
-  /** Stored for old data only. Pages use purchaseStatus(), which works it out from the balance and due date. */
-  status: PurchaseStatus;
-  /** The products on the order (older sample orders have none) */
-  lines?: PurchaseLine[];
-  /** false = ordered, goods not received yet. Missing = received (older sample orders). */
-  received?: boolean;
-  receivedAt?: string;
-  receivedBy?: string;
-  notes?: string;
-  createdBy?: string;
-}
 
 export const mockSupplierRecords: SupplierRecord[] = [
   { id: "SUP-001", name: "Lanka Fresh", company: "Lanka Fresh Distributors (Pvt) Ltd", contactPerson: "Ruwan Fernando", phone: "011 245 6789", email: "orders@lankafresh.lk", address: "120 Baseline Road", city: "Colombo", category: "Groceries & FMCG", taxNumber: "PV 00123456", paymentTerms: "Net 30 days", bankName: "Bank of Ceylon", bankAccountName: "Lanka Fresh Distributors (Pvt) Ltd", bankAccountNumber: "0071234521", status: "Active", notes: "Deliveries on Mondays and Thursdays. Call 1 day ahead for large orders.", createdAt: "2026-01-15", createdBy: "Siva K." },
@@ -295,45 +158,6 @@ export const mockSupplierDocuments: SupplierDocument[] = [
 /* Expenses                                                            */
 /* ------------------------------------------------------------------ */
 
-export type ExpenseStatus = "Pending" | "Approved" | "Rejected";
-export type ExpensePaymentMethod = "Cash" | "Card" | "Bank transfer" | "Other";
-
-export interface ExpenseAttachment {
-  name: string;
-  sizeKb: number;
-  /** The receipt/invoice, or any other supporting document */
-  kind: "Receipt" | "Document";
-}
-
-export interface ExpenseRecord {
-  /** Auto-generated, e.g. "EXP-0012" */
-  id: string;
-  businessId: string;
-  shopId: string;
-  /** yyyy-mm-dd */
-  date: string;
-  category: string;
-  description: string;
-  amount: number;
-  paymentMethod: ExpensePaymentMethod;
-  paidTo: string;
-  invoiceNumber?: string;
-  attachments: ExpenseAttachment[];
-  submittedBy: string;
-  /** ISO date-time */
-  submittedAt: string;
-  status: ExpenseStatus;
-  managerComments?: string;
-  notes?: string;
-}
-
-export interface ExpenseCategory {
-  name: string;
-  /** Default categories can be turned off but not deleted */
-  isDefault: boolean;
-  active: boolean;
-}
-
 export const DEFAULT_EXPENSE_CATEGORIES = [
   "Rent",
   "Electricity",
@@ -375,98 +199,6 @@ export const mockExpenses: ExpenseRecord[] = [
 /* ------------------------------------------------------------------ */
 /* Staff attendance                                                    */
 /* ------------------------------------------------------------------ */
-
-export interface Employee {
-  /** e.g. "EMP-001" */
-  id: string;
-  name: string;
-  /** Unique code used to clock in/out (the "employee share code") */
-  shareCode: string;
-  role: string;
-  businessId: string;
-  shopId: string;
-  /** Hourly wage in LKR */
-  hourlyRate: number;
-  /** Usual shift, 24h "HH:mm" */
-  shiftStart: string;
-  shiftEnd: string;
-  /** Working days, 0 = Sunday … 6 = Saturday */
-  workDays: number[];
-  status: "Active" | "Inactive";
-}
-
-export type AttendanceStatus = "Present" | "Late" | "Half-day" | "Absent" | "Holiday";
-export type ApprovalStatus = "Pending" | "Approved" | "Rejected";
-
-/** One line in a record's change history (audit trail). */
-export interface AuditEntry {
-  /** ISO date-time */
-  at: string;
-  by: string;
-  change: string;
-}
-
-export interface AttendanceRecord {
-  /** e.g. "ATT-0001" */
-  id: string;
-  employeeId: string;
-  businessId: string;
-  shopId: string;
-  /** yyyy-mm-dd */
-  date: string;
-  clockIn?: string;
-  clockOut?: string;
-  breakMinutes: number;
-  status: AttendanceStatus;
-  /** Working hours approval by a manager */
-  approval: ApprovalStatus;
-  notes?: string;
-  submittedBy: string;
-  history: AuditEntry[];
-}
-
-export type ShiftStatus = "Scheduled" | "Completed" | "Missed" | "Cancelled";
-
-export interface RotaShift {
-  /** e.g. "ROT-0001" */
-  id: string;
-  employeeId: string;
-  businessId: string;
-  shopId: string;
-  /** Monday of the week */
-  weekStart: string;
-  date: string;
-  start: string;
-  end: string;
-  breakMinutes: number;
-  status: ShiftStatus;
-  assignedBy: string;
-}
-
-export type HolidayType = "Annual leave" | "Sick leave" | "Casual leave" | "Public holiday" | "Unpaid leave";
-
-export interface HolidayRecord {
-  /** e.g. "HOL-001" */
-  id: string;
-  employeeId: string;
-  businessId: string;
-  shopId: string;
-  type: HolidayType;
-  startDate: string;
-  endDate: string;
-  reason: string;
-  notes?: string;
-  status: ApprovalStatus;
-}
-
-export type WageApprovalStatus = "Draft" | "Pending" | "Approved";
-
-export interface SalaryAdvance {
-  employeeId: string;
-  /** yyyy-mm */
-  period: string;
-  amount: number;
-}
 
 export const mockEmployees: Employee[] = [
   { id: "EMP-001", name: "Nimal Perera", shareCode: "SC-1001", role: "Branch Manager", businessId: "b1", shopId: "s1", hourlyRate: 750, shiftStart: "08:00", shiftEnd: "17:00", workDays: [1, 2, 3, 4, 5, 6], status: "Active" },

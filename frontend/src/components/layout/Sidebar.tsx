@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronsLeft, ChevronsRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/components/providers/AppProvider";
-import { NAV_GROUPS, filterNav } from "./navigation";
+import { NAV_GROUPS, filterNav } from "@/components/layout/navigation";
 
 interface SidebarProps {
   open: boolean;

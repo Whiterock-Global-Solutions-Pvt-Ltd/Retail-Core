@@ -2,7 +2,7 @@
 //   import { PageHeader, DataTable, StatusBadge } from "@/components";
 
 export { AppShell } from "./layout/AppShell";
-export { Sidebar } from "./layout/Siderbar";
+export { Sidebar } from "@/components/layout/Sidebar";
 export { TopBar } from "./layout/TopBar";
 export { PageHeader } from "./layout/PageHeader";
 export { AuthLayout } from "./layout/AuthLayout";

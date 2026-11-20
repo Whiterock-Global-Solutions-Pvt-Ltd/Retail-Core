@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { PromotionNav } from "@/components/promotions/PromotionNav";
 import { PromotionStatusBadge } from "@/components/promotions/PromotionBadge";
 import { DeletePromotionButton, PromotionStatusButton } from "@/components/promotions/PromotionActions";
-import { getPromotion } from "@/lib/promotion-data";
-import { getProducts } from "@/lib/stock-data";
+import { getPromotion } from "@/lib/promotions/data";
+import { getProducts } from "@/lib/stock/data";
 import {
   appliesToLabel,
   dateRangeLabel,
@@ -19,7 +19,7 @@ import {
   promotionStatus,
 } from "@/lib/promotions";
 import { formatDateTime, formatMoney, formatQty } from "@/lib/stock";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 

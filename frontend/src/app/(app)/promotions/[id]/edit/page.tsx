@@ -4,9 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PromotionNav } from "@/components/promotions/PromotionNav";
 import { PromotionForm } from "@/components/promotions/PromotionForm";
-import { getPromotion, getPromotions } from "@/lib/promotion-data";
-import { getProducts } from "@/lib/stock-data";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { getPromotion, getPromotions } from "@/lib/promotions/data";
+import { getProducts } from "@/lib/stock/data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 

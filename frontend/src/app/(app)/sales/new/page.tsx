@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { DailySalesForm } from "@/components/sales/DailySalesForm";
-import { getSalesRecords } from "@/lib/sales-data";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { getSalesRecords } from "@/lib/sales/data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Add daily sales" };
 
-const steps = ["Enter sales", "System validates", "Submit", "Manager approval"];
+const steps = ["Enter sales", "System checks", "Save", "Manager review"];
 
 export default function AddDailySalesPage() {
   return (

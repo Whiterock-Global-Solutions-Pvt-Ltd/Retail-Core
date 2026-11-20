@@ -9,8 +9,8 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import type { AppUser, AuditChange, AuditEntry, PermissionKey, RoleInput, UserAccess, UserInput } from "@/types/users";
-import { mockAudit, mockRoles, mockUsers } from "@/lib/mock-users";
-import { mockShops, mockUser } from "@/lib/mock-data";
+import { mockAudit, mockRoles, mockUsers } from "@/lib/mock/users";
+import { mockShops, mockUser } from "@/lib/mock/data";
 import {
   ALL_PERMISSIONS,
   SUPER_ADMIN_ROLE_ID,

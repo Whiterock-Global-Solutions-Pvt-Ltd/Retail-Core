@@ -4,15 +4,15 @@
  * Top-bar search across products, sales, staff, suppliers, shops and promotions,
  * limited to the current Business / Shop scope. Later this can be one Django endpoint, e.g. GET /api/search/?q=.
  */
-import { getProducts } from "@/lib/stock-data";
-import { getSalesRecords } from "@/lib/sales-data";
-import { getStaff } from "@/lib/staff";
-import { getSuppliers } from "@/lib/suppliers";
-import { getShops } from "@/lib/shops";
-import { getPromotions } from "@/lib/promotion-data";
-import { getScope } from "@/lib/scope-server";
+import { getProducts } from "@/lib/stock/data";
+import { getSalesRecords } from "@/lib/sales/data";
+import { getStaff } from "@/lib/staff/data";
+import { getSuppliers } from "@/lib/suppliers/data";
+import { getShops } from "@/lib/shops/data";
+import { getPromotions } from "@/lib/promotions/data";
+import { getScope } from "@/lib/scope/server";
 import { inScope, scopePromotions, scopeSales } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock-data";
+import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 export interface SearchResult {
   group: "Products" | "Sales" | "Staff" | "Suppliers" | "Shops" | "Promotions";

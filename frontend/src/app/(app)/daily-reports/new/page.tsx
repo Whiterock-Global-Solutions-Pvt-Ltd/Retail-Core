@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { ReportForm } from "@/components/reports/ReportForm";
-import { getReports } from "@/lib/report-data";
-import { getSalesRecords } from "@/lib/sales-data";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { getReports } from "@/lib/reports/data";
+import { getSalesRecords } from "@/lib/sales/data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Submit daily report" };
 

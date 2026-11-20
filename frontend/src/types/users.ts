@@ -10,7 +10,7 @@ export type PermissionKey =
   | "suppliers.manage"
   | "promotions.manage"
   | "expenses.approve"
-  | "sales.approve"
+  | "sales.review"
   | "attendance.approve"
   | "dailyReports.review"
   | "users.manage"
@@ -72,7 +72,7 @@ export interface RoleInput {
 export type AuditModule =
   "Users" | "Roles" |"Settings" | "Sales" | "Stock" | "Expenses" | "Attendance" | "Daily reports" | "Promotions";
 
-export type AuditAction = "Login" | "Create" | "Update" | "Delete" | "Approve" | "Reject";
+export type AuditAction = "Login" | "Create" | "Update" | "Delete" | "Approve" | "Reject" | "Void" | "Review" | "Note";
 
 export interface AuditChange {
   field: string;

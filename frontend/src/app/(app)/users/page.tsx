@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { Button } from "@/components/ui/Button";
 import { UsersNav } from "@/components/users/UserBits";
 import { UserTable } from "@/components/users/UserTable";
-import { getRoles, getUsers } from "@/lib/user-data";
+import { getRoles, getUsers } from "@/lib/users/data";
 import { can } from "@/lib/users";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Users & roles" };
 

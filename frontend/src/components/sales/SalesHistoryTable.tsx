@@ -1,17 +1,19 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { useToday } from "@/lib/use-today";
-import { deleteSalesRecord } from "@/lib/sales-actions";
+import { useToday } from "@/lib/utils/use-today";
+import { deleteSalesRecord } from "@/lib/sales/actions";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/Badge";
-import type { Status } from "@/types";
-import type { PaymentMethod, SalesRecord } from "@/types/index";
-import { PAGE_SIZE, addDays, formatDate, formatLKR, formatMonth, salesTotal, todayISO } from "@/lib/mock-data";
+import { PAGE_SIZE, addDays, formatDate, formatLKR, formatMonth, salesTotal, todayISO } from "@/lib/mock/data";
+import type { PaymentMethod, ReviewState, SalesKind, SalesRecord, SalesStatus } from "@/types/index";
+import { MessageSquare } from "lucide-react";
+import { useApp } from "@/components";
+import { REVIEW_STATES, isCounted, kindOf, reviewOf, waitingOn } from "@/lib/sales";
 
 
-const TABS = ["Sales records", "By business", "By shop", "Daily summary", "Monthly summary"] as const;
+const TABS = ["Sales records", "By business / shop", "Daily summary", "Monthly summary"] as const;
 type Tab = (typeof TABS)[number];
 
 const RANGES = [
@@ -21,16 +23,34 @@ const RANGES = [
   { label: "All time", days: 0 },
 ];
 
+/** "mentions" = records where someone mentioned the signed-in user and is waiting on them. */
+type ReviewFilter = "" | ReviewState | "mentions";
+
 interface Filters {
-  
   shop: string;
   range: number;
   pay: "" | PaymentMethod;
-  status: "" | Status;
+  status: "" | SalesStatus;
+  review: ReviewFilter;
+  kind: "" | SalesKind;
   by: string;
 }
 
-const EMPTY_FILTERS: Filters = { shop: "", range: 7, pay: "", status: "", by: "" };
+const EMPTY_FILTERS: Filters = { shop: "", range: 7, pay: "", status: "", review: "", kind: "", by: "" };
+
+const REVIEW_OPTIONS: { value: ReviewFilter; label: string }[] = [
+  { value: "", label: "All" },
+  ...REVIEW_STATES.map((s) => ({ value: s, label: s })),
+  { value: "mentions", label: "Mentions me" },
+];
+
+/** Filters to start with, e.g. from a notification link like /sales?review=Needs+attention. */
+function initialFilters(review?: string): Filters {
+  const match = REVIEW_OPTIONS.find((o) => o.value && o.value === review);
+  return match ? { ...EMPTY_FILTERS, review: match.value, range: 0 } : EMPTY_FILTERS;
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const uniqueSorted = (values: string[]) => Array.from(new Set(values)).sort();
 
@@ -46,18 +66,8 @@ interface SummaryRow {
   txns: number;
 }
 
-function summarise(rows: SalesRecord[], tab: Tab): SummaryRow[] {
-  const keyOf = (r: SalesRecord) => {
-    switch (tab) {
-      case "By business": return r.biz;
-      case "By shop": return `${r.biz} – ${r.shop}`;
-      case "Daily summary": return r.date;
-      default: return r.date.slice(0, 7);
-    }
-  };
-  const labelOf = (key: string) =>
-    tab === "Daily summary" ? formatDate(key) : tab === "Monthly summary" ? formatMonth(key) : key;
-
+/** Add up records by key. */
+function totalsBy(rows: SalesRecord[], keyOf: (r: SalesRecord) => string, labelOf: (key: string) => string): SummaryRow[] {
   const map = new Map<string, SummaryRow>();
   for (const r of rows) {
     const key = keyOf(r);
@@ -71,15 +81,24 @@ function summarise(rows: SalesRecord[], tab: Tab): SummaryRow[] {
     row.txns += r.txns;
     map.set(key, row);
   }
-  const out = Array.from(map.values());
-  return tab === "Daily summary" || tab === "Monthly summary"
-    ? out.sort((a, b) => b.key.localeCompare(a.key))
-    : out.sort((a, b) => b.total - a.total);
+  return Array.from(map.values());
+}
+
+function summarise(rows: SalesRecord[], tab: Tab): SummaryRow[] {
+  if (tab === "Daily summary") return totalsBy(rows, (r) => r.date, formatDate).sort((a, b) => b.key.localeCompare(a.key));
+  if (tab === "Monthly summary") {
+    return totalsBy(rows, (r) => r.date.slice(0, 7), formatMonth).sort((a, b) => b.key.localeCompare(a.key));
+  }
+  // By business / shop: one row per business/shop, biggest first (the key keeps same-named shops apart)
+  return totalsBy(rows, (r) => `${r.biz}|${r.shop}`, (k) => k.split("|")[1]).sort((a, b) => b.total - a.total);
 }
 
 function exportCsv(rows: SalesRecord[]) {
-  const head = ["Record ID", "Date", "Business", "Shop", "Cash", "Card", "Other", "Total", "Refund", "Txns", "Entered by", "Status"];
-  const lines = [head, ...rows.map((r) => [r.id, r.date, r.biz, r.shop, r.cash, r.card, r.other, salesTotal(r), r.refund, r.txns, r.by, r.status])]
+  const head = ["Record ID", "Type", "Date", "Business / Shop", "Cash", "Card", "Other", "Total", "Refund", "Txns", "Entered by", "Status", "Review", "Reviewed by", "Notes"];
+  const lines = [head, ...rows.map((r) => [
+    r.id, kindOf(r), r.date, r.shop, r.cash, r.card, r.other, salesTotal(r), r.refund, r.txns, r.by, r.status,
+    r.status === "Saved" ? reviewOf(r) : "", r.status === "Saved" ? r.reviewedBy ?? "" : "", r.thread?.length ?? 0,
+  ])]
     .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
   const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
   const a = document.createElement("a");
@@ -91,18 +110,28 @@ function exportCsv(rows: SalesRecord[]) {
 
 export function SalesHistoryTable({
   initialRecords,
+  initialReview,
   actions,
 }: {
   initialRecords: SalesRecord[];
+  /** From ?review= — "Not reviewed", "Reviewed", "Needs attention" or "mentions". */
+  initialReview?: string;
   /** Buttons shown at the right end of the tab row, e.g. "Add daily sales". */
   actions?: ReactNode;
 }) {
   const [records, setRecords] = useState(initialRecords);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  // Fresh records from the server (e.g. after a new sale + router.refresh()): show them, keep the filters.
+  const [lastInitial, setLastInitial] = useState(initialRecords);
+  if (lastInitial !== initialRecords) {
+    setLastInitial(initialRecords);
+    setRecords(initialRecords);
+  }
+  const [filters, setFilters] = useState<Filters>(() => initialFilters(initialReview));
   const [tab, setTab] = useState<Tab>("Sales records");
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<string | null>(null);
   const today = useToday();
+  const { user } = useApp();
 
   /** One key per shop, so two shops with the same name in different businesses stay separate. */
 const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
@@ -123,41 +152,38 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
     return records
       .filter(
         (r) =>
-          (!filters.shop || r.shop === filters.shop) &&
+          (!filters.shop || shopKey(r) === filters.shop) &&
           (!filters.status || r.status === filters.status) &&
           (!filters.by || r.by === filters.by) &&
+          (!filters.kind || kindOf(r) === filters.kind) &&
           (!filters.pay || r[filters.pay] > 0) &&
+          (!filters.review ||
+            (filters.review === "mentions"
+              ? waitingOn(r, user.id)
+              : r.status === "Saved" && reviewOf(r) === filters.review)) &&
           (!cutoff || r.date >= cutoff),
       )
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  }, [records, filters, today]);
+  }, [records, filters, today, user.id]);
 
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const start = (current - 1) * PAGE_SIZE;
   const pageRows = filtered.slice(start, start + PAGE_SIZE);
-  const summary = tab === "Sales records" ? [] : summarise(filtered, tab);
+  const summary = tab === "Sales records" ? [] : summarise(filtered.filter(isCounted), tab);
 
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
   };
 
-  const handleDelete = async (r: SalesRecord) => {
-    if (r.status === "Approved") {
-      window.alert("Approved records can't be deleted. Make a correction with a reason instead.");
-      return;
-    }
-    if (!window.confirm(`Delete ${r.id}? This can't be undone.`)) return;
+    const handleDelete = async (r: SalesRecord) => {
+    if (!window.confirm(`Delete draft ${r.id}? This can't be undone.`)) return;
     setDeleting(r.id);
-    try {
-      await deleteSalesRecord(r.id);
-      setRecords((rs) => rs.filter((x) => x.id !== r.id));
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Couldn't delete the record. Try again.");
-    } finally {
-      setDeleting(null);
-    }
+    const result = await deleteSalesRecord(r.id);
+    setDeleting(null);
+    if (result.ok) setRecords((rs) => rs.filter((x) => x.id !== r.id));
+    else window.alert(result.error);
   };
 
   return (
@@ -185,15 +211,19 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
       <Card>
         {/* Filters */}
         <div className="-mx-1 flex flex-wrap items-end gap-3 border-b border-gray-200 pb-4">
-          
+
           <FilterSelect label="Business / Shop" value={filters.shop} onChange={(v) => update("shop", v)}
             options={[{ value: "", label: "All" }, ...options.shop]} />
           <FilterSelect label="Date range" value={String(filters.range)} onChange={(v) => update("range", Number(v))}
             options={RANGES.map((r) => ({ value: String(r.days), label: r.label }))} />
           <FilterSelect label="Payment method" value={filters.pay} onChange={(v) => update("pay", v as Filters["pay"])}
             options={[{ value: "", label: "All" }, { value: "cash", label: "Cash" }, { value: "card", label: "Card" }, { value: "other", label: "Other" }]} />
-          <FilterSelect label="Approval status" value={filters.status} onChange={(v) => update("status", v as Filters["status"])}
-            options={[{ value: "", label: "All" }, { value: "Draft", label: "Draft" }, { value: "Pending", label: "Pending" }, { value: "Approved", label: "Approved" }, { value: "Rejected", label: "Rejected" }]} />
+          <FilterSelect label="Status" value={filters.status} onChange={(v) => update("status", v as Filters["status"])}
+            options={[{ value: "", label: "All" }, { value: "Draft", label: "Draft" }, { value: "Saved", label: "Saved" }, { value: "Void", label: "Void" }]} />
+          <FilterSelect label="Type" value={filters.kind} onChange={(v) => update("kind", v as Filters["kind"])}
+            options={[{ value: "", label: "All" }, { value: "Bill", label: "Bills" }, { value: "Daily summary", label: "Daily summaries" }]} />
+          <FilterSelect label="Review" value={filters.review} onChange={(v) => update("review", v as ReviewFilter)}
+            options={REVIEW_OPTIONS} />
           <FilterSelect label="Entered by" value={filters.by} onChange={(v) => update("by", v)}
             options={[{ value: "", label: "Anyone" }, ...options.by.map((v) => ({ value: v, label: v }))]} />
           <button type="button" onClick={() => { setFilters(EMPTY_FILTERS); setPage(1); }}
@@ -209,47 +239,82 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
         {/* Table */}
         <div className="overflow-x-auto">
           {tab === "Sales records" ? (
-            <table className="w-full min-w-[1100px] border-collapse text-sm">
+            <table className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>Record ID</Th><Th>Date</Th><Th>Business / Shop</Th>
-                  <Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th><Th right>Total</Th>
-                  <Th right>Refund</Th><Th right>Txns</Th><Th>Entered by</Th><Th>Status</Th><Th right>Actions</Th>
+                  <Th>Record / date</Th><Th>Business / Shop</Th><Th right>Total sales</Th>
+                  <Th right>Refund</Th><Th right>Txns</Th><Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.length === 0 ? (
-                  <tr><td colSpan={12} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
+                  <tr><td colSpan={8} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
                 ) : (
-                  pageRows.map((r) => (
-                    <tr key={r.id} className="border-t border-gray-100 tabular-nums hover:bg-gray-50/50">
-                      <td className="p-3.5 font-semibold">{r.id}</td>
-                      <td className="whitespace-nowrap p-3.5">{formatDate(r.date)}</td>
-                      <td className="p-3.5">
-                        <p className="font-medium">{r.shop}</p>
-                        <p className="text-xs text-muted">{r.biz}</p>
-                      </td>
-                      <td className="p-3.5 text-right">{formatLKR(r.cash)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(r.card)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(r.other)}</td>
-                      <td className="p-3.5 text-right font-semibold">{formatLKR(salesTotal(r))}</td>
-                      <td className="p-3.5 text-right text-muted">{formatLKR(r.refund)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(r.txns)}</td>
-                      <td className="p-3.5">{r.by}</td>
-                      <td className="p-3.5"><StatusBadge status={r.status} /></td>
-                      <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                        <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
-                        {r.status !== "Approved" && (
-                          <IconLink href={`/sales/${r.id}/edit`} label={`Edit ${r.id}`}><PencilIcon /></IconLink>
-                        )}
-                        <button type="button" aria-label={`Delete ${r.id}`} onClick={() => handleDelete(r)}
-                          disabled={r.status === "Approved" || deleting === r.id}
-                          className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
-                          <TrashIcon />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  pageRows.map((r) => {
+                    const notes = r.thread?.length ?? 0;
+                    const isVoid = r.status === "Void";
+                    const strike = isVoid ? "line-through decoration-gray-300" : "";
+                    return (
+                      <tr key={r.id} className={`border-t border-gray-100 tabular-nums hover:bg-gray-50/50 ${isVoid ? "text-muted" : ""}`}>
+                        <td className="px-3 py-3">
+                          <p className="flex items-center gap-1.5">
+                            <span className={`font-semibold ${strike}`}>{r.id}</span>
+                            <span className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${
+                              kindOf(r) === "Bill" ? "bg-blue-50 text-blue-800" : "bg-gray-100 text-gray-600"
+                            }`}>
+                              {kindOf(r) === "Bill" ? "Bill" : "Summary"}
+                            </span>
+                          </p>
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                            <span className="whitespace-nowrap">{formatDate(r.date)}</span>
+                            {notes > 0 && (
+                              <span className="inline-flex items-center gap-0.5" title={`${notes} note${notes === 1 ? "" : "s"}`}>
+                                <MessageSquare aria-hidden className="h-3 w-3" />
+                                {notes}
+                                <span className="sr-only"> notes</span>
+                              </span>
+                            )}
+                            {waitingOn(r, user.id) && (
+                              <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-800" title="Someone mentioned you">
+                                @you
+                              </span>
+                            )}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="font-medium">{r.shop}</p>
+                        </td>
+                        <td className={`px-3 py-3 text-right ${strike}`}>
+                          <p className="font-semibold">{formatLKR(salesTotal(r))}</p>
+                          <p className="whitespace-nowrap text-xs text-muted" title="Cash · Card · Other">
+                            {formatLKR(r.cash)} · {formatLKR(r.card)} · {formatLKR(r.other)}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3 text-right text-muted">{formatLKR(r.refund)}</td>
+                        <td className="px-3 py-3 text-right">{formatLKR(r.txns)}</td>
+                        <td className="px-3 py-3">{r.by}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusBadge status={r.status} />
+                            {r.status === "Saved" && <StatusBadge status={reviewOf(r)} />}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
+                          {!isVoid && (
+                            <IconLink href={`/sales/${r.id}/edit`} label={`Edit ${r.id}`}><PencilIcon /></IconLink>
+                          )}
+                          {r.status === "Draft" && (
+                            <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => handleDelete(r)}
+                              disabled={deleting === r.id}
+                              className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                              <TrashIcon />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -257,7 +322,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
             <table className="w-full min-w-[800px] border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>{tab === "By business" ? "Business" : tab === "By shop" ? "Shop" : tab === "Daily summary" ? "Date" : "Month"}</Th>
+                  <Th>{tab === "By business / shop" ? "Business / Shop" : tab === "Daily summary" ? "Date" : "Month"}</Th>
                   <Th right>Records</Th><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th>
                   <Th right>Total</Th><Th right>Refund</Th><Th right>Net</Th><Th right>Txns</Th>
                 </tr>
@@ -292,8 +357,8 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
               ? filtered.length
                 ? `Showing ${start + 1}–${start + pageRows.length} of ${filtered.length} records`
                 : "No records"
-              : `${summary.length} groups from ${filtered.length} records`}
-            {" · "}Approved records can only be corrected with a reason
+              : `${plural(summary.length, tab === "By business / shop" ? "business / shop" : "group", tab === "By business / shop" ? "businesses / shops" : "groups")} from ${filtered.length} records`}
+            {" · "}Saved records are changed or voided with a reason, kept in their history
           </span>
           {tab === "Sales records" && (
             <div className="flex gap-2">

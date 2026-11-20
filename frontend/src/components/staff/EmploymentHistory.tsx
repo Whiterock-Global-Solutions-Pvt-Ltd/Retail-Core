@@ -15,7 +15,7 @@ import {
   type Tone,
 } from "@/components";
 import { formatDate } from "@/lib/utils";
-import { downloadCsv } from "@/lib/csv";
+import { downloadCsv } from "@/lib/utils/csv";
 import { inScope } from "@/lib/attendance";
 import type { EmploymentEvent, EmploymentEventType, StaffMember } from "@/lib/staff";
 import { StaffAvatar } from "@/components/staff/StaffAvatar";

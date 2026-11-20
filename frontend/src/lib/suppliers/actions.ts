@@ -6,10 +6,10 @@
  * The business rules live here so they hold even if someone calls an action directly.
  */
 import { revalidatePath } from "next/cache";
-import { mockShops, mockSupplierRecords, mockUser } from "@/lib/mock-data";
-import { mockStock } from "@/lib/mock-stock";
-import { supplierStore } from "@/lib/supplier-store";
-import { todayLocal } from "@/lib/dates";
+import { mockShops, mockSupplierRecords, mockUser } from "@/lib/mock/data";
+import { mockStock } from "@/lib/mock/stock";
+import { supplierStore } from "@/lib/suppliers/store";
+import { todayLocal } from "@/lib/utils/dates";
 import { nextId, nowISO } from "@/lib/stock";
 import { balanceOf, dueDateFor, type PaymentMethod, type SupplierPurchase } from "@/lib/suppliers";
 

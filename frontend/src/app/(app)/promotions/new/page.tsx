@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PromotionNav } from "@/components/promotions/PromotionNav";
 import { PromotionForm } from "@/components/promotions/PromotionForm";
-import { getPromotions } from "@/lib/promotion-data";
-import { getProducts } from "@/lib/stock-data";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock-data";
+import { getPromotions } from "@/lib/promotions/data";
+import { getProducts } from "@/lib/stock/data";
+import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Create promotion" };
 

@@ -5,9 +5,9 @@
 import type { SystemSettings, UserPreferences } from "@/types/settings";
 import type { AppUser } from "@/types/users";
 import { connection } from "next/server";
-import { mockPreferences, mockSettings } from "@/lib/mock-settings";
-import { mockUsers } from "@/lib/mock-users";
-import { mockUser } from "@/lib/mock-data";
+import { mockPreferences, mockSettings } from "@/lib/mock/settings";
+import { mockUsers } from "@/lib/mock/users";
+import { mockUser } from "@/lib/mock/data";
 import { DEFAULT_PREFERENCES } from "@/lib/settings";
 
 export async function getSettings(): Promise<SystemSettings> {

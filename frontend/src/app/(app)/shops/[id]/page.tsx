@@ -5,7 +5,8 @@ import { Pencil } from "lucide-react";
 import { Button, Card, CardHeader, KeyValueList, PageHeader, StatusBadge, TwoColumn } from "@/components";
 import { formatDate } from "@/lib/utils";
 import { ShopPageSkeleton } from "../../../../components/shops/ShopPageSkeleton";
-import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime, getShop } from "@/lib/shops";
+import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime } from "@/lib/shops";
+import { getShop } from "@/lib/shops/data";
 
 type Props = { params: Promise<{ id: string }> };
 

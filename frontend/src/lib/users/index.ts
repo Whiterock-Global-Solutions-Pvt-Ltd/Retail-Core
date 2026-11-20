@@ -40,7 +40,7 @@ export const PERMISSIONS: {
   { key: "suppliers.manage", label: "Manage Suppliers", group: "View & manage" },
   { key: "promotions.manage", label: "Manage Promotions", group: "View & manage" },
   { key: "expenses.approve", label: "Approve Expenses", group: "Approve" },
-  { key: "sales.approve", label: "Approve Sales", group: "Approve" },
+  { key: "sales.review", label: "Review Sales", group: "Approve" },
   { key: "attendance.approve", label: "Approve Attendance", group: "Approve" },
   { key: "dailyReports.review", label: "Review Daily Reports", group: "Approve" },
   { key: "users.manage", label: "Manage Users", group: "Administration" },
@@ -66,7 +66,7 @@ export const AUDIT_MODULES: AuditModule[] = [
   "Daily reports",
   "Promotions",
 ];
-export const AUDIT_ACTIONS: AuditAction[] = ["Login", "Create", "Update", "Delete", "Approve", "Reject"];
+export const AUDIT_ACTIONS: AuditAction[] = ["Login", "Create", "Update", "Delete", "Approve", "Reject", "Void", "Review", "Note"];
 
 /** Does the signed-in user have this permission? "*" means everything (Super Admin). */
 export function can(user: CurrentUser, permission: PermissionKey): boolean {

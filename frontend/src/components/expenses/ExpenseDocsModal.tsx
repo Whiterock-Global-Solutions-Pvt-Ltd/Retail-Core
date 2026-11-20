@@ -24,7 +24,7 @@ export function ExpenseDocsModal({ expense, onClose }: { expense: ExpenseRow; on
     >
       <KeyValueList
         items={[
-          { label: "Shop", value: `${expense.business} · ${expense.shop}` },
+          { label: "Business / Shop", value: expense.shop },
           { label: "Paid to", value: expense.paidTo },
           { label: "Invoice number", value: expense.invoiceNumber ?? "—" },
           { label: "Status", value: <StatusBadge status={expense.status} /> },

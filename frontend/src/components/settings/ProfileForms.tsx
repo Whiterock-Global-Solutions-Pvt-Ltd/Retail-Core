@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { changePassword, savePreferences, updateProfile } from "@/lib/settings-actions";
+import { changePassword, savePreferences, updateProfile } from "@/lib/settings/actions";
 import { NOTIFICATION_OPTIONS } from "@/lib/settings";
 import { normalisePhone, passwordProblems } from "@/lib/users";
 import { Field, Switch, errorCls, inputCls } from "./SettingsBits";

@@ -1,18 +1,9 @@
 /**
  * Types, lists and helpers for the Suppliers module. Safe to use in client components.
- * Reading data: @/lib/supplier-data (server). Changing data: @/lib/supplier-actions (server actions).
+ * Reading data: @/lib/suppliers/data (server). Changing data: @/lib/suppliers/actions (server actions).
  */
-import type {
-  PaymentMethod,
-  PurchaseLine,
-  PurchaseStatus,
-  SupplierDocument,
-  SupplierPayment,
-  SupplierProduct,
-  SupplierPurchase,
-  SupplierRecord,
-} from "@/lib/mock-data";
-import { addDays } from "@/lib/dates";
+import type { PaymentMethod, PurchaseLine, PurchaseStatus, SupplierDocument, SupplierPayment, SupplierProduct, SupplierPurchase, SupplierRecord } from "@/types/suppliers";
+import { addDays } from "@/lib/utils/dates";
 
 export type {
   PaymentMethod,

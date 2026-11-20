@@ -19,7 +19,7 @@ import {
   type FilterDef,
 } from "@/components";
 import { formatCurrency } from "@/lib/utils";
-import { formatDay, nowLocal } from "@/lib/dates";
+import { formatDay, nowLocal } from "@/lib/utils/dates";
 import {
   formatDuration,
   inScope,

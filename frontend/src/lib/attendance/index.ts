@@ -1,27 +1,9 @@
 /**
  * Staff attendance: data access, business rules and calculations.
- * Mock data lives in @/lib/mock-data. Swap the get…() functions for API calls later.
+ * Mock data lives in @/lib/mock/data. Swap the get…() functions for API calls later.
  * The Django API must apply the same rules; these are for showing results instantly.
  */
-import {
-  mockAttendance,
-  mockEmployees,
-  mockHolidays,
-  mockRota,
-  mockSalaryAdvances,
-  mockWageApprovals,
-  type ApprovalStatus,
-  type AttendanceRecord,
-  type AttendanceStatus,
-  type AuditEntry,
-  type Employee,
-  type HolidayRecord,
-  type HolidayType,
-  type RotaShift,
-  type SalaryAdvance,
-  type ShiftStatus,
-  type WageApprovalStatus,
-} from "@/lib/mock-data";
+import type { ApprovalStatus, AttendanceRecord, AttendanceStatus, AuditEntry, Employee, HolidayRecord, HolidayType, RotaShift, SalaryAdvance, ShiftStatus, WageApprovalStatus } from "@/types/attendance";
 
 export type {
   ApprovalStatus,
@@ -63,34 +45,6 @@ export const HOLIDAY_TYPES: HolidayType[] = ["Annual leave", "Sick leave", "Casu
 
 /** Statuses where the employee did not work, so there are no clock times. */
 export const NO_WORK_STATUSES: AttendanceStatus[] = ["Absent", "Holiday"];
-
-/* ------------------------------------------------------------------ */
-/* Data access                                                         */
-/* ------------------------------------------------------------------ */
-
-// TODO: GET /api/employees/
-export async function getEmployees(): Promise<Employee[]> {
-  return mockEmployees;
-}
-// TODO: GET /api/attendance/
-export async function getAttendance(): Promise<AttendanceRecord[]> {
-  return mockAttendance;
-}
-// TODO: GET /api/rota/
-export async function getRota(): Promise<RotaShift[]> {
-  return mockRota;
-}
-// TODO: GET /api/holidays/
-export async function getHolidays(): Promise<HolidayRecord[]> {
-  return mockHolidays;
-}
-// TODO: GET /api/wages/inputs/
-export async function getWageInputs(): Promise<{
-  approvals: Record<string, WageApprovalStatus>;
-  advances: SalaryAdvance[];
-}> {
-  return { approvals: mockWageApprovals, advances: mockSalaryAdvances };
-}
 
 /* ------------------------------------------------------------------ */
 /* Time calculations                                                   */

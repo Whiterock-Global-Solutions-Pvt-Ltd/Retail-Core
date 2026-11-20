@@ -15,7 +15,7 @@ import {
   formatSignedLKR,
   reportFigures,
 } from "@/lib/reports";
-import { createReport, updateReport } from "@/lib/report-actions";
+import { createReport, updateReport } from "@/lib/reports/actions";
 import type { Business, CurrentUser, Shop } from "@/types";
 import type { SalesRecord } from "@/types";
 import type { DailyReport, ReportInput, ReportNotes } from "@/types/index";
@@ -46,7 +46,6 @@ const formatDate = (value: string) => {
 };
 
 export function ReportForm({
-  businesses,
   shops,
   reports,
   sales,
@@ -70,10 +69,7 @@ export function ReportForm({
 }) {
   const router = useRouter();
   const shopLabel = (shopId: string) => {
-    const shop = shops.find((s) => s.id === shopId);
-    if (!shop) return shopId;
-    const business = businesses.find((b) => b.id === shop.businessId);
-    return business ? `${business.name} / ${shop.name}` : shop.name;
+    return shops.find((s) => s.id === shopId)?.name ?? shopId;
   };
   const [today] = useState(todayLocal);
   const canDraft = !report || report.status === "Draft";

@@ -15,7 +15,7 @@ import {
 } from "@/components";
 import { Drawer } from "@/components/ui/Drawer";
 import { formatCurrency } from "@/lib/utils";
-import { formatDay, monthLabel } from "@/lib/dates";
+import { formatDay, monthLabel } from "@/lib/utils/dates";
 import {
   ATTENDANCE_RULES,
   buildOvertime,
@@ -30,7 +30,7 @@ const PAGE_SIZE = 15;
 const EMPTY_FILTERS: Record<string, string> = { month: "all", employee: "all", approval: "all" };
 
 export function OvertimeList({ employees, records }: { employees: Employee[]; records: AttendanceRecord[] }) {
-  const { businessId, shopId, businesses, shops } = useApp();
+  const { businessId, shopId, shops } = useApp();
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
@@ -98,7 +98,6 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
       cell: (r) => (
         <CellStack
           primary={shops.find((s) => s.id === r.shopId)?.name ?? ""}
-          secondary={businesses.find((b) => b.id === r.businessId)?.name}
         />
       ),
     },

@@ -16,7 +16,7 @@ import {
   productsInPromotion,
   promotionToInput,
 } from "@/lib/promotions";
-import { createPromotion, updatePromotion } from "@/lib/promotion-actions";
+import { createPromotion, updatePromotion } from "@/lib/promotions/actions";
 import type { Business, CurrentUser, Shop } from "@/types";
 import type { DiscountType, Promotion, PromotionInput, PromotionSavedStatus, Product } from "@/types/index";
 

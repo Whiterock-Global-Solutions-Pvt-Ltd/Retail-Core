@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getExpenseCategories, getExpenses } from "@/lib/expenses";
+import { getExpenseCategories, getExpenses } from "@/lib/expenses/data";
 import { ExpenseTabs } from "@/components/expenses/ExpenseTabs";
 import { CategoryManager, type CategoryUsage } from "@/components/expenses/CategoryManager";
 

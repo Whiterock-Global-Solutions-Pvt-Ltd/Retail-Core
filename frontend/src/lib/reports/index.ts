@@ -57,7 +57,7 @@ export const formatSignedLKR = (n: number) => (n > 0 ? `+${formatLKR(n)}` : n < 
 
 /** The daily sales record for a shop and date, if one has been entered. */
 export const findSalesRecord = (sales: SalesRecord[], shopId: string, date: string) =>
-  sales.find((s) => s.shop === shopId && s.date === date);
+  sales.find((s) => s.shop === shopId && s.date === date && s.status !== "Void");
 
 /** Reports can be edited until a manager marks them Reviewed. */
 export const canEditReport = (r: Pick<DailyReport, "status">) => r.status !== "Reviewed";
@@ -124,7 +124,7 @@ export function checkReport(
 
   const sale = input.shopId && input.date ? findSalesRecord(ctx.sales, input.shopId, input.date) : undefined;
   if (!sale) add("err", "No daily sales entered for this shop and date — add them in Sales first");
-  else if (sale.status === "Rejected") add("warn", `Sales record ${sale.id} was rejected — check the figures`);
+  else if (sale.status === "Draft") add("warn", `Sales record ${sale.id} is still a draft — save it in Sales first`);
   else add("ok", `Sales figures taken from ${sale.id}`);
 
   if (input.openingCash === null) add("err", "Enter the opening cash balance");

@@ -3,17 +3,10 @@
  * They read the in-memory mock data today; swap the bodies for Django API calls later.
  */
 import { connection } from "next/server";
-import {
-  mockSupplierDocuments,
-  mockSupplierProducts,
-  mockSupplierRecords,
-  type SupplierDocument,
-  type SupplierPayment,
-  type SupplierPurchase,
-  type SupplierRecord,
-} from "@/lib/mock-data";
-import { supplierStore } from "@/lib/supplier-store";
-import { todayLocal } from "@/lib/dates";
+import { mockSupplierDocuments, mockSupplierProducts, mockSupplierRecords } from "@/lib/mock/data";
+import type { SupplierDocument, SupplierPayment, SupplierPurchase, SupplierRecord } from "@/types/suppliers";
+import { supplierStore } from "@/lib/suppliers/store";
+import { todayLocal } from "@/lib/utils/dates";
 import { purchaseStatus, type SupplierProfileData } from "@/lib/suppliers";
 
 const newestFirst = <T extends { date: string; id: string }>(a: T, b: T) =>

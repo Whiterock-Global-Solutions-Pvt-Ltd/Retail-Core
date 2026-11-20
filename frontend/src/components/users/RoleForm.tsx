@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { createRole } from "@/lib/user-actions";
+import { createRole } from "@/lib/users/actions";
 import { PERMISSIONS, checkRole, rolePermissions } from "@/lib/users";
 import type { PermissionKey, Role } from "@/types/users";
 
