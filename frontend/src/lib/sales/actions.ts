@@ -62,7 +62,12 @@ async function audit(action: AuditAction, record: SalesRecord, changes: AuditCha
 function addNote(record: SalesRecord, text: string, kind: SalesNote["kind"], mentions: string[] = []) {
   const thread = record.thread ?? [];
   thread.push({
-    id: `N-${thread.length + 1}`,
+    // Based on the highest existing id, not the count, so seeded or removed notes can't cause a clash.
+    id: nextId(
+      "N",
+      thread.map((n) => n.id),
+      1,
+    ),
     at: nowISO(),
     byId: mockUser.id,
     by: mockUser.fullName,
