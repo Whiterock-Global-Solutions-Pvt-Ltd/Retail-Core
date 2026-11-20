@@ -75,7 +75,10 @@ async function SalesRecordView({ params }: Props) {
 
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
-          <CardHeader title="Sales amounts" description="LKR, by payment method" />
+          <CardHeader
+            title="Sales amounts"
+            description={record.method ? `LKR, by payment method · Paid by ${record.method}` : "LKR, by payment method"}
+          />
           <table className="w-full border-collapse text-sm tabular-nums">
             <tbody>
               <AmountRow label="Cash" value={record.cash} share={pct(record.cash)} />

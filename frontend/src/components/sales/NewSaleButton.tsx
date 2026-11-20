@@ -5,17 +5,19 @@ import { useRouter } from "next/navigation";
 import { ShoppingCart, X } from "lucide-react";
 import { Alert, Button } from "@/components";
 import { NewSaleDrawer } from "@/components/sales/NewSaleDrawer";
-import type { Product, ProductBarcode, Shop } from "@/types/index";
+import type { Product, ProductBarcode, SalePaymentMethod, Shop } from "@/types/index";
 
 /** "New sale" button: opens the bill drawer, then shows what was saved and any stock warnings. */
 export function NewSaleButton({
   products,
   barcodes,
   shops,
+  paymentMethods,
 }: {
   products: Product[];
   barcodes: ProductBarcode[];
   shops: Shop[];
+  paymentMethods: SalePaymentMethod[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -38,6 +40,7 @@ export function NewSaleButton({
           products={products}
           barcodes={barcodes}
           shops={shops}
+          paymentMethods={paymentMethods}
           onClose={() => setOpen(false)}
           onSaved={(message, warnings) => {
             setOpen(false);

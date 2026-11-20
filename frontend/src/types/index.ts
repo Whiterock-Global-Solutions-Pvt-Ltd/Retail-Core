@@ -4,6 +4,21 @@ export type MovementType = "Purchase" | "Sale" | "Return" | "Adjustment" | "Tran
 export type AdjustmentType = "Stock In" | "Stock Out" | "Correction";
 export type BarcodeFormat = "Code 128" | "EAN-13" | "UPC-A";
 export type BarcodeSource = "Generated" | "Existing";
+export type PaymentMethod = "cash" | "card" | "other";
+
+/**
+ * A payment method the cashier can pick on a bill (Cash, Card, Bank transfer, QR pay…).
+ * Each one counts under one of the three totals (cash / card / other), so reports,
+ * the dashboard and the daily cash count keep working when methods are added or removed.
+ */
+export interface SalePaymentMethod {
+  id: string;
+  name: string;
+  /** Which total the money goes into */
+  group: PaymentMethod;
+  /** Built-in methods can't be removed (Cash is needed for the daily cash count) */
+  builtIn?: boolean;
+}
 
 export type RoleName =
   | "Super Admin"
@@ -84,7 +99,20 @@ export type Status =
   | "Partly paid"
   | "Overdue";
 
-export type PaymentMethod = "cash" | "card" | "other";
+
+/**
+ * A payment method the cashier can pick on a bill (Cash, Card, Bank transfer, QR pay…).
+ * Each one counts under one of the three totals (cash / card / other), so reports,
+ * the dashboard and the daily cash count keep working when methods are added or removed.
+ */
+export interface SalePaymentMethod {
+  id: string;
+  name: string;
+  /** Which total the money goes into */
+  group: PaymentMethod;
+  /** Built-in methods can't be removed (Cash is needed for the daily cash count) */
+  builtIn?: boolean;
+}
 
 /** Draft = not finished, doesn't count. Saved = final, counts and moves stock. Void = cancelled, stock returned. */
 export type SalesStatus = "Draft" | "Saved" | "Void";
@@ -129,6 +157,8 @@ export interface SalesRecord {
   by: string;
   status: SalesStatus;
   notes?: string;
+    /** Bills only: the payment method's name when sold, or "Split". Kept even if the method is removed later. */
+  method?: string;
   /** Missing = "Daily summary" (older records) */
   kind?: SalesKind;
   /** Products sold. Stock is deducted for these when the record is saved. */
@@ -159,6 +189,9 @@ export interface DailySalesInput {
   submit: boolean;
   kind?: SalesKind;
   lines?: { productId: string; quantity: number; unitPrice: number }[];
+  /** Bills only: the payment method's name, or "Split" */
+  method?: string;
+
 }
 
 export interface Product {

@@ -1,6 +1,7 @@
 import { connection } from "next/server";
-import type { SalesRecord } from "@/types";
+import type { SalePaymentMethod, SalesRecord } from "@/types";
 import { SAMPLE_SALES } from "@/lib/mock/data";
+import { mockPaymentMethods } from "@/lib/mock/payment-methods";
 
 /**
  * In-memory sales store shared by the sales pages and server actions, so view, edit and
@@ -20,4 +21,11 @@ export async function getSalesRecord(id: string): Promise<SalesRecord | null> {
   await connection();
   const record = salesStore.find((r) => r.id === id);
   return record ? structuredClone(record) : null;
+}
+
+
+/** Payment methods for the New sale screen. Django: GET /api/payment-methods/ */
+export async function getPaymentMethods(): Promise<SalePaymentMethod[]> {
+  await connection();
+  return structuredClone(mockPaymentMethods);
 }

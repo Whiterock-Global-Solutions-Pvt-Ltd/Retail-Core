@@ -1,16 +1,20 @@
 "use client";
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { AlertTriangle, Minus, Plus, ScanBarcode, Trash2 } from "lucide-react";
+import { AlertTriangle, Minus, Plus, ScanBarcode, Trash2, X } from "lucide-react";
 import { Alert, Button, SelectField, TextField, useApp } from "@/components";
 import { Drawer } from "@/components/ui/Drawer";
+import { ConfirmDialog } from "@/components/ui/Modal";
 import { cn, formatCurrency } from "@/lib/utils";
 import { todayLocal } from "@/lib/utils/dates";
 import { saveSalesRecord } from "@/lib/sales/actions";
-import type { Product, ProductBarcode, Shop } from "@/types/index";
+import { addPaymentMethod, removePaymentMethod } from "@/lib/sales/payment-methods";
+import type { PaymentMethod, Product, ProductBarcode, SalePaymentMethod, Shop } from "@/types/index";
 
-type Payment = "Cash" | "Card" | "Other" | "Split";
-const PAYMENTS: Payment[] = ["Cash", "Card", "Other", "Split"];
+
+/** Selected payment: a method id, or SPLIT */
+const SPLIT = "split";
+const GROUP_LABELS: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", other: "Other" };
 const MAX_RESULTS = 8;
 
 interface Line {
@@ -26,6 +30,8 @@ interface NewSaleDrawerProps {
   /** Extra barcodes (the primary one is on the product) */
   barcodes: ProductBarcode[];
   shops: Shop[];
+  /** The methods shown as buttons; managers can add (+) and remove (×) them here */
+  paymentMethods: SalePaymentMethod[];
   onClose: () => void;
   onSaved: (message: string, warnings: string[]) => void;
 }
@@ -41,8 +47,9 @@ const amountOf = (v: string) => (v.trim() === "" ? 0 : Number(v));
  * One customer bill, entered item by item. Mount it only while open ({open && <NewSaleDrawer …/>}),
  * so the form starts fresh and "today" is read in the browser.
  */
-export function NewSaleDrawer({ products, barcodes, shops, onClose, onSaved }: NewSaleDrawerProps) {
-  const { visibleShops, shopId: topShop } = useApp();
+export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClose, onSaved }: NewSaleDrawerProps) {
+  const { visibleShops, shopId: topShop, can } = useApp();
+  const canManageMethods = can("manage_settings");
   const shopOptions = useMemo(
     () => shops.filter((s) => visibleShops.some((v) => v.id === s.id)),
     [shops, visibleShops],
@@ -56,10 +63,19 @@ export function NewSaleDrawer({ products, barcodes, shops, onClose, onSaved }: N
   const [active, setActive] = useState(0);
   const [searchNote, setSearchNote] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
-  const [payment, setPayment] = useState<Payment>("Cash");
+  const [methods, setMethods] = useState(paymentMethods);
+  const defaultMethod = () => (methods.find((m) => m.group === "cash") ?? methods[0])?.id ?? SPLIT;
+  const [payment, setPayment] = useState(defaultMethod);
+  // "+" form for a new payment method
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newGroup, setNewGroup] = useState<PaymentMethod>("other");
+  const [methodError, setMethodError] = useState("");
+  const [methodBusy, setMethodBusy] = useState(false);
+    /** The method waiting for "Are you sure?" */
+  const [confirmRemove, setConfirmRemove] = useState<SalePaymentMethod | null>(null);
   const [splitCash, setSplitCash] = useState("");
   const [splitCard, setSplitCard] = useState("");
-  const [received, setReceived] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState<null | "draft" | "save">(null);
@@ -146,24 +162,55 @@ export function NewSaleDrawer({ products, barcodes, shops, onClose, onSaved }: N
   const cardIn = amountOf(splitCard);
   const splitOther = round2(total - cashIn - cardIn);
   const splitError =
-    payment !== "Split"
+    payment !== SPLIT
       ? ""
       : !(cashIn >= 0) || !(cardIn >= 0)
         ? "Cash and card can't be negative."
         : splitOther < 0
           ? "Cash and card add up to more than the bill total."
           : "";
+  const selectedMethod = methods.find((m) => m.id === payment);
   const amounts =
-    payment === "Split"
+    payment === SPLIT
       ? { cash: round2(cashIn), card: round2(cardIn), other: splitOther }
       : {
-          cash: payment === "Cash" ? total : 0,
-          card: payment === "Card" ? total : 0,
-          other: payment === "Other" ? total : 0,
+          cash: selectedMethod?.group === "cash" ? total : 0,
+          card: selectedMethod?.group === "card" ? total : 0,
+          other: selectedMethod?.group === "other" ? total : 0,
         };
-  const receivedAmount = amountOf(received);
+  const methodName = payment === SPLIT ? "Split" : (selectedMethod?.name ?? "");
   const dateError = !date ? "Choose a sales date." : date > today ? "The sales date can't be in the future." : "";
-  const invalid = !shopId || lines.length === 0 || lines.some(lineInvalid) || Boolean(splitError) || Boolean(dateError);
+  const invalid =
+    !shopId ||
+    lines.length === 0 ||
+    lines.some(lineInvalid) ||
+    !methodName ||
+    Boolean(splitError) ||
+    Boolean(dateError);
+
+  async function addMethod() {
+    setMethodError("");
+    setMethodBusy(true);
+    const result = await addPaymentMethod(newName, newGroup);
+    setMethodBusy(false);
+    if (!result.ok) return setMethodError(result.error);
+    setMethods((prev) => [...prev, result.method]);
+    setPayment(result.method.id);
+    setAdding(false);
+    setNewName("");
+    setNewGroup("other");
+  }
+
+  async function removeMethod(m: SalePaymentMethod) {
+    setMethodError("");
+    setMethodBusy(true);
+    const result = await removePaymentMethod(m.id);
+    setMethodBusy(false);
+    if (!result.ok) return setMethodError(result.error);
+    const rest = methods.filter((x) => x.id !== m.id);
+    setMethods(rest);
+    if (payment === m.id) setPayment((rest.find((x) => x.group === "cash") ?? rest[0])?.id ?? SPLIT);
+  }
 
   async function save(submit: boolean) {
     if (invalid) return;
@@ -173,6 +220,7 @@ export function NewSaleDrawer({ products, barcodes, shops, onClose, onSaved }: N
       shopId,
       date,
       ...amounts,
+      method: methodName,
       refund: 0,
       txns: 1,
       notes: notes.trim(),
@@ -399,31 +447,116 @@ export function NewSaleDrawer({ products, barcodes, shops, onClose, onSaved }: N
 
         {/* Totals and payment */}
         <div className="flex shrink-0 flex-col gap-2.5 rounded-lg bg-brand-soft px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div role="radiogroup" aria-label="Payment" className="flex gap-1">
-              {PAYMENTS.map((m) => (
+          <div className="flex items-start justify-between gap-3">
+            <div role="radiogroup" aria-label="Payment" className="flex flex-wrap gap-1">
+              {[...methods.map((m) => ({ id: m.id, label: m.name, method: m })), { id: SPLIT, label: "Split", method: null }].map(
+                ({ id, label, method }) => {
+                  const removable = canManageMethods && method && !method.builtIn;
+                  const selected = payment === id;
+                  return (
+                    <div
+                      key={id}
+                      className={cn(
+                        "flex h-8 items-center overflow-hidden rounded-md border text-[13px] font-medium",
+                        selected ? "border-brand bg-brand text-white" : "border-line-strong bg-surface text-ink-2",
+                      )}
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        title={method ? `Counts as ${GROUP_LABELS[method.group].toLowerCase()} sales` : "Part cash, part card, rest other"}
+                        onClick={() => setPayment(id)}
+                        className={cn("h-full px-2.5", !selected && "hover:bg-gray-50", removable && "pr-1.5")}
+                      >
+                        {label}
+                      </button>
+                      {removable && (
+                        <button
+                          type="button"
+                          aria-label={`Remove ${label}`}
+                          title={`Remove ${label}`}
+                          disabled={methodBusy}
+                          onClick={() => setConfirmRemove(method)}
+                          className={cn(
+                            "flex h-full items-center pl-0.5 pr-1.5 disabled:opacity-40",
+                            selected ? "text-white/80 hover:text-white" : "text-muted hover:text-red-700",
+                          )}
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                },
+              )}
+              {canManageMethods && !adding && (
                 <button
-                  key={m}
                   type="button"
-                  role="radio"
-                  aria-checked={payment === m}
-                  onClick={() => setPayment(m)}
-                  className={cn(
-                    "h-8 rounded-md border px-2.5 text-[13px] font-medium",
-                    payment === m ? "border-brand bg-brand text-white" : "border-line-strong bg-surface text-ink-2 hover:bg-gray-50",
-                  )}
+                  aria-label="Add payment method"
+                  title="Add payment method"
+                  onClick={() => {
+                    setAdding(true);
+                    setMethodError("");
+                  }}
+                  className="flex size-8 items-center justify-center rounded-md border border-dashed border-line-strong bg-surface text-ink-2 hover:bg-gray-50"
                 >
-                  {m}
+                  <Plus className="size-4" />
                 </button>
-              ))}
+              )}
             </div>
-            <div className="text-right">
+            <div className="shrink-0 whitespace-nowrap text-right">
               <p className="m-0 text-xs text-muted">Bill total</p>
               <p className="m-0 text-xl font-bold tabular-nums">{money(total)}</p>
             </div>
           </div>
 
-          {payment === "Split" && (
+          {adding && (
+            <div className="flex flex-wrap items-end gap-2 text-[13px]">
+              <label className="flex min-w-[140px] flex-1 flex-col gap-1 text-xs text-muted">
+                New payment method
+                <input
+                  autoFocus
+                  value={newName}
+                  maxLength={30}
+                  placeholder="e.g. Bank transfer"
+                  onChange={(e) => setNewName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addMethod();
+                    } else if (e.key === "Escape") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setAdding(false);
+                    }
+                  }}
+                  className="h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-muted">
+                Counts as
+                <select
+                  value={newGroup}
+                  onChange={(e) => setNewGroup(e.target.value as PaymentMethod)}
+                  className="h-9 rounded-lg border border-line-strong bg-surface px-2 text-sm text-ink"
+                >
+                  <option value="cash">Cash sales</option>
+                  <option value="card">Card sales</option>
+                  <option value="other">Other sales</option>
+                </select>
+              </label>
+              <Button size="sm" disabled={methodBusy || newName.trim() === ""} onClick={addMethod}>
+                {methodBusy ? "Adding…" : "Add"}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setAdding(false)}>
+                Cancel
+              </Button>
+            </div>
+          )}
+          {methodError && <p className="m-0 text-xs font-medium text-red-700">{methodError}</p>}
+
+          {payment === SPLIT && (
             <div className="grid grid-cols-3 items-end gap-2 text-[13px]">
               <AmountInput label="Cash" value={splitCash} onChange={setSplitCash} />
               <AmountInput label="Card" value={splitCard} onChange={setSplitCard} />
@@ -436,32 +569,27 @@ export function NewSaleDrawer({ products, barcodes, shops, onClose, onSaved }: N
               {splitError && <p className="col-span-3 m-0 text-xs font-medium text-red-700">{splitError}</p>}
             </div>
           )}
-
-          {payment === "Cash" && (
-            <div className="grid grid-cols-[minmax(0,140px)_1fr] items-end gap-3 text-[13px]">
-              <AmountInput label="Cash received (optional)" value={received} onChange={setReceived} />
-              <p className="m-0 pb-2 text-right tabular-nums">
-                {received.trim() === "" || !(receivedAmount >= 0) ? (
-                  <span className="text-muted">Not saved — just to work out change</span>
-                ) : receivedAmount >= total ? (
-                  <span className="font-semibold">Change: {money(round2(receivedAmount - total))}</span>
-                ) : (
-                  <span className="font-medium text-red-700">Short by {money(round2(total - receivedAmount))}</span>
-                )}
-              </p>
-            </div>
-          )}
         </div>
 
         <TextField
           label="Notes"
           name="notes"
-          placeholder="Customer name, reason for a price change… (optional)"
+          placeholder="Reason for a price change… (optional)"
           maxLength={500}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
       </div>
+
+      <ConfirmDialog
+        open={confirmRemove !== null}
+        onClose={() => setConfirmRemove(null)}
+        onConfirm={() => confirmRemove && removeMethod(confirmRemove)}
+        title={`Remove “${confirmRemove?.name ?? ""}”?`}
+        message="It won't show on new sales any more. Sales already saved with it keep the name."
+        confirmLabel="Remove"
+        danger
+      />
     </Drawer>
   );
 }

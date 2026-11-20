@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/Button";
 import { SalesHistoryTable } from "@/components/sales/SalesHistoryTable";
 import { NewSaleButton } from "@/components/sales/NewSaleButton";
-import { getSalesRecords } from "@/lib/sales/data";
+import { getPaymentMethods, getSalesRecords } from "@/lib/sales/data";
 import { getBarcodes, getProducts } from "@/lib/stock/data";
 import { getScope } from "@/lib/scope/server";
 import { scopeSales } from "@/lib/scope";
@@ -24,12 +24,13 @@ export default function SalesHistoryPage({ searchParams }: Props) {
 }
 
 async function SalesRecords({ searchParams }: Props) {
-  const [all, scope, { review }, products, barcodes] = await Promise.all([
+  const [all, scope, { review }, products, barcodes, paymentMethods] = await Promise.all([
     getSalesRecords(),
     getScope(),
     searchParams,
     getProducts(),
     getBarcodes(),
+    getPaymentMethods(),
   ]);
   // Replace with fetches to /api/businesses/ and /api/shops/
   const records = scopeSales(all, scope, mockShops, mockBusinesses);
@@ -41,7 +42,7 @@ async function SalesRecords({ searchParams }: Props) {
       initialReview={review}
       actions={
         <>
-          <NewSaleButton products={products} barcodes={barcodes} shops={mockShops} />
+          <NewSaleButton products={products} barcodes={barcodes} shops={mockShops} paymentMethods={paymentMethods} />
           <Button variant="secondary" href="/sales/new">
             Add daily summary
           </Button>

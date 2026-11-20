@@ -146,6 +146,7 @@ const FIELD_LABELS: [keyof SalesRecord, string][] = [
   ["cash", "Cash"],
   ["card", "Card"],
   ["other", "Other"],
+  ["method", "Payment method"],
   ["refund", "Refund"],
   ["txns", "Transactions"],
   ["status", "Status"],
@@ -226,6 +227,8 @@ export async function saveSalesRecord(
     txns: input.txns,
     notes: input.notes,
     kind,
+    // Forms that don't send a method (e.g. editing totals) keep the one already saved
+    method: input.method !== undefined ? input.method.trim().slice(0, 30) || undefined : existing?.method,
     lines: lines.length ? lines : undefined,
     status: input.submit ? ("Saved" as const) : ("Draft" as const),
   };
