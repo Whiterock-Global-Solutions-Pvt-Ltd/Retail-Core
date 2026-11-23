@@ -23,7 +23,7 @@ async function AddProductPageContent() {
 
   return (
     <>
-      <StockNav />
+      
       <ProductForm businesses={businesses} shops={shops} products={products} barcodes={barcodes} currentUser={user} />
     </>
   );
