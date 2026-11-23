@@ -32,6 +32,8 @@ interface NewSaleDrawerProps {
   shops: Shop[];
   /** The methods shown as buttons; managers can add (+) and remove (×) them here */
   paymentMethods: SalePaymentMethod[];
+  /** Settings › Stock › "Allow negative stock". Off = can't sell more than is in stock. */
+  allowNegativeStock?: boolean;
   onClose: () => void;
   onSaved: (message: string, warnings: string[]) => void;
 }
@@ -47,7 +49,7 @@ const amountOf = (v: string) => (v.trim() === "" ? 0 : Number(v));
  * One customer bill, entered item by item. Mount it only while open ({open && <NewSaleDrawer …/>}),
  * so the form starts fresh and "today" is read in the browser.
  */
-export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClose, onSaved }: NewSaleDrawerProps) {
+export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, allowNegativeStock = false, onClose, onSaved }: NewSaleDrawerProps) {
   const { visibleShops, shopId: topShop, can } = useApp();
   const canManageMethods = can("manage_settings");
   const shopOptions = useMemo(
@@ -119,6 +121,17 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
   };
 
   const addProduct = (p: Product) => {
+    if (!allowNegativeStock) {
+      const inBill = qtyOf(lines.find((l) => l.productId === p.id) ?? { productId: "", quantity: "0", unitPrice: "" }) || 0;
+      if (inBill + 1 > p.quantity) {
+        setSearchNote(
+          p.quantity <= 0
+            ? `${p.name} is out of stock. Receive stock before selling it.`
+            : `Only ${p.quantity.toLocaleString("en-LK")} of ${p.name} in stock — all already in this bill.`,
+        );
+        return;
+      }
+    }
     setLines((prev) =>
       prev.some((l) => l.productId === p.id)
         ? prev.map((l) => (l.productId === p.id ? { ...l, quantity: String((qtyOf(l) || 0) + 1) } : l))
@@ -184,6 +197,7 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
     !shopId ||
     lines.length === 0 ||
     lines.some(lineInvalid) ||
+    (!allowNegativeStock && lines.some((l) => qtyOf(l) > (byId.get(l.productId)?.quantity ?? 0))) ||
     !methodName ||
     Boolean(splitError) ||
     Boolean(dateError);
@@ -221,8 +235,6 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
       date,
       ...amounts,
       method: methodName,
-      refund: 0,
-      txns: 1,
       notes: notes.trim(),
       kind: "Bill",
       submit,
@@ -349,7 +361,7 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
                     <span className="shrink-0 text-right tabular-nums">
                       <span className="block">{money(p.sellingPrice)}</span>
                       <span className={cn("block text-xs", p.quantity <= 0 ? "font-medium text-red-700" : "text-muted")}>
-                        {p.quantity.toLocaleString("en-LK")} in stock
+                        {p.quantity <= 0 ? "Out of stock" : `${p.quantity.toLocaleString("en-LK")} in stock`}
                       </span>
                     </span>
                   </li>
@@ -413,6 +425,7 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
                         />
                         <StepButton
                           label="One more"
+                          disabled={!allowNegativeStock && !!p && (qty || 0) >= p.quantity}
                           onClick={() => setLine(l.productId, { quantity: String((qty || 0) + 1) })}
                         >
                           <Plus className="size-3.5" />
@@ -433,9 +446,15 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
                       </span>
                     </div>
                     {short && (
-                      <p className="m-0 mt-1 flex items-center gap-1 pl-6 text-xs font-medium text-amber-700">
+                      <p
+                        className={cn(
+                          "m-0 mt-1 flex items-center gap-1 pl-6 text-xs font-medium",
+                          allowNegativeStock ? "text-amber-700" : "text-red-700",
+                        )}
+                      >
                         <AlertTriangle aria-hidden className="size-3.5" />
                         Only {Math.max(0, p.quantity).toLocaleString("en-LK")} in stock
+                        {!allowNegativeStock && " — lower the quantity to save"}
                       </p>
                     )}
                   </li>
@@ -558,12 +577,19 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, onClo
 
           {payment === SPLIT && (
             <div className="grid grid-cols-3 items-end gap-2 text-[13px]">
-              <AmountInput label="Cash" value={splitCash} onChange={setSplitCash} />
-              <AmountInput label="Card" value={splitCard} onChange={setSplitCard} />
-              <div>
+              <AmountInput label="Cash" value={splitCash} max={total} onChange={setSplitCash} />
+              <AmountInput label="Card" value={splitCard} max={total} onChange={setSplitCard} />
+              <div className="min-w-0">
                 <p className="m-0 mb-1 text-xs text-muted">Other</p>
-                <p className={cn("m-0 flex h-9 items-center justify-end rounded-lg bg-surface/60 px-2 tabular-nums", splitOther < 0 && "text-red-700")}>
-                  {splitOther.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <p
+                  className={cn(
+                    "m-0 flex h-9 min-w-0 items-center justify-end overflow-hidden rounded-lg bg-surface/60 px-2 tabular-nums",
+                    splitOther < 0 && "text-red-700",
+                  )}
+                >
+                  <span className="truncate">
+                    {splitOther < 0 ? "–" : splitOther.toLocaleString("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </p>
               </div>
               {splitError && <p className="col-span-3 m-0 text-xs font-medium text-red-700">{splitError}</p>}
@@ -618,17 +644,38 @@ function StepButton({
   );
 }
 
-function AmountInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+/**
+ * Money input for the split payment. Accepts digits and up to 2 decimals only,
+ * and never more than `max` (the bill total), so it can't grow into huge numbers.
+ */
+function AmountInput({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  max: number;
+  onChange: (v: string) => void;
+}) {
   const bad = value.trim() !== "" && !(Number(value) >= 0);
+  const handle = (raw: string) => {
+    const cleaned = raw.replace(/[^\d.]/g, "");
+    if (!/^\d{0,9}(\.\d{0,2})?$/.test(cleaned)) return; // ignore keystrokes that break the format
+    onChange(cleaned !== "" && Number(cleaned) > max ? String(max) : cleaned);
+  };
   return (
-    <label className="flex flex-col gap-1 text-xs text-muted">
+    <label className="flex min-w-0 flex-col gap-1 text-xs text-muted">
       {label}
       <input
-        type="number"
-        min={0}
-        step="0.01"
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0.00"
+        title={`Up to ${max.toLocaleString("en-LK", { minimumFractionDigits: 2 })}`}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => handle(e.target.value)}
         aria-invalid={bad || undefined}
         className={cn(
           "h-9 w-full rounded-lg border border-line-strong bg-surface px-2 text-right text-sm tabular-nums text-ink",

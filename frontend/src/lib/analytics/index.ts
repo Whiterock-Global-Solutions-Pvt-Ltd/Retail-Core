@@ -65,8 +65,6 @@ type SalesRecord = {
   cash: number;
   card: number;
   other: number;
-  refund: number;
-  txns: number;
 };
 
 export interface ReportData {
@@ -84,7 +82,7 @@ export const REPORTS: { key: ReportKey; letter: string; title: string; blurb: st
     key: "daily-sales",
     letter: "A",
     title: "Daily sales report",
-    blurb: "Cash, card, other, refunds, transactions",
+    blurb: "Cash, card and other sales by day",
     filters: ["shop", "dates", "pay"],
   },
   {
@@ -231,8 +229,6 @@ interface ShopTotals {
   cash: number;
   card: number;
   other: number;
-  refunds: number;
-  txns: number;
   salesDays: number;
   expenses: number;
   reportDays: number;
@@ -247,16 +243,12 @@ function shopTotals(shopId: string, from: string, to: string, pay: PaymentFilter
     cash: sales.reduce((n, s) => n + s.cash, 0),
     card: sales.reduce((n, s) => n + s.card, 0),
     other: sales.reduce((n, s) => n + s.other, 0),
-    refunds: sales.reduce((n, s) => n + s.refund, 0),
-    txns: sales.reduce((n, s) => n + s.txns, 0),
     salesDays: sales.length,
     expenses: reports.reduce((n, r) => n + r.expenses, 0),
     reportDays: reports.length,
     cogs: 0,
   };
-  // Refunds are only split by payment method in total, so they're ignored when one method is chosen.
-  const net = pay ? t.sales : t.sales - t.refunds;
-  t.cogs = Math.round(net * costRatio(shopId, data.products));
+  t.cogs = Math.round(t.sales * costRatio(shopId, data.products));
   return t;
 }
 
@@ -280,7 +272,7 @@ function dailySales(f: ReportFilters, data: ReportData, lookup: Lookup): TableRe
     );
 
   const methods = f.pay ? [f.pay] : (["cash", "card", "other"] as const);
-  const sum = (key: "cash" | "card" | "other" | "refund" | "txns") => rows.reduce((n, s) => n + s[key], 0);
+  const sum = (key: "cash" | "card" | "other") => rows.reduce((n, s) => n + s[key], 0);
   const total = rows.reduce((n, s) => n + salesAmount(s, f.pay), 0);
 
   return {
@@ -292,9 +284,6 @@ function dailySales(f: ReportFilters, data: ReportData, lookup: Lookup): TableRe
       { key: "shop", label: "Business / Shop" },
       ...methods.map((m) => ({ key: m, label: `${m[0].toUpperCase()}${m.slice(1)}`, format: "lkr" as const })),
       ...(f.pay ? [] : [{ key: "total", label: "Total", format: "lkr" as const }]),
-      { key: "refund", label: "Refunds", format: "lkr" },
-      ...(f.pay ? [] : [{ key: "net", label: "Net sales", format: "lkr" as const }]),
-      { key: "txns", label: "Transactions", format: "qty" },
       { key: "record", label: "Record" },
     ],
     rows: rows.map((s) => ({
@@ -304,9 +293,6 @@ function dailySales(f: ReportFilters, data: ReportData, lookup: Lookup): TableRe
       card: s.card,
       other: s.other,
       total: s.cash + s.card + s.other,
-      refund: s.refund,
-      net: s.cash + s.card + s.other - s.refund,
-      txns: s.txns,
       record: s.id,
       _href: `/sales/${s.id}`,
     })),
@@ -317,9 +303,6 @@ function dailySales(f: ReportFilters, data: ReportData, lookup: Lookup): TableRe
       card: sum("card"),
       other: sum("other"),
       total,
-      refund: sum("refund"),
-      net: total - sum("refund"),
-      txns: sum("txns"),
       record: null,
     },
     summary: rows.length
@@ -440,8 +423,7 @@ function shopComparison(f: ReportFilters, data: ReportData, lookup: Lookup): Tab
     .map((shop) => {
       const now = shopTotals(shop.id, f.from, f.to, f.pay, data);
       const before = f.compare ? shopTotals(shop.id, pFrom, pTo, f.pay, data) : null;
-      const net = f.pay ? now.sales : now.sales - now.refunds;
-      return { shop, now, before, profit: net - now.cogs - now.expenses };
+      return { shop, now, before, profit: now.sales - now.cogs - now.expenses };
     })
     .sort((a, b) => b.now.sales - a.now.sales);
 
@@ -480,8 +462,8 @@ function shopComparison(f: ReportFilters, data: ReportData, lookup: Lookup): Tab
     },
     summary: `Totals: sales ${compactLKR(totalSales)} · expenses ${compactLKR(totalExpenses)} · estimated profit ${compactLKR(totalProfit)}`,
     notes: [
-      "Cost of goods sold is estimated: net sales × each shop's average product cost (from Stock), because sales are recorded as daily totals, not per product.",
-      "Expenses are cash expenses from submitted daily reports. Profit = sales − refunds − cost of goods − expenses.",
+      "Cost of goods sold is estimated: sales × each shop's average product cost (from Stock), because sales are recorded as daily totals, not per product.",
+      "Expenses are cash expenses from submitted daily reports. Profit = sales − cost of goods − expenses.",
     ],
     empty: "No shops match these filters.",
   };
@@ -518,9 +500,6 @@ function monthlyReport(f: ReportFilters, data: ReportData, lookup: Lookup): Tabl
       { key: "card", label: "Card", format: "lkr" },
       { key: "other", label: "Other", format: "lkr" },
       { key: "sales", label: "Total sales", format: "lkr" },
-      { key: "refunds", label: "Refunds", format: "lkr" },
-      { key: "txns", label: "Bills", format: "qty" },
-      { key: "avg", label: "Avg bill", format: "lkr" },
       { key: "expenses", label: "Expenses", format: "lkr" },
       { key: "growth", label: "vs last month", format: "growth" },
     ],
@@ -537,9 +516,6 @@ function monthlyReport(f: ReportFilters, data: ReportData, lookup: Lookup): Tabl
         card: r.now.card,
         other: r.now.other,
         sales: r.now.sales,
-        refunds: r.now.refunds,
-        txns: r.now.txns,
-        avg: r.now.txns ? Math.round(r.now.sales / r.now.txns) : null,
         expenses: r.now.expenses,
         growth: growthPct(r.now.sales, r.before.sales),
       })),
@@ -550,9 +526,6 @@ function monthlyReport(f: ReportFilters, data: ReportData, lookup: Lookup): Tabl
       card: sum((r) => r.now.card),
       other: sum((r) => r.now.other),
       sales: total,
-      refunds: sum((r) => r.now.refunds),
-      txns: sum((r) => r.now.txns),
-      avg: sum((r) => r.now.txns) ? Math.round(total / sum((r) => r.now.txns)) : null,
       expenses: sum((r) => r.now.expenses),
       growth: growthPct(
         total,
@@ -575,9 +548,8 @@ function profitSummary(f: ReportFilters, data: ReportData, lookup: Lookup): Stat
   const totals = shopsInScope(f, data.shops).map((s) => shopTotals(s.id, f.from, f.to, "", data));
   const sum = (k: keyof ShopTotals) => totals.reduce((n, t) => n + t[k], 0);
   const revenue = sum("sales");
-  const refunds = sum("refunds");
   const cogs = sum("cogs");
-  const gross = revenue - refunds - cogs;
+  const gross = revenue - cogs;
   const expenses = sum("expenses");
 
   return {
@@ -586,7 +558,6 @@ function profitSummary(f: ReportFilters, data: ReportData, lookup: Lookup): Stat
     subtitle: periodLabel(f.from, f.to),
     lines: [
       { label: "Sales revenue", value: revenue },
-      { label: "Refunds", value: refunds, kind: "minus" },
       { label: "Cost of goods sold (estimated)", value: cogs, kind: "minus" },
       { label: "Estimated gross profit", value: gross, kind: "total" },
       { label: "Operating expenses", value: expenses, kind: "minus" },

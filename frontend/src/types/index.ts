@@ -152,8 +152,6 @@ export interface SalesRecord {
   cash: number;
   card: number;
   other: number;
-  refund: number;
-  txns: number;
   by: string;
   status: SalesStatus;
   notes?: string;
@@ -181,8 +179,6 @@ export interface DailySalesInput {
   cash: number;
   card: number;
   other: number;
-  refund: number;
-  txns: number;
   notes: string;
   document?: File | null;
   /** true = Save (final, moves stock), false = Save as draft */

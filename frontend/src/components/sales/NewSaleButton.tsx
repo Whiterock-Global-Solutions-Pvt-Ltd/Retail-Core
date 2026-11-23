@@ -13,11 +13,13 @@ export function NewSaleButton({
   barcodes,
   shops,
   paymentMethods,
+  allowNegativeStock,
 }: {
   products: Product[];
   barcodes: ProductBarcode[];
   shops: Shop[];
   paymentMethods: SalePaymentMethod[];
+  allowNegativeStock: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -41,6 +43,7 @@ export function NewSaleButton({
           barcodes={barcodes}
           shops={shops}
           paymentMethods={paymentMethods}
+          allowNegativeStock={allowNegativeStock}
           onClose={() => setOpen(false)}
           onSaved={(message, warnings) => {
             setOpen(false);

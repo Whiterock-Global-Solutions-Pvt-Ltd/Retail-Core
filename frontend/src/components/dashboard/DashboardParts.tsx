@@ -111,7 +111,7 @@ export function SalesSummary({ periods }: { periods: SalesPeriod[] }) {
               <th scope="col" className={th}>
                 Period
               </th>
-              {["Cash", "Card", "Other", "Refunds", "Net sales", "Bills"].map((h) => (
+              {["Cash", "Card", "Other", "Total sales"].map((h) => (
                 <th key={h} scope="col" className={thNum}>
                   {h}
                 </th>
@@ -135,9 +135,7 @@ export function SalesSummary({ periods }: { periods: SalesPeriod[] }) {
                 <td className={tdNum}>{num(p.cash)}</td>
                 <td className={tdNum}>{num(p.card)}</td>
                 <td className={tdNum}>{num(p.other)}</td>
-                <td className={tdNum}>{num(p.refunds)}</td>
                 <td className={cn(tdNum, "font-semibold")}>{num(p.net)}</td>
-                <td className={tdNum}>{num(p.bills)}</td>
               </tr>
             ))}
           </tbody>

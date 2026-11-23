@@ -22,7 +22,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   expenseApprovalLimit: 10000,
   attendanceEditsNeedApproval: true,
   defaultReorderLevel: 10,
-  allowNegativeStock: true,
+  allowNegativeStock: false,
   minPasswordLength: 8,
   passwordExpiryDays: 0,
   maxFailedLogins: 5,

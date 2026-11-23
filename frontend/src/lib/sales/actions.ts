@@ -147,8 +147,6 @@ const FIELD_LABELS: [keyof SalesRecord, string][] = [
   ["card", "Card"],
   ["other", "Other"],
   ["method", "Payment method"],
-  ["refund", "Refund"],
-  ["txns", "Transactions"],
   ["status", "Status"],
 ];
 
@@ -183,10 +181,8 @@ export async function saveSalesRecord(
   // ---- check the figures ----
   if (!input.date) return fail("Choose a sales date.");
   if (input.date > today) return fail("The sales date can't be in the future.");
-  const amounts = [input.cash, input.card, input.other, input.refund];
+  const amounts = [input.cash, input.card, input.other];
   if (amounts.some((n) => !Number.isFinite(n) || n < 0)) return fail("Amounts can't be negative.");
-  if (!Number.isInteger(input.txns) || input.txns < 0) return fail("Enter the number of transactions.");
-  if (input.refund > input.cash + input.card + input.other) return fail("Refunds can't be more than total sales.");
 
   const kind = input.kind ?? existing?.kind ?? "Daily summary";
   if (kind === "Daily summary") {
@@ -223,8 +219,6 @@ export async function saveSalesRecord(
     cash: input.cash,
     card: input.card,
     other: input.other,
-    refund: input.refund,
-    txns: input.txns,
     notes: input.notes,
     kind,
     // Forms that don't send a method (e.g. editing totals) keep the one already saved

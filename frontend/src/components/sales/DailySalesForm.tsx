@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import type { Business, SalesRecord, Shop } from "@/types/index";
-import { MAX_UPLOAD_BYTES, REFUND_WARN_RATIO, formatDate, formatLKR, nextRecordId } from "@/lib/mock/data";
+import { MAX_UPLOAD_BYTES, formatDate, formatLKR, nextRecordId } from "@/lib/mock/data";
 import { saveSalesRecord } from "@/lib/sales/actions";
 
 type CheckType = "ok" | "warn" | "err" | "todo";
@@ -19,8 +19,6 @@ interface FormState {
   cash: string;
   card: string;
   other: string;
-  refund: string;
-  txns: string;
   notes: string;
 }
 
@@ -53,8 +51,6 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
     cash: str(record?.cash),
     card: str(record?.card),
     other: str(record?.other),
-    refund: str(record?.refund),
-    txns: str(record?.txns),
     notes: record?.notes ?? "",
   });
   const [file, setFile] = useState<File | null>(null);
@@ -71,18 +67,15 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
   const salesDate = form.date ?? today;
   const shop = options.find((s) => s.id === form.shopId);
   const total = num(form.cash) + num(form.card) + num(form.other);
-  const refund = num(form.refund);
-  const net = total - refund;
 
   const { checks, errors } = useMemo(() => {
     const list: Check[] = [];
     const add = (type: CheckType, text: string) => list.push({ type, text });
 
     if (form.cash === "" || form.card === "") add("err", "Cash and card sales are required (enter 0 if none)");
-    else if ([form.cash, form.card, form.other, form.refund].some((v) => num(v) < 0)) add("err", "Amounts can't be negative");
+    else if ([form.cash, form.card, form.other].some((v) => num(v) < 0)) add("err", "Amounts can't be negative");
     else add("ok", "Total calculated from payment methods");
 
-    if (form.txns === "" || parseInt(form.txns, 10) < 0) add("err", "Enter the number of transactions");
 
     if (!shop) add("err", "Choose a business and shop");
     if (!salesDate) add("err", "Choose a sales date");
@@ -94,18 +87,12 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
         : `No existing record for this shop on ${formatDate(salesDate)}`);
     }
 
-    if (total > 0 && refund > total) add("err", "Refunds can't exceed total sales");
-    else if (total > 0 && refund / total > REFUND_WARN_RATIO) {
-      add(form.notes.trim() ? "ok" : "warn",
-        form.notes.trim() ? "High refund explained in notes" : "Refunds exceed 5% of total — add a note for the reviewer");
-    }
-
     add(file ? "ok" : "todo", file ? "Supporting document attached" : "Supporting document recommended");
 
         if (editingSaved) add(reason.trim().length >= 3 ? "ok" : "err", "Reason for the change");
 
     return { checks: list, errors: list.filter((c) => c.type === "err").length };
-  }, [form, salesDate, file, shop, total, refund, today, existingRecords, record?.id, editingSaved, reason]);
+  }, [form, salesDate, file, shop, total, today, existingRecords, record?.id, editingSaved, reason]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0] ?? null;
@@ -134,8 +121,6 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
         cash: num(form.cash),
         card: num(form.card),
         other: num(form.other),
-        refund,
-        txns: parseInt(form.txns, 10) || 0,
         notes: form.notes.trim(),
         submit,
         // Keep the items already on the record (the Items sold section comes in a later part)
@@ -185,16 +170,9 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
           <Field label="Other payment sales">
             <input type="number" min={0} step="0.01" inputMode="decimal" value={form.other} onChange={set("other")} className={amountCls} />
           </Field>
-          <Field label="Refund amount">
-            <input type="number" min={0} step="0.01" inputMode="decimal" value={form.refund} onChange={set("refund")} className={amountCls} />
-          </Field>
-          <Field label="Number of transactions *">
-            <input type="number" min={0} step={1} required value={form.txns} onChange={set("txns")} className={amountCls} />
-          </Field>
           <div className="flex flex-col justify-end gap-1.5 rounded-lg bg-indigo-50 px-3.5 py-3">
             <span className="text-[13px] font-medium text-gray-700">Total sales (calculated)</span>
             <output className="text-2xl font-bold tabular-nums">LKR {formatLKR(total)}</output>
-            <span className="text-xs text-muted">Net after refunds: LKR {formatLKR(net)}</span>
           </div>
         </Fieldset>
 

@@ -8,6 +8,7 @@ import { getBarcodes, getProducts } from "@/lib/stock/data";
 import { getScope } from "@/lib/scope/server";
 import { scopeSales } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
+import { mockSettings } from "@/lib/mock/settings";
 
 export const metadata: Metadata = { title: "Sales history" };
 
@@ -42,7 +43,7 @@ async function SalesRecords({ searchParams }: Props) {
       initialReview={review}
       actions={
         <>
-          <NewSaleButton products={products} barcodes={barcodes} shops={mockShops} paymentMethods={paymentMethods} />
+          <NewSaleButton products={products} barcodes={barcodes} shops={mockShops} paymentMethods={paymentMethods} allowNegativeStock={mockSettings.allowNegativeStock} />
           <Button variant="secondary" href="/sales/new">
             Add daily summary
           </Button>

@@ -62,8 +62,6 @@ interface SummaryRow {
   card: number;
   other: number;
   total: number;
-  refund: number;
-  txns: number;
 }
 
 /** Add up records by key. */
@@ -71,14 +69,12 @@ function totalsBy(rows: SalesRecord[], keyOf: (r: SalesRecord) => string, labelO
   const map = new Map<string, SummaryRow>();
   for (const r of rows) {
     const key = keyOf(r);
-    const row = map.get(key) ?? { key, label: labelOf(key), records: 0, cash: 0, card: 0, other: 0, total: 0, refund: 0, txns: 0 };
+    const row = map.get(key) ?? { key, label: labelOf(key), records: 0, cash: 0, card: 0, other: 0, total: 0 };
     row.records += 1;
     row.cash += r.cash;
     row.card += r.card;
     row.other += r.other;
     row.total += salesTotal(r);
-    row.refund += r.refund;
-    row.txns += r.txns;
     map.set(key, row);
   }
   return Array.from(map.values());
@@ -94,9 +90,9 @@ function summarise(rows: SalesRecord[], tab: Tab): SummaryRow[] {
 }
 
 function exportCsv(rows: SalesRecord[]) {
-  const head = ["Record ID", "Type", "Date", "Business / Shop", "Cash", "Card", "Other", "Total", "Refund", "Txns", "Entered by", "Status", "Review", "Reviewed by", "Notes"];
+  const head = ["Record ID", "Type", "Date", "Business / Shop", "Cash", "Card", "Other", "Total", "Entered by", "Status", "Review", "Reviewed by", "Notes"];
   const lines = [head, ...rows.map((r) => [
-    r.id, kindOf(r), r.date, r.shop, r.cash, r.card, r.other, salesTotal(r), r.refund, r.txns, r.by, r.status,
+    r.id, kindOf(r), r.date, r.shop, r.cash, r.card, r.other, salesTotal(r), r.by, r.status,
     r.status === "Saved" ? reviewOf(r) : "", r.status === "Saved" ? r.reviewedBy ?? "" : "", r.thread?.length ?? 0,
   ])]
     .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
@@ -247,12 +243,12 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
               <thead>
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
                   <Th>Record / date</Th><Th>Business / Shop</Th><Th right>Total sales</Th>
-                  <Th right>Refund</Th><Th right>Txns</Th><Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
+                  <Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.length === 0 ? (
-                  <tr><td colSpan={8} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
+                  <tr><td colSpan={6} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
                 ) : (
                   pageRows.map((r) => {
                     const notes = r.thread?.length ?? 0;
@@ -290,12 +286,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
                         </td>
                         <td className={`px-3 py-3 text-right ${strike}`}>
                           <p className="font-semibold">{formatLKR(salesTotal(r))}</p>
-                          <p className="whitespace-nowrap text-xs text-muted" title="Cash · Card · Other">
-                            {formatLKR(r.cash)} · {formatLKR(r.card)} · {formatLKR(r.other)}
-                          </p>
                         </td>
-                        <td className="px-3 py-3 text-right text-muted">{formatLKR(r.refund)}</td>
-                        <td className="px-3 py-3 text-right">{formatLKR(r.txns)}</td>
                         <td className="px-3 py-3">{r.by}</td>
                         <td className="px-3 py-3">
                           <div className="flex flex-col items-start gap-1">
@@ -328,12 +319,12 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
                   <Th>{tab === "By business / shop" ? "Business / Shop" : tab === "Daily summary" ? "Date" : "Month"}</Th>
                   <Th right>Records</Th><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th>
-                  <Th right>Total</Th><Th right>Refund</Th><Th right>Net</Th><Th right>Txns</Th>
+                  <Th right>Total</Th>
                 </tr>
               </thead>
               <tbody>
                 {summary.length === 0 ? (
-                  <tr><td colSpan={9} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
+                  <tr><td colSpan={6} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
                 ) : (
                   summary.map((s) => (
                     <tr key={s.key} className="border-t border-gray-100 tabular-nums">
@@ -343,9 +334,6 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
                       <td className="p-3.5 text-right">{formatLKR(s.card)}</td>
                       <td className="p-3.5 text-right">{formatLKR(s.other)}</td>
                       <td className="p-3.5 text-right font-semibold">{formatLKR(s.total)}</td>
-                      <td className="p-3.5 text-right text-muted">{formatLKR(s.refund)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(s.total - s.refund)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(s.txns)}</td>
                     </tr>
                   ))
                 )}

@@ -49,10 +49,8 @@ export interface SalesPeriod {
   cash: number;
   card: number;
   other: number;
-  refunds: number;
   gross: number;
   net: number;
-  bills: number;
   days: number;
 }
 
@@ -165,7 +163,7 @@ export async function buildDashboard(
   // ---- Sales ----
   const period = (label: string, note: string, from: string, to: string): SalesPeriod => {
     const rows = sales.filter((s) => inRange(s.date, from, to));
-    const sum = (k: "cash" | "card" | "other" | "refund" | "txns") => rows.reduce((n, s) => n + s[k], 0);
+    const sum = (k: "cash" | "card" | "other") => rows.reduce((n, s) => n + s[k], 0);
     const grossTotal = rows.reduce((n, s) => n + gross(s), 0);
     return {
       label,
@@ -175,10 +173,8 @@ export async function buildDashboard(
       cash: sum("cash"),
       card: sum("card"),
       other: sum("other"),
-      refunds: sum("refund"),
       gross: grossTotal,
-      net: grossTotal - sum("refund"),
-      bills: sum("txns"),
+      net: grossTotal,
       days: new Set(rows.map((s) => s.date)).size,
     };
   };

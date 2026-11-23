@@ -87,8 +87,6 @@ function build() {
       const cash = round(total * (shop.cash + (rand() - 0.5) * 0.04));
       const card = round(total * shop.card);
       const other = Math.max(0, total - cash - card);
-      const refund = rand() < 0.35 ? round(rand() * total * 0.01) : 0;
-      const txns = Math.max(10, Math.round(total / (shop.shopId === "SHP-NEG-006" ? 7200 : 1050)));
       const id = `SR-${shopCode(shop.shopId)}-${salesNo++}`;
 
       sales.push({
@@ -98,8 +96,6 @@ function build() {
           cash,
           card,
           other,
-          refund,
-          txns,
           status: "Saved",
           savedAt: `${date}T21:30:00+05:30`,
           review: "Reviewed",

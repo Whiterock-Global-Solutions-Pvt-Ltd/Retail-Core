@@ -37,7 +37,6 @@ async function SalesRecordView({ params }: Props) {
     .map((u) => ({ id: u.id, name: u.fullName, role: roleName.get(u.roleId) ?? "" }));
 
   const total = salesTotal(record);
-  const net = total - record.refund;
   const pct = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(1)}%` : "–");
   const blocker = editBlocker(mockUser, record, todayLocal());
   const review = reviewOf(record);
@@ -84,20 +83,10 @@ async function SalesRecordView({ params }: Props) {
               <AmountRow label="Cash" value={record.cash} share={pct(record.cash)} />
               <AmountRow label="Card" value={record.card} share={pct(record.card)} />
               <AmountRow label="Other payments" value={record.other} share={pct(record.other)} />
-              <tr className="border-t border-line font-semibold">
+              <tr className="border-t border-line text-base font-bold">
                 <td className="py-3">Total sales</td>
                 <td className="py-3 text-right">LKR {formatLKR(total)}</td>
                 <td className="w-20 py-3 text-right text-muted">100%</td>
-              </tr>
-              <tr className="border-t border-gray-100 text-muted">
-                <td className="py-3">Refunds</td>
-                <td className="py-3 text-right">− LKR {formatLKR(record.refund)}</td>
-                <td className="w-20 py-3 text-right">{pct(record.refund)}</td>
-              </tr>
-              <tr className="border-t border-line text-base font-bold">
-                <td className="py-3">Net sales</td>
-                <td className="py-3 text-right">LKR {formatLKR(net)}</td>
-                <td className="w-20" />
               </tr>
             </tbody>
           </table>
@@ -108,11 +97,6 @@ async function SalesRecordView({ params }: Props) {
           <dl className="m-0 flex flex-col gap-3 text-[13px]">
             <Detail label="Business / Shop" value={record.shop} />
             <Detail label="Sales date" value={formatDate(record.date)} />
-            <Detail label="Transactions" value={formatLKR(record.txns)} />
-            <Detail
-              label="Average sale"
-              value={record.txns > 0 ? `LKR ${formatLKR(Math.round(total / record.txns))}` : "–"}
-            />
             <Detail label="Type" value={kindOf(record)} />
             <Detail label="Entered by" value={record.by} />
             <Detail label="Status" value={record.status} />
