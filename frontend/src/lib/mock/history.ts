@@ -56,16 +56,16 @@ function days(from: string, to: string): string[] {
 
 /** Shop-days 14–16 Nov already in the sample records (mock-sales.ts / mock-reports.ts). */
 const SAMPLE_DAYS = new Set([
-  "2026-11-14|s2",
-  "2026-11-14|s6",
-  "2026-11-15|s1",
-  "2026-11-15|s3",
-  "2026-11-15|s4",
-  "2026-11-16|s1",
-  "2026-11-16|s2",
-  "2026-11-16|s3",
-  "2026-11-16|s5",
-  "2026-11-16|s6",
+  "2026-11-14|SHP-GAL-002",
+  "2026-11-14|SHP-NEG-006",
+  "2026-11-15|SHP-KAN-001",
+  "2026-11-15|SHP-COL-003",
+  "2026-11-15|SHP-NUG-004",
+  "2026-11-16|SHP-KAN-001",
+  "2026-11-16|SHP-GAL-002",
+  "2026-11-16|SHP-COL-003",
+  "2026-11-16|SHP-KUR-005",
+  "2026-11-16|SHP-NEG-006",
 ]);
 
 function build() {

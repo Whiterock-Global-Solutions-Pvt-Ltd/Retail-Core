@@ -241,12 +241,12 @@ function addMinutes(time: string, minutes: number): string {
 }
 
 const MANAGER_BY_SHOP: Record<string, string> = {
-  s1: "Nimal Perera",
-  s2: "Kasun Dias",
-  s3: "Anushka Rajapaksha",
-  s4: "Tharindu Silva",
-  s5: "Sachini Mendis",
-  s6: "Dilan Senanayake",
+  "SHP-KAN-001": "Nimal Perera",
+  "SHP-GAL-002": "Kasun Dias",
+  "SHP-COL-003": "Anushka Rajapaksha",
+  "SHP-NUG-004": "Tharindu Silva",
+  "SHP-KUR-005": "Sachini Mendis",
+  "SHP-NEG-006": "Dilan Senanayake",
 };
 
 /** Last day the mock data has attendance for. Later dates are "the future". */
