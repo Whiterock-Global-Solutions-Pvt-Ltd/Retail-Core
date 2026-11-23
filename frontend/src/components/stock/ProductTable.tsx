@@ -81,7 +81,7 @@ export function ProductTable({
 
   const exportRows = () =>
     downloadCsv(`products-${todayLocal()}.csv`, [
-      ["Product ID", "Code", "Name", "Barcode", "Category", "Unit", "Purchase", "Selling", "Available", "Reorder", "Business", "Shop", "Status", "Active"],
+      ["Product ID", "Code", "Name", "Barcode", "Category", "Unit", "Purchase", "Selling", "Available", "Reorder", "Shop", "Status", "Active"],
       ...filtered.map((p) => [
         p.id,
         p.code,
@@ -93,7 +93,6 @@ export function ProductTable({
         p.sellingPrice,
         p.quantity,
         p.reorderLevel,
-        lookup.businessName(p.businessId),
         lookup.shopName(p.shopId),
         stockStatus(p),
         p.active ? "Yes" : "No",
@@ -114,7 +113,7 @@ export function ProductTable({
           label="Business / Shop"
           value={filters.shopId}
           onChange={(v) => set("shopId", v)}
-          options={[{ value: "", label: "All shops" }, ...shops.map((s) => ({ value: s.id, label: lookup.shopLabel(s.id) }))]}
+          options={[{ value: "", label: "All shops" }, ...shops.map((s) => ({ value: s.id, label: s.name }))]}
         />
         <FilterSelect
           label="Stock status"
@@ -194,7 +193,6 @@ export function ProductTable({
                     </td>
                     <td className="p-3.5">
                       <p className="m-0">{lookup.shopName(p.shopId)}</p>
-                      <p className="m-0 text-xs text-muted">{lookup.businessName(p.businessId)}</p>
                     </td>
                     <td className="p-3.5">{p.active ? <StockStatusBadge status={status} /> : <Pill>Inactive</Pill>}</td>
                     <td className="whitespace-nowrap px-3.5 py-2 text-right">

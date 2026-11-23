@@ -105,13 +105,11 @@ export function MovementTable({
 
   const exportRows = () =>
     downloadCsv(`stock-movements-${todayLocal()}.csv`, [
-      ["Movement ID", "Product", "Business", "Shop", "Type", "Previous", "Changed", "New", "Reference", "Updated by", "Date & time"],
+      ["Movement ID", "Product", "Shop", "Type", "Previous", "Changed", "New", "Reference", "Updated by", "Date & time"],
       ...filtered.map((m) => {
-        const shop = shops.find((s) => s.id === m.shopId);
         return [
           m.id,
           productName(m.productId),
-          shop ? lookup.businessName(shop.businessId) : "",
           lookup.shopName(m.shopId),
           m.type,
           m.previous,
@@ -132,7 +130,7 @@ export function MovementTable({
           label="Business / Shop"
           value={filters.shopId}
           onChange={(v) => set("shopId", v)}
-          options={[{ value: "", label: "All shops" }, ...shops.map((s) => ({ value: s.id, label: lookup.shopLabel(s.id) }))]}
+          options={[{ value: "", label: "All shops" }, ...shops.map((s) => ({ value: s.id, label: s.name }))]}
         />
         <FilterSelect
           label="Movement type"
