@@ -13,7 +13,7 @@ import { useApp } from "@/components";
 import { REVIEW_STATES, isCounted, kindOf, reviewOf, waitingOn } from "@/lib/sales";
 
 
-const TABS = ["Sales records", "By business / shop", "Daily summary", "Monthly summary"] as const;
+const TABS = ["Sales records", "Daily summary", "Monthly summary"] as const;
 type Tab = (typeof TABS)[number];
 
 /** The two tabs that list records one by one: bills on "Sales records", daily summaries on "Daily summary". */
@@ -82,12 +82,9 @@ function totalsBy(rows: SalesRecord[], keyOf: (r: SalesRecord) => string, labelO
   return Array.from(map.values());
 }
 
-function summarise(rows: SalesRecord[], tab: Tab): SummaryRow[] {
-  if (tab === "Monthly summary") {
-    return totalsBy(rows, (r) => r.date.slice(0, 7), formatMonth).sort((a, b) => b.key.localeCompare(a.key));
-  }
-  // By business / shop: one row per business/shop, biggest first (the key keeps same-named shops apart)
-  return totalsBy(rows, (r) => `${r.biz}|${r.shop}`, (k) => k.split("|")[1]).sort((a, b) => b.total - a.total);
+/** Monthly summary: one row per month, newest first. */
+function summarise(rows: SalesRecord[]): SummaryRow[] {
+  return totalsBy(rows, (r) => r.date.slice(0, 7), formatMonth).sort((a, b) => b.key.localeCompare(a.key));
 }
 
 function exportCsv(rows: SalesRecord[]) {
@@ -184,7 +181,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
   const start = (current - 1) * PAGE_SIZE;
   const pageRows = listRows.slice(start, start + PAGE_SIZE);
   const counted = filtered.filter(isCounted);
-  const summary = isList ? [] : summarise(counted, tab);
+  const summary = isList ? [] : summarise(counted);
 
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -346,7 +343,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
             <table className="w-full min-w-[800px] border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>{tab === "By business / shop" ? "Business / Shop" : "Month"}</Th>
+                  <Th>Month</Th>
                   <Th right>Daily summaries</Th><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th>
                   <Th right>Total</Th>
                 </tr>
@@ -378,7 +375,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
               ? listRows.length
                 ? `Showing ${start + 1}–${start + pageRows.length} of ${plural(listRows.length, isBills ? "bill" : "daily summary", isBills ? "bills" : "daily summaries")}`
                 : isBills ? "No bills" : "No daily summaries"
-              : `${plural(summary.length, tab === "By business / shop" ? "business / shop" : "month", tab === "By business / shop" ? "businesses / shops" : "months")} from ${plural(counted.length, "saved daily summary", "saved daily summaries")}`}
+              : `${plural(summary.length, "month")} from ${plural(counted.length, "saved daily summary", "saved daily summaries")}`}
             {" · "}
             {isBills
               ? "Bills take products out of stock; sales money comes from daily summaries"
