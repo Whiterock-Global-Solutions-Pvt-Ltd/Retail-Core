@@ -81,10 +81,19 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
     if (!salesDate) add("err", "Choose a sales date");
     else if (salesDate > today) add("err", "Sales date can't be in the future");
     else if (shop) {
-      const dup = existingRecords.some((r) => r.id !== record?.id && r.biz === shop.biz && r.shop === shop.shop && r.date === salesDate);
+      // Same rule as the server: one daily summary per shop per day. Bills and voided records don't count.
+      const dup = existingRecords.some(
+        (r) =>
+          r.id !== record?.id &&
+          (r.kind ?? "Daily summary") === "Daily summary" &&
+          r.status !== "Void" &&
+          r.biz === shop.biz &&
+          r.shop === shop.shop &&
+          r.date === salesDate,
+      );
       add(dup ? "err" : "ok", dup
-        ? `A record already exists for ${shop.shop} on ${formatDate(salesDate)}`
-        : `No existing record for this shop on ${formatDate(salesDate)}`);
+        ? `A daily summary already exists for ${shop.shop} on ${formatDate(salesDate)}`
+        : `No daily summary yet for this shop on ${formatDate(salesDate)}`);
     }
 
     add(file ? "ok" : "todo", file ? "Supporting document attached" : "Supporting document recommended");
@@ -186,7 +195,7 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475467" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
             </svg>
-            <span className="text-sm font-semibold text-brand">{file ? file.name : "Upload POS summary"}</span>
+            <span className="text-sm font-semibold text-brand">{file ? file.name : "Upload summary Documents"}</span>
             <span className="text-xs text-muted">
               {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB · click to replace` : "Image, PDF or Excel · up to 10 MB"}
             </span>
