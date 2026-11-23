@@ -69,3 +69,8 @@ export function nextShopId(name: string, existingIds: string[]): string {
   }, 0);
   return `SHP-${shopNamePrefix(name)}-${String(max + 1).padStart(3, "0")}`;
 }
+
+/** "SHP-KAN-001" → "KAN". Used in other IDs, e.g. sales record SR-KAN-10483. */
+export function shopCode(shopId: string): string {
+  return shopId.match(/^SHP-([A-Z]{3})-/)?.[1] ?? "GEN";
+}

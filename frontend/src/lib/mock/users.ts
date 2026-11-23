@@ -105,7 +105,7 @@ const users: AppUser[] = [
 // prettier-ignore
 const audit: AuditEntry[] = [
   { id: "LOG-58213", at: "2026-11-16T13:41:00+05:30", userId: "USR-001", userName: "Siva K.", module: "Users", action: "Login", changes: [], ip: "112.135.4.20" },
-  { id: "LOG-58212", at: "2026-11-16T12:05:00+05:30", userId: "USR-001", userName: "Siva K.", businessId: "b2", shopId: "SHP-COL-003", module: "Sales", action: "Approve", recordId: "SR-10481", changes: [{ field: "Status", from: "Pending", to: "Approved" }], ip: "112.135.4.20" },
+  { id: "LOG-58212", at: "2026-11-16T12:05:00+05:30", userId: "USR-001", userName: "Siva K.", businessId: "b2", shopId: "SHP-COL-003", module: "Sales", action: "Approve", recordId: "SR-COL-10481", changes: [{ field: "Status", from: "Pending", to: "Approved" }], ip: "112.135.4.20" },
   { id: "LOG-58211", at: "2026-11-16T10:42:00+05:30", userId: "USR-009", userName: "Saman Kumara", businessId: "b1", shopId: "SHP-KAN-001", module: "Stock", action: "Create", recordId: "ADJ-2291", changes: [{ field: "Qty", from: "18", to: "58" }], ip: "175.157.20.11" },
   { id: "LOG-58210", at: "2026-11-16T09:31:00+05:30", userId: "USR-004", userName: "Nimal Perera", businessId: "b1", shopId: "SHP-KAN-001", module: "Attendance", action: "Update", recordId: "ATT-77120", changes: [{ field: "Clock-in", from: "8:30", to: "8:21" }], ip: "175.157.20.14" },
   { id: "LOG-58209", at: "2026-11-15T18:40:00+05:30", userId: "USR-007", userName: "Rashmi Fonseka", businessId: "b2", shopId: "SHP-NUG-004", module: "Expenses", action: "Delete", recordId: "EXP-3299", changes: [], summary: "Record removed", ip: "43.250.241.8" },

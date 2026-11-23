@@ -5,6 +5,7 @@
  * Delete this file once the Django API is connected.
  */
 import type { SalesRecord, DailyReport } from "@/types/index";
+import { shopCode } from "@/lib/shops";
 
 
 interface ShopProfile {
@@ -88,7 +89,7 @@ function build() {
       const other = Math.max(0, total - cash - card);
       const refund = rand() < 0.35 ? round(rand() * total * 0.01) : 0;
       const txns = Math.max(10, Math.round(total / (shop.shopId === "SHP-NEG-006" ? 7200 : 1050)));
-      const id = `SR-${salesNo++}`;
+      const id = `SR-${shopCode(shop.shopId)}-${salesNo++}`;
 
       sales.push({
           id,

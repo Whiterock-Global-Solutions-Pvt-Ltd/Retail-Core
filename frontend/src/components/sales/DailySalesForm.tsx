@@ -162,7 +162,7 @@ export function DailySalesForm({ businesses, shops, existingRecords, currentUser
       >
         <Fieldset legend="Record details">
           <Field label="Sales record ID">
-            <input type="text" readOnly value={record ? record.id : `${nextRecordId(existingRecords)} (auto)`}
+            <input type="text" readOnly value={record ? record.id : `${nextRecordId(existingRecords, form.shopId)} (auto)`}
               className="h-11 rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm text-muted" />
           </Field>
           <Field label="Business / Shop *">

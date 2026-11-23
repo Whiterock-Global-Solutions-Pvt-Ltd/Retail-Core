@@ -205,12 +205,20 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
             </button>
           ))}
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap gap-2.5 pb-2">{actions}</div>}
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5 pb-2">
+          <button type="button" onClick={() => exportCsv(filtered)}
+            title="Download the records matching the current filters as CSV"
+            className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            Export
+          </button>
+          {actions}
+        </div>
       </div>
 
       <Card>
         {/* Filters */}
-        <div className="-mx-1 flex flex-wrap items-end gap-3 border-b border-gray-200 pb-4">
+        {/* Responsive grid: 1 → 2 → 3 → 4 columns, all in one row on wide screens */}
+        <div className="grid grid-cols-1 items-end gap-3 border-b border-gray-200 pb-4 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]">
 
           <FilterSelect label="Business / Shop" value={filters.shop} onChange={(v) => update("shop", v)}
             options={[{ value: "", label: "All" }, ...options.shop]} />
@@ -227,12 +235,8 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
           <FilterSelect label="Entered by" value={filters.by} onChange={(v) => update("by", v)}
             options={[{ value: "", label: "Anyone" }, ...options.by.map((v) => ({ value: v, label: v }))]} />
           <button type="button" onClick={() => { setFilters(EMPTY_FILTERS); setPage(1); }}
-            className="h-10 border-0 bg-transparent px-3.5 text-sm font-medium text-brand hover:underline">
+            className="h-10 justify-self-start whitespace-nowrap border-0 bg-transparent px-1 text-sm font-medium text-brand hover:underline 2xl:px-2">
             Clear filters
-          </button>
-          <button type="button" onClick={() => exportCsv(filtered)}
-            className="ml-auto h-10 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            Export
           </button>
         </div>
 
@@ -381,10 +385,10 @@ function FilterSelect({ label, value, onChange, options }: {
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="h-10 min-w-[140px] rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900">
+        className="h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900">
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>

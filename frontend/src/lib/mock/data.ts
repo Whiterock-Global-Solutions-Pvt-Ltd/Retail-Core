@@ -4,6 +4,7 @@
  */
 import type { Business, CurrentUser, SalesRecord, Shop } from "@/types";
 import { dayOfWeek } from "@/lib/utils/dates";
+import { shopCode } from "@/lib/shops";
 import type { ApprovalStatus, AttendanceRecord, AttendanceStatus, AuditEntry, Employee, HolidayRecord, RotaShift, SalaryAdvance, ShiftStatus, WageApprovalStatus } from "@/types/attendance";
 import type { ExpenseAttachment, ExpenseCategory, ExpenseRecord } from "@/types/expenses";
 import type { ShopRecord } from "@/types/shops";
@@ -50,16 +51,16 @@ export const REFUND_WARN_RATIO = 0.05;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 export const SAMPLE_SALES: SalesRecord[] = [
-    { id: "SR-10482", date: "2026-11-16", shop: "Kandy Branch", biz: "Super Mart", cash: 112400, card: 98600, other: 12500, refund: 1200, txns: 214, by: "Nimal P.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", thread: [{ id: "N-2", at: "2026-11-16T21:45:00+05:30", byId: "USR-004", by: "Nimal Perera", text: "Card machine went offline for an hour, so some card sales were taken as cash. @Siva K. can you check the split?", mentions: ["USR-001"], kind: "note" }] },
-  { id: "SR-10481", date: "2026-11-16", shop: "Colombo 05", biz: "Fresh Grocers", cash: 84200, card: 102300, other: 8000, refund: 0, txns: 188, by: "Anushka R.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
-  { id: "SR-10480", date: "2026-11-16", shop: "Galle Branch", biz: "Super Mart", cash: 76900, card: 81450, other: 5200, refund: 850, txns: 160, by: "Kasun D.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
-  { id: "SR-10479", date: "2026-11-16", shop: "Negombo", biz: "Mobile Hub", cash: 45000, card: 138000, other: 0, refund: 12000, txns: 22, by: "Dilan S.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Needs attention", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:15:00+05:30", thread: [{ id: "N-1", at: "2026-11-16T22:15:00+05:30", byId: "USR-001", by: "Siva K.", text: "Refund of LKR 12,000 is high for 22 sales. @Dilan Senanayake please attach the refund slips.", mentions: ["USR-013"], kind: "review" }] },
-  { id: "SR-10478", date: "2026-11-16", shop: "Kurunegala", biz: "Home & Kitchen", cash: 38600, card: 54200, other: 3100, refund: 0, txns: 61, by: "Sachini M.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30" },
-  { id: "SR-10477", date: "2026-11-15", shop: "Kandy Branch", biz: "Super Mart", cash: 108700, card: 95100, other: 11800, refund: 400, txns: 207, by: "Nimal P.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
-  { id: "SR-10476", date: "2026-11-15", shop: "Nugegoda", biz: "Fresh Grocers", cash: 69300, card: 88900, other: 6400, refund: 0, txns: 171, by: "Tharindu S.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
-  { id: "SR-10475", date: "2026-11-15", shop: "Colombo 05", biz: "Fresh Grocers", cash: 81000, card: 97250, other: 7700, refund: 1500, txns: 182, by: "Anushka R.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
-  { id: "SR-10474", date: "2026-11-14", shop: "Galle Branch", biz: "Super Mart", cash: 72100, card: 79800, other: 4600, refund: 0, txns: 152, by: "Kasun D.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
-  { id: "SR-10473", date: "2026-11-14", shop: "Negombo", biz: "Mobile Hub", cash: 51200, card: 126500, other: 0, refund: 0, txns: 25, by: "Dilan S.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
+    { id: "SR-KAN-10482", date: "2026-11-16", shop: "Kandy Branch", biz: "Super Mart", cash: 112400, card: 98600, other: 12500, refund: 1200, txns: 214, by: "Nimal P.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", thread: [{ id: "N-2", at: "2026-11-16T21:45:00+05:30", byId: "USR-004", by: "Nimal Perera", text: "Card machine went offline for an hour, so some card sales were taken as cash. @Siva K. can you check the split?", mentions: ["USR-001"], kind: "note" }] },
+  { id: "SR-COL-10481", date: "2026-11-16", shop: "Colombo 05", biz: "Fresh Grocers", cash: 84200, card: 102300, other: 8000, refund: 0, txns: 188, by: "Anushka R.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
+  { id: "SR-GAL-10480", date: "2026-11-16", shop: "Galle Branch", biz: "Super Mart", cash: 76900, card: 81450, other: 5200, refund: 850, txns: 160, by: "Kasun D.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
+  { id: "SR-NEG-10479", date: "2026-11-16", shop: "Negombo", biz: "Mobile Hub", cash: 45000, card: 138000, other: 0, refund: 12000, txns: 22, by: "Dilan S.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Needs attention", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:15:00+05:30", thread: [{ id: "N-1", at: "2026-11-16T22:15:00+05:30", byId: "USR-001", by: "Siva K.", text: "Refund of LKR 12,000 is high for 22 sales. @Dilan Senanayake please attach the refund slips.", mentions: ["USR-013"], kind: "review" }] },
+  { id: "SR-KUR-10478", date: "2026-11-16", shop: "Kurunegala", biz: "Home & Kitchen", cash: 38600, card: 54200, other: 3100, refund: 0, txns: 61, by: "Sachini M.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30" },
+  { id: "SR-KAN-10477", date: "2026-11-15", shop: "Kandy Branch", biz: "Super Mart", cash: 108700, card: 95100, other: 11800, refund: 400, txns: 207, by: "Nimal P.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
+  { id: "SR-NUG-10476", date: "2026-11-15", shop: "Nugegoda", biz: "Fresh Grocers", cash: 69300, card: 88900, other: 6400, refund: 0, txns: 171, by: "Tharindu S.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
+  { id: "SR-COL-10475", date: "2026-11-15", shop: "Colombo 05", biz: "Fresh Grocers", cash: 81000, card: 97250, other: 7700, refund: 1500, txns: 182, by: "Anushka R.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
+  { id: "SR-GAL-10474", date: "2026-11-14", shop: "Galle Branch", biz: "Super Mart", cash: 72100, card: 79800, other: 4600, refund: 0, txns: 152, by: "Kasun D.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
+  { id: "SR-NEG-10473", date: "2026-11-14", shop: "Negombo", biz: "Mobile Hub", cash: 51200, card: 126500, other: 0, refund: 0, txns: 25, by: "Dilan S.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
 ];
 
 export const salesTotal = (r: Pick<SalesRecord, "cash" | "card" | "other">) => r.cash + r.card + r.other;
@@ -85,9 +86,10 @@ export function addDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function nextRecordId(records: SalesRecord[]): string {
-  const max = records.reduce((m, r) => Math.max(m, parseInt(r.id.replace(/\D/g, ""), 10) || 0), 10000);
-  return `SR-${max + 1}`;
+/** Next sales record ID: shop code + one running number shared by all shops, e.g. "SR-KAN-10483". */
+export function nextRecordId(records: SalesRecord[], shopId: string): string {
+  const max = records.reduce((m, r) => Math.max(m, parseInt(r.id.match(/(\d+)$/)?.[1] ?? "", 10) || 0), 10000);
+  return `SR-${shopCode(shopId)}-${max + 1}`;
 }
 
 /* ------------------------------------------------------------------ */

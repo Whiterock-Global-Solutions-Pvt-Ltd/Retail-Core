@@ -209,7 +209,7 @@ export async function saveSalesRecord(
   }
 
   // ---- stock: the difference between what was deducted and what should be deducted now ----
-  const recordId = existing?.id ?? nextRecordId(salesStore);
+  const recordId = existing?.id ?? nextRecordId(salesStore, shop.id);
   const before = existing?.status === "Saved" ? (existing.lines ?? []) : [];
   const change = stockChanges(before, input.submit ? lines : []);
   const warnings = checkStock(change);

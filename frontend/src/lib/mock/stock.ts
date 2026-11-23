@@ -36,10 +36,10 @@ const adjustments: StockAdjustment[] = [
 const movements: StockMovement[] = [
   { id: "MOV-88207", at: "2026-11-15T11:30:00+05:30", productId: "PRD-0005", shopId: "SHP-NUG-004", type: "Purchase", previous: 12, change: 48, newQuantity: 60, reference: "PO-0927", by: "Saman K." },
   { id: "MOV-88208", at: "2026-11-15T16:05:00+05:30", productId: "PRD-0007", shopId: "SHP-NEG-006", type: "Transfer", previous: 5, change: -2, newQuantity: 3, reference: "TRF-0112", by: "Dilan S." },
-  { id: "MOV-88209", at: "2026-11-15T17:48:00+05:30", productId: "PRD-0006", shopId: "SHP-KUR-005", type: "Sale", previous: 14, change: -2, newQuantity: 12, reference: "SR-10478", by: "System" },
+  { id: "MOV-88209", at: "2026-11-15T17:48:00+05:30", productId: "PRD-0006", shopId: "SHP-KUR-005", type: "Sale", previous: 14, change: -2, newQuantity: 12, reference: "SR-KUR-10478", by: "System" },
   { id: "MOV-88210", at: "2026-11-15T18:20:00+05:30", productId: "PRD-0004", shopId: "SHP-COL-003", type: "Adjustment", previous: 236, change: 4, newQuantity: 240, reference: "ADJ-2289", by: "Saman K." },
   { id: "MOV-88211", at: "2026-11-16T09:15:00+05:30", productId: "PRD-0003", shopId: "SHP-GAL-002", type: "Adjustment", previous: 6, change: -6, newQuantity: 0, reference: "ADJ-2290", by: "Ishara W." },
-  { id: "MOV-88212", at: "2026-11-16T10:30:00+05:30", productId: "PRD-0001", shopId: "SHP-KAN-001", type: "Sale", previous: 92, change: -6, newQuantity: 86, reference: "SR-10482", by: "System" },
+  { id: "MOV-88212", at: "2026-11-16T10:30:00+05:30", productId: "PRD-0001", shopId: "SHP-KAN-001", type: "Sale", previous: 92, change: -6, newQuantity: 86, reference: "SR-KAN-10482", by: "System" },
   { id: "MOV-88213", at: "2026-11-16T10:42:00+05:30", productId: "PRD-0002", shopId: "SHP-KAN-001", type: "Purchase", previous: 8, change: 10, newQuantity: 18, reference: "PO-0931", by: "Saman K." },
 ];
 
