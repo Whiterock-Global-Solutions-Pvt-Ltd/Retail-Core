@@ -2,18 +2,19 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
-import { Bell, ChevronDown, Loader2, LogOut, Menu, Settings, User } from "lucide-react";
-import { initials } from "@/lib/utils";
+import { AlertTriangle, Bell, ChevronDown, Loader2, LogOut, Menu, Settings, User } from "lucide-react";
+import { cn, initials } from "@/lib/utils";
 import { useApp } from "@/components/providers/AppProvider";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import type { AppNotification } from "@/lib/notifications";
+import { showAttentionDialog } from "@/components/layout/AttentionDialog";
 
 interface TopBarProps {
   onMenuClick: () => void;
 }
 
 export function TopBar({ onMenuClick }: TopBarProps) {
-  const { user, businesses, visibleShops, businessId, shopId, setBusinessId, setShopId, scopeChanging, notifications } =
+  const { user, businesses, visibleShops, businessId, shopId, setBusinessId, setShopId, scopeChanging, notifications, can } =
     useApp();
 
   return (
@@ -33,7 +34,9 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         {scopeChanging && (
           <Loader2 className="size-4 animate-spin text-muted" aria-label="Updating for the selected business and shop" />
         )}
-        
+
+        {can("manage_stock") && <StockWarning notifications={notifications} />}
+
         <NotificationMenu notifications={notifications} />
 
         <UserMenu name={user.fullName} role={user.role} />
@@ -57,6 +60,35 @@ function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: ()
       document.removeEventListener("keydown", onKey);
     };
   }, [ref, open, close]);
+}
+
+/**
+ * Red (out of stock) or amber (only low / reorder level) chip that stays in the top bar until stock is fixed.
+ * Counts follow the Business / Shop chosen in the top bar. Hidden when every product is in stock.
+ */
+function StockWarning({ notifications }: { notifications: AppNotification[] }) {
+  const out = notifications.find((n) => n.id === "out")?.count ?? 0;
+  const low = notifications.find((n) => n.id === "low")?.count ?? 0;
+  if (!out && !low) return null;
+
+  const parts = [out && `${out} out of stock`, low && `${low} low`].filter(Boolean).join(" · ");
+  return (
+    <Link
+      href="/stock/products?status=restock"
+      title={`${parts}. Open the products that need restocking.`}
+      aria-label={`Stock warning: ${parts}`}
+      className={cn(
+        "flex h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold no-underline",
+        out
+          ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+          : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
+      )}
+    >
+      <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+      <span className="hidden sm:inline">{parts}</span>
+      <span className="sm:hidden">{out + low}</span>
+    </Link>
+  );
 }
 
 const TONE_DOT: Record<AppNotification["tone"], string> = {
@@ -111,6 +143,22 @@ function NotificationMenu({ notifications }: { notifications: AppNotification[] 
                 <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-ink-2">{n.count}</span>
               </Link>
             ))
+          )}
+          {notifications.length > 0 && (
+            <>
+              <div className="my-1 border-t border-line" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  showAttentionDialog();
+                }}
+                className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-brand hover:bg-gray-50"
+              >
+                Show today&apos;s summary
+              </button>
+            </>
           )}
         </div>
       )}

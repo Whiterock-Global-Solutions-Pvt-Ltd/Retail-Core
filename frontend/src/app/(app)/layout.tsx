@@ -4,6 +4,7 @@ import { AppProvider } from "@/components/providers/AppProvider";
 import { getScope } from "@/lib/scope/server";
 import { getNotifications } from "@/lib/notifications";
 import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
+import { mockSettings } from "@/lib/mock/settings";
 
 /** Wraps every signed-in page in the user/scope context plus the sidebar + top bar. */
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -22,7 +23,9 @@ async function ScopedApp({ children }: { children: ReactNode }) {
   const notifications = await getNotifications(scope, shops, businesses);
 
   return (
-    <AppProvider user={mockUser} businesses={businesses} shops={shops} initialScope={scope} notifications={notifications}>
+    <AppProvider user={mockUser} businesses={businesses} shops={shops} initialScope={scope} notifications={notifications}
+      alertSound={mockSettings.alertSound}
+    >
       <AppShell>{children}</AppShell>
     </AppProvider>
   );

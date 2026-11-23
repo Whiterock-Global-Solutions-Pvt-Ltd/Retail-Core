@@ -7,6 +7,7 @@ import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/Button";
 import { Checkbox, TextField } from "@/components/forms/Fields";
 import { Alert } from "@/components/ui/Feedback";
+import { resetAttentionDialog } from "@/components/layout/AttentionDialog";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +22,8 @@ export default function LoginPage() {
       setError("Enter your username and password.");
       return;
     }
+    // Show the "Needs your attention" pop-up again after each sign-in.
+    resetAttentionDialog();
     router.push("/dashboard");
   }
 

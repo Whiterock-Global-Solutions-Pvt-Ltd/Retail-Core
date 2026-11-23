@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   idleTimeoutMinutes: 30,
   emailNotifications: true,
   emailSenderName: "RetailCore",
+  alertSound: true,
 };
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
@@ -83,6 +84,7 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   maxFailedLogins: "Lock after failed sign-ins",
   idleTimeoutMinutes: "Sign out after idle",
   emailNotifications: "Email notifications",
+  alertSound: "Alert sound",
   emailSenderName: "Email sender name",
 };
 
@@ -180,7 +182,7 @@ export const SETTINGS_TABS = [
     label: "Security",
     fields: ["minPasswordLength", "passwordExpiryDays", "maxFailedLogins", "idleTimeoutMinutes"],
   },
-  { id: "notifications", label: "Notifications", fields: ["emailNotifications", "emailSenderName"] },
+  { id: "notifications", label: "Notifications", fields: ["emailNotifications", "emailSenderName", "alertSound"] },
 ] as const satisfies readonly { id: string; label: string; fields: readonly SettingKey[] }[];
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];

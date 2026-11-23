@@ -21,6 +21,8 @@ interface AppContextValue {
   /** True while server pages reload for a new scope. */
   scopeChanging: boolean;
   notifications: AppNotification[];
+  /** Settings › Notifications › Alert sound */
+  alertSound: boolean;
   can: (permission: Permission) => boolean;
 }
 
@@ -33,6 +35,7 @@ interface AppProviderProps {
   /** Read from the scope cookie on the server, so the top bar shows the saved choice on first paint. */
   initialScope?: Scope;
   notifications?: AppNotification[];
+  alertSound?: boolean;
   children: ReactNode;
 }
 
@@ -47,6 +50,7 @@ export function AppProvider({
   shops,
   initialScope = ALL_SCOPE,
   notifications = [],
+  alertSound = true,
   children,
 }: AppProviderProps) {
   const router = useRouter();
@@ -71,9 +75,10 @@ export function AppProvider({
       visibleShops,
       scopeChanging,
       notifications,
+      alertSound,
       can: (p) => user.permissions === "*" || user.permissions.includes(p),
     };
-  }, [user, businesses, shops, scope, scopeChanging, notifications, router]);
+  }, [user, businesses, shops, scope, scopeChanging, notifications, alertSound, router]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

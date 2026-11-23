@@ -14,6 +14,10 @@ const store = globalThis as typeof globalThis & {
 };
 
 export const mockSettings: SystemSettings = (store.__retailcoreMockSettings ??= { ...DEFAULT_SETTINGS });
+// Settings added after the server started get their default (filled in place, so every copy shares one object).
+for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof SystemSettings)[]) {
+  if (mockSettings[key] === undefined) Object.assign(mockSettings, { [key]: DEFAULT_SETTINGS[key] });
+}
 
 /** Keyed by user ID. Users without an entry get the defaults. */
 export const mockPreferences: Record<string, UserPreferences> = (store.__retailcoreMockPreferences ??= {});

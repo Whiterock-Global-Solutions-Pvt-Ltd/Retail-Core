@@ -307,6 +307,13 @@ export function SettingsForm({
             >
               <input {...text("emailSenderName")} disabled={!canEdit || !form.emailNotifications} />
             </Field>
+            <Switch
+              label={SETTING_LABELS.alertSound}
+              hint="Play a short chime when the daily “Needs your attention” pop-up opens"
+              checked={form.alertSound}
+              disabled={!canEdit}
+              onChange={(v) => set("alertSound", v)}
+            />
           </FormSection>
         </div>
 

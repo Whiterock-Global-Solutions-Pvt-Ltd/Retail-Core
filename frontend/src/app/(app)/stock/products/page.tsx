@@ -4,9 +4,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { StockNav } from "@/components/stock/StockNav";
-import { ProductTable } from "@/components/stock/ProductTable";
+import { ProductTable, type ProductStatusFilter } from "@/components/stock/ProductTable";
 import { getProducts } from "@/lib/stock/data";
-import { formatCompactLKR, formatQty, stockStatus } from "@/lib/stock";
+import { STOCK_STATUSES, formatCompactLKR, formatQty, stockStatus } from "@/lib/stock";
 import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
@@ -14,15 +14,22 @@ import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Products" };
 
-export default function ProductsPage() {
+/** Status values a link may open the list with, e.g. ?status=restock from the top-bar stock warning. */
+const STATUS_FILTERS: ProductStatusFilter[] = [...STOCK_STATUSES, "Inactive", "restock"];
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
-      <ProductsPageContent />
+      <ProductsPageContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function ProductsPageContent() {
+async function ProductsPageContent({ searchParams }: { searchParams: SearchParams }) {
+  const { status } = await searchParams;
+  const initialStatus = STATUS_FILTERS.find((s) => s === status) ?? "";
   const products = scopeByShop(await getProducts(), await getScope(), mockShops);
   // Replace with fetches to /api/businesses/ and /api/shops/
   const scope = await getScope();
@@ -36,7 +43,7 @@ async function ProductsPageContent() {
   return (
     <>
       <StockNav actions={<Button href="/stock/products/new">Add product</Button>} />
-      <ProductTable products={products} businesses={businesses} shops={shops} />
+      <ProductTable key={initialStatus} products={products} businesses={businesses} shops={shops} initialStatus={initialStatus} />
     </>
   );
 }

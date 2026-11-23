@@ -36,21 +36,26 @@ interface Filters {
   q: string;
   category: string;
   shopId: string;
-  status: "" | StockStatus | "Inactive";
+  status: "" | StockStatus | "Inactive" | "restock";
 }
 const EMPTY: Filters = { q: "", category: "", shopId: "", status: "" };
+
+/** The Stock status filter. "restock" = active products that are out of stock, low or at the reorder level. */
+export type ProductStatusFilter = Filters["status"];
 
 export function ProductTable({
   products,
   businesses,
   shops,
+  initialStatus = "",
 }: {
   products: Product[];
   businesses: Business[];
   shops: Shop[];
+  initialStatus?: Filters["status"];
 }) {
   const lookup = useMemo(() => buildLookup(businesses, shops), [businesses, shops]);
-  const [filters, setFilters] = useState<Filters>(EMPTY);
+  const [filters, setFilters] = useState<Filters>({ ...EMPTY, status: initialStatus });
   const [page, setPage] = useState(1);
 
   const categories = useMemo(
@@ -66,6 +71,7 @@ export function ProductTable({
         if (filters.category && p.category !== filters.category) return false;
         if (filters.shopId && p.shopId !== filters.shopId) return false;
         if (filters.status === "Inactive") return !p.active;
+        if (filters.status === "restock") return p.active && stockStatus(p) !== "In stock";
         if (filters.status && stockStatus(p) !== filters.status) return false;
         return true;
       })
@@ -121,6 +127,7 @@ export function ProductTable({
           onChange={(v) => set("status", v as Filters["status"])}
           options={[
             { value: "", label: "All" },
+            { value: "restock", label: "Low & out of stock" },
             ...STOCK_STATUSES.map((s) => ({ value: s, label: s })),
             { value: "Inactive", label: "Inactive products" },
           ]}

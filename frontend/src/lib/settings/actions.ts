@@ -61,7 +61,8 @@ export async function saveSettings(input: SystemSettings): Promise<ActionResult>
 
   Object.assign(mockSettings, next);
   await log({ module: "Settings", action: "Update", recordId: "System settings", changes });
-  revalidatePath("/settings");
+  // Some settings (e.g. Alert sound) are used by the app shell on every page.
+  revalidatePath("/", "layout");
   return { ok: true, id: String(changes.length) };
 }
 

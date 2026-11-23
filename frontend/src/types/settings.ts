@@ -36,6 +36,8 @@ export interface SystemSettings {
   // Notifications
   emailNotifications: boolean;
   emailSenderName: string;
+  /** Play a short chime when the daily "Needs your attention" pop-up opens */
+  alertSound: boolean;
 }
 
 export type SettingKey = keyof SystemSettings;

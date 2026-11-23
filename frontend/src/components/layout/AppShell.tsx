@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "./TopBar";
+import { AttentionDialog } from "./AttentionDialog";
 
 const COLLAPSED_KEY = "rc.sidebarCollapsed";
 
@@ -53,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMenuClick={() => setMenuOpen(true)} />
         <main className="flex flex-1 flex-col gap-5 px-4 pb-12 pt-7 sm:px-8">{children}</main>
+        <AttentionDialog />
       </div>
     </div>
   );
