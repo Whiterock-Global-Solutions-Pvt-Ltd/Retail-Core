@@ -63,7 +63,7 @@ export function ReportForm({
   currentUser: CurrentUser;
   /** Pass a report to edit it; leave out to submit a new one. */
   report?: DailyReport;
-  /** Pre-fill from a link such as /daily-reports/new?shop=s4&date=2026-11-16 */
+  /** Pre-fill from a link such as /daily-reports/new?shop=SHP-NUG-004&date=2026-11-16 */
   initialShopId?: string;
   initialDate?: string;
 }) {

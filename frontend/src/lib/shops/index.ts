@@ -51,3 +51,21 @@ export function isOpenAt(shop: ShopRecord, date: Date): boolean {
   const now = date.getHours() * 60 + date.getMinutes();
   return now >= toMinutes(shop.openingTime) && now < toMinutes(shop.closingTime);
 }
+
+/** "Kandy Branch" → "KAN", "Colombo 05" → "COL". Pads short names with X. */
+export function shopNamePrefix(name: string): string {
+  const letters = name.toUpperCase().replace(/[^A-Z]/g, "");
+  return (letters.slice(0, 3) || "SHP").padEnd(3, "X");
+}
+
+/**
+ * Next shop ID from the shop name and a running number shared by all shops:
+ * "Matara Branch" with SHP-…-006 as the highest → "SHP-MAT-007".
+ */
+export function nextShopId(name: string, existingIds: string[]): string {
+  const max = existingIds.reduce((m, id) => {
+    const n = parseInt(id.match(/(\d+)$/)?.[1] ?? "", 10);
+    return Number.isNaN(n) ? m : Math.max(m, n);
+  }, 0);
+  return `SHP-${shopNamePrefix(name)}-${String(max + 1).padStart(3, "0")}`;
+}

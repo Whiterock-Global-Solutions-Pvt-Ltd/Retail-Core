@@ -20,6 +20,8 @@ export interface ShopRecord {
   openingDate?: string;
   status: "Active" | "Inactive";
   notes?: string;
+  /** Names of uploaded documents (registration, lease, licence…) */
+  documentNames?: string[];
   /** yyyy-mm-dd or ISO date */
   createdAt: string;
   createdBy: string;

@@ -8,7 +8,7 @@ import type { BranchAssignment, EmploymentEvent, StaffDocument, StaffProfile } f
 
 /** A former employee, so the list and history also show someone who has left. */
 export const mockFormerEmployees: Employee[] = [
-  { id: "EMP-011", name: "Chathura Bandara", shareCode: "SC-1011", role: "Cashier", businessId: "b2", shopId: "s4", hourlyRate: 430, shiftStart: "07:30", shiftEnd: "16:30", workDays: [1, 2, 3, 4, 5, 6], status: "Inactive" },
+  { id: "EMP-011", name: "Chathura Bandara", shareCode: "SC-1011", role: "Cashier", businessId: "b2", shopId: "SHP-NUG-004", hourlyRate: 430, shiftStart: "07:30", shiftEnd: "16:30", workDays: [1, 2, 3, 4, 5, 6], status: "Inactive" },
 ];
 
 const base = { createdBy: "Siva K." };
@@ -28,20 +28,20 @@ export const mockStaffProfiles: StaffProfile[] = [
 ];
 
 export const mockBranchAssignments: BranchAssignment[] = [
-  { id: "BA-001", employeeId: "EMP-001", businessId: "b1", shopId: "s1", role: "Branch Manager", startDate: "2021-03-15", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-002", employeeId: "EMP-002", businessId: "b1", shopId: "s1", role: "Cashier", startDate: "2022-01-10", isPrimary: true, assignedBy: "Nimal Perera" },
-  { id: "BA-003", employeeId: "EMP-002", businessId: "b1", shopId: "s2", role: "Relief cashier (weekends)", startDate: "2026-11-01", endDate: "2026-12-31", isPrimary: false, assignedBy: "Siva K.", notes: "Covering while Ishara is on leave." },
-  { id: "BA-004", employeeId: "EMP-003", businessId: "b1", shopId: "s2", role: "Branch Manager", startDate: "2022-06-01", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-005", employeeId: "EMP-004", businessId: "b1", shopId: "s2", role: "Cashier", startDate: "2024-11-01", isPrimary: true, assignedBy: "Kasun Dias" },
-  { id: "BA-006", employeeId: "EMP-005", businessId: "b2", shopId: "s3", role: "Branch Manager", startDate: "2020-11-20", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-007", employeeId: "EMP-006", businessId: "b2", shopId: "s3", role: "Stock Keeper", startDate: "2023-02-15", isPrimary: true, assignedBy: "Anushka Rajapaksha" },
-  { id: "BA-008", employeeId: "EMP-006", businessId: "b2", shopId: "s4", role: "Stock Keeper (shared)", startDate: "2026-09-01", isPrimary: false, assignedBy: "Siva K.", notes: "Does the Nugegoda stock count every Friday." },
-  { id: "BA-009", employeeId: "EMP-007", businessId: "b2", shopId: "s3", role: "Assistant Manager", startDate: "2021-02-01", endDate: "2024-06-30", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-010", employeeId: "EMP-007", businessId: "b2", shopId: "s4", role: "Branch Manager", startDate: "2024-07-01", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-011", employeeId: "EMP-008", businessId: "b3", shopId: "s5", role: "Branch Manager", startDate: "2023-01-05", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-012", employeeId: "EMP-009", businessId: "b4", shopId: "s6", role: "Branch Manager", startDate: "2023-08-12", isPrimary: true, assignedBy: "Siva K." },
-  { id: "BA-013", employeeId: "EMP-010", businessId: "b4", shopId: "s6", role: "Sales Assistant", startDate: "2026-09-15", endDate: "2026-12-31", isPrimary: true, assignedBy: "Dilan Senanayake" },
-  { id: "BA-014", employeeId: "EMP-011", businessId: "b2", shopId: "s4", role: "Cashier", startDate: "2024-02-01", endDate: "2026-08-31", isPrimary: true, assignedBy: "Tharindu Silva" },
+  { id: "BA-001", employeeId: "EMP-001", businessId: "b1", shopId: "SHP-KAN-001", role: "Branch Manager", startDate: "2021-03-15", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-002", employeeId: "EMP-002", businessId: "b1", shopId: "SHP-KAN-001", role: "Cashier", startDate: "2022-01-10", isPrimary: true, assignedBy: "Nimal Perera" },
+  { id: "BA-003", employeeId: "EMP-002", businessId: "b1", shopId: "SHP-GAL-002", role: "Relief cashier (weekends)", startDate: "2026-11-01", endDate: "2026-12-31", isPrimary: false, assignedBy: "Siva K.", notes: "Covering while Ishara is on leave." },
+  { id: "BA-004", employeeId: "EMP-003", businessId: "b1", shopId: "SHP-GAL-002", role: "Branch Manager", startDate: "2022-06-01", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-005", employeeId: "EMP-004", businessId: "b1", shopId: "SHP-GAL-002", role: "Cashier", startDate: "2024-11-01", isPrimary: true, assignedBy: "Kasun Dias" },
+  { id: "BA-006", employeeId: "EMP-005", businessId: "b2", shopId: "SHP-COL-003", role: "Branch Manager", startDate: "2020-11-20", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-007", employeeId: "EMP-006", businessId: "b2", shopId: "SHP-COL-003", role: "Stock Keeper", startDate: "2023-02-15", isPrimary: true, assignedBy: "Anushka Rajapaksha" },
+  { id: "BA-008", employeeId: "EMP-006", businessId: "b2", shopId: "SHP-NUG-004", role: "Stock Keeper (shared)", startDate: "2026-09-01", isPrimary: false, assignedBy: "Siva K.", notes: "Does the Nugegoda stock count every Friday." },
+  { id: "BA-009", employeeId: "EMP-007", businessId: "b2", shopId: "SHP-COL-003", role: "Assistant Manager", startDate: "2021-02-01", endDate: "2024-06-30", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-010", employeeId: "EMP-007", businessId: "b2", shopId: "SHP-NUG-004", role: "Branch Manager", startDate: "2024-07-01", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-011", employeeId: "EMP-008", businessId: "b3", shopId: "SHP-KUR-005", role: "Branch Manager", startDate: "2023-01-05", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-012", employeeId: "EMP-009", businessId: "b4", shopId: "SHP-NEG-006", role: "Branch Manager", startDate: "2023-08-12", isPrimary: true, assignedBy: "Siva K." },
+  { id: "BA-013", employeeId: "EMP-010", businessId: "b4", shopId: "SHP-NEG-006", role: "Sales Assistant", startDate: "2026-09-15", endDate: "2026-12-31", isPrimary: true, assignedBy: "Dilan Senanayake" },
+  { id: "BA-014", employeeId: "EMP-011", businessId: "b2", shopId: "SHP-NUG-004", role: "Cashier", startDate: "2024-02-01", endDate: "2026-08-31", isPrimary: true, assignedBy: "Tharindu Silva" },
 ];
 
 export const mockEmploymentHistory: EmploymentEvent[] = [

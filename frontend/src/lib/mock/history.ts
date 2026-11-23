@@ -23,12 +23,12 @@ interface ShopProfile {
 
 // prettier-ignore
 const SHOPS: ShopProfile[] = [
-  { shopId: "s1", businessId: "b1", daily: 215000, cash: 0.5, card: 0.44, expenses: 26000, opening: 25000, staff: "Nimal P." },
-  { shopId: "s2", businessId: "b1", daily: 158000, cash: 0.47, card: 0.5, expenses: 14000, opening: 20000, staff: "Kasun D." },
-  { shopId: "s3", businessId: "b2", daily: 186000, cash: 0.44, card: 0.52, expenses: 13500, opening: 20000, staff: "Anushka R." },
-  { shopId: "s4", businessId: "b2", daily: 160000, cash: 0.42, card: 0.54, expenses: 8000, opening: 18000, staff: "Tharindu S." },
-  { shopId: "s5", businessId: "b3", daily: 98000, cash: 0.4, card: 0.57, expenses: 6500, opening: 10000, staff: "Sachini M." },
-  { shopId: "s6", businessId: "b4", daily: 176000, cash: 0.26, card: 0.74, expenses: 5200, opening: 15000, staff: "Dilan S." },
+  { shopId: "SHP-KAN-001", businessId: "b1", daily: 215000, cash: 0.5, card: 0.44, expenses: 26000, opening: 25000, staff: "Nimal P." },
+  { shopId: "SHP-GAL-002", businessId: "b1", daily: 158000, cash: 0.47, card: 0.5, expenses: 14000, opening: 20000, staff: "Kasun D." },
+  { shopId: "SHP-COL-003", businessId: "b2", daily: 186000, cash: 0.44, card: 0.52, expenses: 13500, opening: 20000, staff: "Anushka R." },
+  { shopId: "SHP-NUG-004", businessId: "b2", daily: 160000, cash: 0.42, card: 0.54, expenses: 8000, opening: 18000, staff: "Tharindu S." },
+  { shopId: "SHP-KUR-005", businessId: "b3", daily: 98000, cash: 0.4, card: 0.57, expenses: 6500, opening: 10000, staff: "Sachini M." },
+  { shopId: "SHP-NEG-006", businessId: "b4", daily: 176000, cash: 0.26, card: 0.74, expenses: 5200, opening: 15000, staff: "Dilan S." },
 ];
 
 /** Small seeded random number generator (mulberry32). */
@@ -87,7 +87,7 @@ function build() {
       const card = round(total * shop.card);
       const other = Math.max(0, total - cash - card);
       const refund = rand() < 0.35 ? round(rand() * total * 0.01) : 0;
-      const txns = Math.max(10, Math.round(total / (shop.shopId === "s6" ? 7200 : 1050)));
+      const txns = Math.max(10, Math.round(total / (shop.shopId === "SHP-NEG-006" ? 7200 : 1050)));
       const id = `SR-${salesNo++}`;
 
       sales.push({

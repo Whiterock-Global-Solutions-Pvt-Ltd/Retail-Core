@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { FileText, Pencil } from "lucide-react";
 import { Button, Card, CardHeader, KeyValueList, PageHeader, StatusBadge, TwoColumn } from "@/components";
 import { formatDate } from "@/lib/utils";
 import { ShopPageSkeleton } from "../../../../components/shops/ShopPageSkeleton";
@@ -53,7 +53,6 @@ async function ShopDetails({ params }: Props) {
               title="Shop details"
               items={[
                 { label: "Business / Shop name", value: shop.name },
-                { label: "Shop ID", value: shop.id },
                 { label: "Status", value: <StatusBadge status={shop.status} /> },
                 { label: "Branch manager", value: shop.manager },
                 {
@@ -93,6 +92,20 @@ async function ShopDetails({ params }: Props) {
                 })}
               </ul>
             </Card>
+
+            {(shop.documentNames?.length ?? 0) > 0 && (
+              <Card>
+                <CardHeader title="Documents" />
+                <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
+                  {shop.documentNames!.map((n) => (
+                    <li key={n} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                      <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{n}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
 
             {shop.notes && (
               <Card>
