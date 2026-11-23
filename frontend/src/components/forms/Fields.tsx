@@ -134,6 +134,7 @@ export function FileUploadField({
   multiple,
   hint = "Image, PDF or Excel · up to 10 MB",
   full = true,
+  showNames = true,
   onFiles,
 }: {
   label: string;
@@ -141,6 +142,8 @@ export function FileUploadField({
   multiple?: boolean;
   hint?: string;
   full?: boolean;
+  /** Set false when the parent renders its own list of chosen files. */
+  showNames?: boolean;
   onFiles?: (files: File[]) => void;
 }) {
   const id = useId();
@@ -155,7 +158,7 @@ export function FileUploadField({
         <Upload className="size-6 text-muted" aria-hidden="true" />
         <span className="text-sm font-semibold text-brand">Click to upload</span>
         <span className="text-xs text-muted">{hint}</span>
-        {names.length > 0 && <span className="mt-1 text-xs font-medium text-ink">{names.join(", ")}</span>}
+        {showNames && names.length > 0 && <span className="mt-1 text-xs font-medium text-ink">{names.join(", ")}</span>}
       </label>
       <input
         id={id}
@@ -167,6 +170,8 @@ export function FileUploadField({
           const files = Array.from(e.target.files ?? []);
           setNames(files.map((f) => f.name));
           onFiles?.(files);
+          // Clear so the same file can be picked again after being removed.
+          if (!showNames) e.target.value = "";
         }}
       />
     </div>

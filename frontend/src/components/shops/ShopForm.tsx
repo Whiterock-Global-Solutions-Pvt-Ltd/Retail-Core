@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { FileText, X } from "lucide-react";
 
 import {
   Alert,
   CheckboxChips,
+  FileUploadField,
   FormActions,
   FormSection,
   SelectField,
@@ -15,7 +17,6 @@ import {
 
 import { cn } from "@/lib/utils";
 import { WEEK_DAYS, type ShopRecord } from "@/lib/shops";
-import { mockShopRecords } from "@/lib/mock/data";
 
 const DAY_PRESETS = [
   { label: "Mon – Sat", days: WEEK_DAYS.slice(0, 6) },
@@ -29,6 +30,11 @@ interface ShopFormProps {
   shop?: ShopRecord;
 }
 
+function formatSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function sameDays(a: string[], b: string[]) {
   return a.length === b.length && a.every((d) => b.includes(d));
 }
@@ -39,30 +45,13 @@ function withoutKey(errors: FieldErrors, key: string): FieldErrors {
   return copy;
 }
 
-function validate(
-  data: Record<string, string>,
-  days: string[],
-  currentId?: string
-): FieldErrors {
+function validate(data: Record<string, string>, days: string[]): FieldErrors {
   const errors: FieldErrors = {};
 
-  const code = (data.code ?? "").trim().toUpperCase();
   const phone = (data.phone ?? "").replace(/[\s-]/g, "");
 
   if (!data.name?.trim()) {
     errors.name = "Enter the shop or branch name.";
-  }
-
-  if (!code) {
-    errors.code = "Enter a shop code.";
-  } else if (!/^[A-Z0-9-]{2,12}$/.test(code)) {
-    errors.code = "Use 2–12 letters, numbers or dashes.";
-  } else if (
-    mockShopRecords.some(
-      (s) => s.code.toUpperCase() === code && s.id !== currentId
-    )
-  ) {
-    errors.code = `${code} is already used by another shop.`;
   }
 
   if (!data.manager?.trim()) {
@@ -113,6 +102,7 @@ export function ShopForm({ shop }: ShopFormProps) {
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [documents, setDocuments] = useState<File[]>([]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -146,7 +136,7 @@ export function ShopForm({ shop }: ShopFormProps) {
       string
     >;
 
-    const found = validate(data, days, shop?.id);
+    const found = validate(data, days);
     setErrors(found);
 
     const firstInvalid = Object.keys(found)[0];
@@ -161,9 +151,9 @@ export function ShopForm({ shop }: ShopFormProps) {
     try {
       const payload = {
         ...data,
-        code: data.code.trim().toUpperCase(),
         phone: data.phone.trim(),
         working_days: WEEK_DAYS.filter((d) => days.includes(d)),
+        documents,
       };
 
       // TODO: Replace with your real API request.
@@ -220,21 +210,6 @@ export function ShopForm({ shop }: ShopFormProps) {
             />
 
             <TextField
-              label="Shop Code"
-              name="code"
-              required
-              placeholder="e.g. SM-003"
-              maxLength={12}
-              autoComplete="off"
-              defaultValue={shop?.code}
-              hint="Must be unique"
-              error={errors.code}
-              onInput={(e) => {
-                e.currentTarget.value = e.currentTarget.value.toUpperCase();
-              }}
-            />
-
-            <TextField
               label="Business / Shop Name"
               name="name"
               required
@@ -285,6 +260,63 @@ export function ShopForm({ shop }: ShopFormProps) {
               full
               placeholder="Enter street address"
               defaultValue={shop?.address}
+            />
+          </FormSection>
+
+          {/* DOCUMENTS */}
+          <FormSection
+            title="Documents"
+            description="Business registration, lease agreement, trade licence and similar files."
+          >
+            {documents.length > 0 && (
+              <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
+                {documents.map((file, i) => (
+                  <li
+                    key={`${file.name}-${file.size}-${file.lastModified}`}
+                    className="flex items-center gap-3 px-3 py-2.5 text-sm"
+                  >
+                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
+                    <span className="whitespace-nowrap text-xs text-muted">
+                      {formatSize(file.size)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDocuments((prev) => prev.filter((_, j) => j !== i));
+                        setDirty(true);
+                      }}
+                      className="rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-700"
+                      aria-label={`Remove ${file.name}`}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <FileUploadField
+              label={documents.length > 0 ? "Add more documents" : "Upload documents"}
+              accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
+              multiple
+              showNames={false}
+              hint="Select one or more files · PDF, image, Word or Excel · up to 10 MB each"
+              onFiles={(files) => {
+                setDocuments((prev) => [
+                  ...prev,
+                  ...files.filter(
+                    (f) =>
+                      !prev.some(
+                        (p) =>
+                          p.name === f.name &&
+                          p.size === f.size &&
+                          p.lastModified === f.lastModified
+                      )
+                  ),
+                ]);
+                setDirty(true);
+              }}
             />
           </FormSection>
         </div>
