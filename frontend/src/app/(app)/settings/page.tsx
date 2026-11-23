@@ -25,7 +25,6 @@ async function SettingsPageContent({ searchParams }: { searchParams: Promise<{ t
 
   return (
     <>
-      <PageHeader title="Settings" back={{ href: "/dashboard", label: "Back to dashboard" }} />
       {last && (
         <p className="m-0 -mt-3 text-[13px] text-muted">
           Last changed {formatDateTime(last.at)} by {last.userName}
