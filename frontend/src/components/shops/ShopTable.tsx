@@ -68,7 +68,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
     return rows.filter(
       (r) =>
         (filters.shop === "all" || r.name === filters.shop) &&
-        (!q || [r.code, r.name, r.manager, r.phone].some((v) => v.toLowerCase().includes(q))),
+        (!q || [r.id, r.name, r.manager, r.phone].some((v) => v.toLowerCase().includes(q))),
     );
   }, [rows, search, filters]);
 
@@ -84,7 +84,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
   function handleRowClick(e: MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement;
 
-    // Let links and buttons (code link, phone, Edit, Power, Delete) work normally
+    // Let links and buttons (Shop ID link, phone, Edit, Power, Delete) work normally
     if (target.closest("a, button, input, select, textarea, label")) return;
 
     // Don't navigate if the user is selecting text
@@ -100,11 +100,11 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
   }
   const columns: Column<ShopRecord>[] = [
     {
-      key: "code",
-      header: "Shop code",
+      key: "id",
+      header: "Shop ID",
       cell: (r) => (
         <Link href={`/shops/${r.id}`} className="font-semibold text-brand hover:text-brand-hover hover:underline">
-          {r.code}
+          {r.id}
         </Link>
       ),
     },
@@ -167,7 +167,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
           toolbar={
           <>
             <FilterBar
-              searchPlaceholder="Search by code, shop, manager or phone"
+              searchPlaceholder="Search by shop ID, shop, manager or phone"
               search={search}
               onSearchChange={(v) => {
                 setSearch(v);
@@ -234,7 +234,7 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         onClose={() => setToDelete(null)}
         onConfirm={confirmDelete}
         title="Delete shop?"
-        message={`${toDelete?.name ?? ""} (${toDelete?.code ?? ""}) will be removed. Sales, stock and staff records linked to it are kept for history. If the shop is only closed for a while, deactivate it instead.`}
+        message={`${toDelete?.name ?? ""} (${toDelete?.id ?? ""}) will be removed. Sales, stock and staff records linked to it are kept for history. If the shop is only closed for a while, deactivate it instead.`}
         confirmLabel="Delete shop"
         danger
       />

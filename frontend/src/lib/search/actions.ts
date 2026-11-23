@@ -84,7 +84,7 @@ export async function searchEverything(query: string): Promise<SearchResult[]> {
         href: `/suppliers/${s.id}`,
       })),
     ...shops
-      .filter((s) => inScope(scope, { businessId: s.businessId, shopId: s.id }) && has(s.name, s.code, s.business, s.city, s.manager))
+      .filter((s) => inScope(scope, { businessId: s.businessId, shopId: s.id }) && has(s.name, s.id, s.business, s.city, s.manager))
       .slice(0, PER_GROUP)
       .map((s): SearchResult => ({
         group: "Shops",

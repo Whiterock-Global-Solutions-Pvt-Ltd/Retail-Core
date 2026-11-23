@@ -53,7 +53,7 @@ async function ShopDetails({ params }: Props) {
               title="Shop details"
               items={[
                 { label: "Business / Shop name", value: shop.name },
-                { label: "Shop code", value: shop.code },
+                { label: "Shop ID", value: shop.id },
                 { label: "Status", value: <StatusBadge status={shop.status} /> },
                 { label: "Branch manager", value: shop.manager },
                 {

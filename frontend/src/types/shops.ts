@@ -3,7 +3,6 @@
 /** Full shop record used by Shop Management (list, details, add/edit). */
 export interface ShopRecord {
   id: string;
-  code: string;
   name: string;
   businessId: string;
   business: string;
