@@ -12,6 +12,7 @@ import { getExpenses } from "@/lib/expenses/data";
 import { getAttendance, getEmployees, getHolidays } from "@/lib/attendance/data";
 import { getAllPurchases, getSuppliers } from "@/lib/suppliers/data";
 import { balanceOf } from "@/lib/suppliers";
+import { isCounted } from "@/lib/sales";
 import { getShops } from "@/lib/shops/data";
 import { getUsers } from "@/lib/users/data";
 import { getNotifications } from "@/lib/notifications";
@@ -86,7 +87,7 @@ export interface DashboardData {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const counted = (s: SalesRecord) => s.status === "Saved";
+const counted = isCounted;
 const gross = (s: SalesRecord) => s.cash + s.card + s.other;
 const inRange = (d: string, from: string, to: string) => d >= from && d <= to;
 const compactLKR = (n: number) =>

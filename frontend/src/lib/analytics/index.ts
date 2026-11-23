@@ -15,6 +15,7 @@ import type {
   TableReport,
 } from "@/types/index";
 import { stockStatus, todayLocal } from "@/lib/stock";
+import type { SalesKind } from "@/types/index";
 
 type Lookup = {
   shopLabel: (shopId: string) => string;
@@ -65,6 +66,8 @@ type SalesRecord = {
   cash: number;
   card: number;
   other: number;
+  /** Missing = "Daily summary" */
+  kind?: SalesKind;
 };
 
 export interface ReportData {
@@ -173,7 +176,7 @@ export function filtersToQuery(f: ReportFilters): string {
 const inRange = (date: string, from: string, to: string) => date >= from && date <= to;
 
 /** Sales records that count: drafts and rejected records are left out of reports. */
-const counted = (s: SalesRecord) => !s.draft && s.status === "Saved";
+const counted = (s: SalesRecord) => !s.draft && s.status === "Saved" && (s.kind ?? "Daily summary") === "Daily summary";
 
 const salesAmount = (s: SalesRecord, pay: PaymentFilter) => (pay ? s[pay] : s.cash + s.card + s.other);
 

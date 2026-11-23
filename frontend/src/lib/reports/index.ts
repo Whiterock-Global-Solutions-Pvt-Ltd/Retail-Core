@@ -1,5 +1,6 @@
 import type { DailyReport, ReportInput, ReportNotes, ReportStatus, SalesRecord } from "@/types/index";
 import { todayLocal } from "@/lib/stock";
+import { kindOf } from "@/lib/sales";
 
 const addDays = (date: string, days: number) => {
   const result = new Date(`${date}T00:00:00Z`);
@@ -57,7 +58,7 @@ export const formatSignedLKR = (n: number) => (n > 0 ? `+${formatLKR(n)}` : n < 
 
 /** The daily sales record for a shop and date, if one has been entered. */
 export const findSalesRecord = (sales: SalesRecord[], shopId: string, date: string) =>
-  sales.find((s) => s.shop === shopId && s.date === date && s.status !== "Void");
+  sales.find((s) => s.shop === shopId && s.date === date && s.status !== "Void" && kindOf(s) === "Daily summary");
 
 /** Reports can be edited until a manager marks them Reviewed. */
 export const canEditReport = (r: Pick<DailyReport, "status">) => r.status !== "Reviewed";

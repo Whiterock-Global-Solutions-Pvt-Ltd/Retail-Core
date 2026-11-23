@@ -16,6 +16,9 @@ import { REVIEW_STATES, isCounted, kindOf, reviewOf, waitingOn } from "@/lib/sal
 const TABS = ["Sales records", "By business / shop", "Daily summary", "Monthly summary"] as const;
 type Tab = (typeof TABS)[number];
 
+/** The two tabs that list records one by one: bills on "Sales records", daily summaries on "Daily summary". */
+const LIST_KIND: Partial<Record<Tab, SalesKind>> = { "Sales records": "Bill", "Daily summary": "Daily summary" };
+
 const RANGES = [
   { label: "Last 7 days", days: 7 },
   { label: "Last 30 days", days: 30 },
@@ -32,11 +35,10 @@ interface Filters {
   pay: "" | PaymentMethod;
   status: "" | SalesStatus;
   review: ReviewFilter;
-  kind: "" | SalesKind;
   by: string;
 }
 
-const EMPTY_FILTERS: Filters = { shop: "", range: 7, pay: "", status: "", review: "", kind: "", by: "" };
+const EMPTY_FILTERS: Filters = { shop: "", range: 7, pay: "", status: "", review: "", by: "" };
 
 const REVIEW_OPTIONS: { value: ReviewFilter; label: string }[] = [
   { value: "", label: "All" },
@@ -81,7 +83,6 @@ function totalsBy(rows: SalesRecord[], keyOf: (r: SalesRecord) => string, labelO
 }
 
 function summarise(rows: SalesRecord[], tab: Tab): SummaryRow[] {
-  if (tab === "Daily summary") return totalsBy(rows, (r) => r.date, formatDate).sort((a, b) => b.key.localeCompare(a.key));
   if (tab === "Monthly summary") {
     return totalsBy(rows, (r) => r.date.slice(0, 7), formatMonth).sort((a, b) => b.key.localeCompare(a.key));
   }
@@ -122,12 +123,24 @@ export function SalesHistoryTable({
     setLastInitial(initialRecords);
     setRecords(initialRecords);
   }
+  const { user } = useApp();
+  const userId = user.id;
   const [filters, setFilters] = useState<Filters>(() => initialFilters(initialReview));
-  const [tab, setTab] = useState<Tab>("Sales records");
+  // From a review link (e.g. a notification) open the tab that has the matching records, summaries first.
+  const [tab, setTab] = useState<Tab>(() => {
+    if (!initialReview) return "Sales records";
+    const f = initialFilters(initialReview);
+    const matches = (kind: SalesKind) =>
+      initialRecords.some(
+        (r) =>
+          kindOf(r) === kind &&
+          (f.review === "mentions" ? waitingOn(r, userId) : r.status === "Saved" && reviewOf(r) === f.review),
+      );
+    return matches("Bill") && !matches("Daily summary") ? "Sales records" : "Daily summary";
+  });
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<string | null>(null);
   const today = useToday();
-  const { user } = useApp();
 
   /** One key per shop, so two shops with the same name in different businesses stay separate. */
 const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
@@ -151,7 +164,6 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
           (!filters.shop || shopKey(r) === filters.shop) &&
           (!filters.status || r.status === filters.status) &&
           (!filters.by || r.by === filters.by) &&
-          (!filters.kind || kindOf(r) === filters.kind) &&
           (!filters.pay || r[filters.pay] > 0) &&
           (!filters.review ||
             (filters.review === "mentions"
@@ -162,11 +174,17 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   }, [records, filters, today, user.id]);
 
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const listKind = LIST_KIND[tab];
+  const isList = listKind !== undefined;
+  const isBills = listKind === "Bill";
+  // List tabs show one kind of record; the total tabs add up saved daily summaries only.
+  const listRows = useMemo(() => (listKind ? filtered.filter((r) => kindOf(r) === listKind) : []), [filtered, listKind]);
+  const pages = Math.max(1, Math.ceil(listRows.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const start = (current - 1) * PAGE_SIZE;
-  const pageRows = filtered.slice(start, start + PAGE_SIZE);
-  const summary = tab === "Sales records" ? [] : summarise(filtered.filter(isCounted), tab);
+  const pageRows = listRows.slice(start, start + PAGE_SIZE);
+  const counted = filtered.filter(isCounted);
+  const summary = isList ? [] : summarise(counted, tab);
 
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -192,7 +210,10 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
               type="button"
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              onClick={() => {
+                setTab(t);
+                setPage(1);
+              }}
               className={`h-11 whitespace-nowrap border-0 border-b-2 bg-transparent px-3.5 text-sm ${
                 tab === t ? "border-brand font-semibold text-gray-900" : "border-transparent text-muted hover:text-gray-900"
               }`}
@@ -202,8 +223,8 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
           ))}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2.5 pb-2">
-          <button type="button" onClick={() => exportCsv(filtered)}
-            title="Download the records matching the current filters as CSV"
+          <button type="button" onClick={() => exportCsv(isList ? listRows : counted)}
+            title={isBills ? "Download the bills matching the current filters as CSV" : "Download the daily summaries matching the current filters as CSV"}
             className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
             Export
           </button>
@@ -214,7 +235,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
       <Card>
         {/* Filters */}
         {/* Responsive grid: 1 → 2 → 3 → 4 columns, all in one row on wide screens */}
-        <div className="grid grid-cols-1 items-end gap-3 border-b border-gray-200 pb-4 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-[repeat(7,minmax(0,1fr))_auto]">
+        <div className="grid grid-cols-1 items-end gap-3 border-b border-gray-200 pb-4 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
 
           <FilterSelect label="Business / Shop" value={filters.shop} onChange={(v) => update("shop", v)}
             options={[{ value: "", label: "All" }, ...options.shop]} />
@@ -224,8 +245,6 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
             options={[{ value: "", label: "All" }, { value: "cash", label: "Cash" }, { value: "card", label: "Card" }, { value: "other", label: "Other" }]} />
           <FilterSelect label="Status" value={filters.status} onChange={(v) => update("status", v as Filters["status"])}
             options={[{ value: "", label: "All" }, { value: "Draft", label: "Draft" }, { value: "Saved", label: "Saved" }, { value: "Void", label: "Void" }]} />
-          <FilterSelect label="Type" value={filters.kind} onChange={(v) => update("kind", v as Filters["kind"])}
-            options={[{ value: "", label: "All" }, { value: "Bill", label: "Bills" }, { value: "Daily summary", label: "Daily summaries" }]} />
           <FilterSelect label="Review" value={filters.review} onChange={(v) => update("review", v as ReviewFilter)}
             options={REVIEW_OPTIONS} />
           <FilterSelect label="Entered by" value={filters.by} onChange={(v) => update("by", v)}
@@ -238,17 +257,25 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
 
         {/* Table */}
         <div className="overflow-x-auto">
-          {tab === "Sales records" ? (
+          {isList ? (
             <table className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>Record / date</Th><Th>Business / Shop</Th><Th right>Total sales</Th>
+                  <Th>{isBills ? "Bill / date" : "Record / date"}</Th><Th>Business / Shop</Th>
+                  {isBills ? (
+                    <Th>Paid by</Th>
+                  ) : (
+                    <><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th></>
+                  )}
+                  <Th right>Total sales</Th>
                   <Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.length === 0 ? (
-                  <tr><td colSpan={6} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
+                  <tr><td colSpan={isBills ? 7 : 9} className="p-10 text-center text-muted">
+                    {isBills ? "No bills match these filters." : "No daily summaries match these filters."}
+                  </td></tr>
                 ) : (
                   pageRows.map((r) => {
                     const notes = r.thread?.length ?? 0;
@@ -257,14 +284,7 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
                     return (
                       <tr key={r.id} className={`border-t border-gray-100 tabular-nums hover:bg-gray-50/50 ${isVoid ? "text-muted" : ""}`}>
                         <td className="px-3 py-3">
-                          <p className="flex items-center gap-1.5">
-                            <span className={`font-semibold ${strike}`}>{r.id}</span>
-                            <span className={`rounded px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide ${
-                              kindOf(r) === "Bill" ? "bg-blue-50 text-blue-800" : "bg-gray-100 text-gray-600"
-                            }`}>
-                              {kindOf(r) === "Bill" ? "Bill" : "Summary"}
-                            </span>
-                          </p>
+                          <p className={`font-semibold ${strike}`}>{r.id}</p>
                           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                             <span className="whitespace-nowrap">{formatDate(r.date)}</span>
                             {notes > 0 && (
@@ -284,6 +304,15 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
                         <td className="px-3 py-3">
                           <p className="font-medium">{r.shop}</p>
                         </td>
+                        {isBills ? (
+                          <td className="px-3 py-3">{r.method ?? "–"}</td>
+                        ) : (
+                          <>
+                            <td className={`px-3 py-3 text-right ${strike}`}>{formatLKR(r.cash)}</td>
+                            <td className={`px-3 py-3 text-right ${strike}`}>{formatLKR(r.card)}</td>
+                            <td className={`px-3 py-3 text-right ${strike}`}>{formatLKR(r.other)}</td>
+                          </>
+                        )}
                         <td className={`px-3 py-3 text-right ${strike}`}>
                           <p className="font-semibold">{formatLKR(salesTotal(r))}</p>
                         </td>
@@ -317,14 +346,14 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
             <table className="w-full min-w-[800px] border-collapse text-sm">
               <thead>
                 <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>{tab === "By business / shop" ? "Business / Shop" : tab === "Daily summary" ? "Date" : "Month"}</Th>
-                  <Th right>Records</Th><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th>
+                  <Th>{tab === "By business / shop" ? "Business / Shop" : "Month"}</Th>
+                  <Th right>Daily summaries</Th><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th>
                   <Th right>Total</Th>
                 </tr>
               </thead>
               <tbody>
                 {summary.length === 0 ? (
-                  <tr><td colSpan={6} className="p-10 text-center text-muted">No sales records match these filters.</td></tr>
+                  <tr><td colSpan={6} className="p-10 text-center text-muted">No daily summaries match these filters.</td></tr>
                 ) : (
                   summary.map((s) => (
                     <tr key={s.key} className="border-t border-gray-100 tabular-nums">
@@ -345,14 +374,17 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-3.5 text-[13px] text-muted">
           <span>
-            {tab === "Sales records"
-              ? filtered.length
-                ? `Showing ${start + 1}–${start + pageRows.length} of ${filtered.length} records`
-                : "No records"
-              : `${plural(summary.length, tab === "By business / shop" ? "business / shop" : "group", tab === "By business / shop" ? "businesses / shops" : "groups")} from ${filtered.length} records`}
-            {" · "}Saved records are changed or voided with a reason, kept in their history
+            {isList
+              ? listRows.length
+                ? `Showing ${start + 1}–${start + pageRows.length} of ${plural(listRows.length, isBills ? "bill" : "daily summary", isBills ? "bills" : "daily summaries")}`
+                : isBills ? "No bills" : "No daily summaries"
+              : `${plural(summary.length, tab === "By business / shop" ? "business / shop" : "month", tab === "By business / shop" ? "businesses / shops" : "months")} from ${plural(counted.length, "saved daily summary", "saved daily summaries")}`}
+            {" · "}
+            {isBills
+              ? "Bills take products out of stock; sales money comes from daily summaries"
+              : "Saved records are changed or voided with a reason, kept in their history"}
           </span>
-          {tab === "Sales records" && (
+          {isList && (
             <div className="flex gap-2">
               <PagerButton disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</PagerButton>
               <PagerButton disabled={current >= pages} onClick={() => setPage(current + 1)}>Next</PagerButton>

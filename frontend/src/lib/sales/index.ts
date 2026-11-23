@@ -14,8 +14,13 @@ export const REVIEW_STATES: ReviewState[] = ["Not reviewed", "Reviewed", "Needs 
 export const reviewOf = (r: Pick<SalesRecord, "review">): ReviewState => r.review ?? "Not reviewed";
 export const kindOf = (r: Pick<SalesRecord, "kind">): SalesKind => r.kind ?? "Daily summary";
 
-/** Only Saved records count in totals, reports and the dashboard. */
-export const isCounted = (r: Pick<SalesRecord, "status">) => r.status === "Saved";
+/**
+ * Only Saved daily summaries count in sales totals, reports and the dashboard.
+ * Bills (New sale) only take products out of stock — the day's money is in the daily summary,
+ * so counting bills too would add the same sales twice.
+ */
+export const isCounted = (r: Pick<SalesRecord, "status" | "kind">) =>
+  r.status === "Saved" && kindOf(r) === "Daily summary";
 
 export const linesTotal = (lines: Pick<SaleLine, "quantity" | "unitPrice">[] = []) =>
   Math.round(lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) * 100) / 100;
