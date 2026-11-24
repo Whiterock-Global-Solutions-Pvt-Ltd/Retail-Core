@@ -9,6 +9,8 @@ export interface Column<T> {
   cell?: (row: T) => ReactNode;
   align?: "left" | "right" | "center";
   className?: string;
+  /** Hide the whole column (header and cells) on screens narrower than this, to avoid sideways scrolling. */
+  hideBelow?: "md" | "lg" | "xl" | "2xl";
 }
 
 interface DataTableProps<T> {
@@ -27,6 +29,8 @@ interface DataTableProps<T> {
 }
 
 const alignClass = { left: "text-left", right: "text-right", center: "text-center" };
+// Full class names so Tailwind keeps them
+const hideClass = { md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", "2xl": "hidden 2xl:table-cell" };
 
 export function DataTable<T>({
   columns,
@@ -46,7 +50,7 @@ export function DataTable<T>({
           <thead>
             <tr className="bg-gray-50 text-xs uppercase tracking-wide text-muted">
               {columns.map((c) => (
-                <th key={c.key} scope="col" className={cn("whitespace-nowrap px-3.5 py-3 font-semibold", alignClass[c.align ?? "left"])}>
+                <th key={c.key} scope="col" className={cn("whitespace-nowrap px-3.5 py-3 font-semibold", alignClass[c.align ?? "left"], c.hideBelow && hideClass[c.hideBelow])}>
                   {c.header}
                 </th>
               ))}
@@ -68,7 +72,7 @@ export function DataTable<T>({
               rows.map((row) => (
                 <tr key={getRowId(row)} className="border-t border-gray-100 hover:bg-gray-50/60">
                   {columns.map((c) => (
-                    <td key={c.key} className={cn("px-3.5 py-3.5", alignClass[c.align ?? "left"], c.className)}>
+                    <td key={c.key} className={cn("px-3.5 py-3.5", alignClass[c.align ?? "left"], c.className, c.hideBelow && hideClass[c.hideBelow])}>
                       {c.cell ? c.cell(row) : String((row as Record<string, unknown>)[c.key] ?? "")}
                     </td>
                   ))}

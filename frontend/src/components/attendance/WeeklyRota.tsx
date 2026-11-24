@@ -8,15 +8,12 @@ import {
   Button,
   CalculatedField,
   Card,
-  CellStack,
-  DataTable,
   Modal,
   SelectField,
   StatCard,
   StatGrid,
   TextField,
   useApp,
-  type Column,
   type Tone,
 } from "@/components";
 import { cn } from "@/lib/utils";
@@ -26,6 +23,13 @@ import { formatDuration, inScope, spanMinutes, type Employee, type HolidayRecord
 import { Drawer } from "../ui/Drawer";
 
 const SHIFT_TONE: Record<ShiftStatus, Tone> = { Scheduled: "info", Completed: "success", Missed: "danger", Cancelled: "neutral" };
+/** Small status dot used when the columns are too narrow for the label. */
+const SHIFT_DOT: Record<ShiftStatus, string> = {
+  Scheduled: "bg-brand",
+  Completed: "bg-green-600",
+  Missed: "bg-red-600",
+  Cancelled: "bg-gray-400",
+};
 const SHIFT_STATUSES: ShiftStatus[] = ["Scheduled", "Completed", "Missed", "Cancelled"];
 
 /** Scheduled working time of a shift: (end − start) − break. Cancelled shifts count as 0. */
@@ -39,19 +43,22 @@ interface WeeklyRotaProps {
 
 export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaProps) {
   const today = useToday();
-  const { businessId, shopId, user } = useApp();
+  const { businessId, shopId, shops, user } = useApp();
   const [pickedWeek, setPickedWeek] = useState("");
   const weekStart = pickedWeek || (today ? mondayOf(today) : "");
   const [shifts, setShifts] = useState(initialShifts);
   const [editing, setEditing] = useState<{ shift?: RotaShift; employeeId?: string; date?: string } | null>(null);
   const [flash, setFlash] = useState("");
+  const [shopFilter, setShopFilter] = useState("all");
 
   if (!weekStart) {
     return <Card><p className="text-sm text-muted">Loading this week&apos;s rota…</p></Card>;
   }
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const team = employees.filter((e) => e.status === "Active" && inScope(e, businessId, shopId));
+  const scopedTeam = employees.filter((e) => e.status === "Active" && inScope(e, businessId, shopId));
+  // Business / Shop filter: the rota, totals and "Copy previous week" follow it
+  const team = scopedTeam.filter((e) => shopFilter === "all" || e.shopId === shopFilter);
   const weekShifts = shifts.filter((s) => s.weekStart === weekStart && team.some((e) => e.id === s.employeeId));
 
   const onLeave = (employeeId: string, date: string) =>
@@ -89,61 +96,67 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
     setFlash("Shift removed.");
   }
 
-  const columns: Column<Employee>[] = [
-    { key: "employee", header: "Employee", cell: (e) => <CellStack primary={e.name} secondary={`${e.shareCode} · ${e.role}`} /> },
-    ...days.map(
-      (day): Column<Employee> => ({
-        key: day,
-        header: formatDay(day),
-        cell: (e) => {
-          const shift = weekShifts.find((s) => s.employeeId === e.id && s.date === day);
-          const leave = onLeave(e.id, day);
-          if (shift) {
-            return (
-              <button
-                type="button"
-                onClick={() => setEditing({ shift })}
-                className={cn(
-                  "flex w-full flex-col items-start gap-1 rounded-lg border px-2 py-1.5 text-left text-xs hover:border-brand",
-                  shift.status === "Cancelled" ? "border-dashed border-line text-muted line-through" : "border-line bg-surface",
-                )}
-                aria-label={`Edit shift for ${e.name} on ${formatDay(day)}`}
-              >
-                <span className="font-semibold tabular-nums">
-                  {shift.start}–{shift.end}
-                </span>
-                <Badge tone={SHIFT_TONE[shift.status]}>{shift.status}</Badge>
-              </button>
-            );
-          }
-          if (leave) return <Badge tone="info">{leave.status === "Pending" ? "Leave requested" : "On leave"}</Badge>;
-          const past = !!today && day < today;
-          return past ? (
-            <span className="text-xs text-muted">—</span>
+  const totalFor = (e: Employee) =>
+    formatDuration(weekShifts.filter((s) => s.employeeId === e.id).reduce((sum, s) => sum + shiftMinutes(s), 0));
+
+  /** One day for one employee: the shift (click to edit), leave, "—" for past days, or + to add. */
+  function dayCell(e: Employee, day: string, wide = false) {
+    const shift = weekShifts.find((s) => s.employeeId === e.id && s.date === day);
+    const leave = onLeave(e.id, day);
+    if (shift) {
+      return (
+        <button
+          type="button"
+          onClick={() => setEditing({ shift })}
+          title={`${shift.start}–${shift.end} · ${shift.status}`}
+          className={cn(
+            "flex w-full min-w-0 rounded-lg border px-1.5 py-1.5 text-left text-xs hover:border-brand",
+            wide ? "items-center justify-between gap-2" : "flex-col items-start gap-1",
+            shift.status === "Cancelled" ? "border-dashed border-line text-muted line-through" : "border-line bg-surface",
+          )}
+          aria-label={`Edit shift for ${e.name} on ${formatDay(day)}`}
+        >
+          {/* Start and end wrap onto two lines when the column is narrow */}
+          <span className="flex flex-wrap font-semibold tabular-nums leading-tight">
+            <span>{shift.start}–</span>
+            <span>{shift.end}</span>
+          </span>
+          {wide ? (
+            <Badge tone={SHIFT_TONE[shift.status]}>{shift.status}</Badge>
           ) : (
-            <button
-              type="button"
-              onClick={() => setEditing({ employeeId: e.id, date: day })}
-              className="flex h-12 w-full items-center justify-center rounded-lg border border-dashed border-line text-muted hover:border-brand hover:text-brand"
-              aria-label={`Add shift for ${e.name} on ${formatDay(day)}`}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-            </button>
-          );
-        },
-      }),
-    ),
-    {
-      key: "total",
-      header: "Total",
-      align: "right",
-      cell: (e) => (
-        <span className="font-semibold">
-          {formatDuration(weekShifts.filter((s) => s.employeeId === e.id).reduce((sum, s) => sum + shiftMinutes(s), 0))}
-        </span>
-      ),
-    },
-  ];
+            <>
+              {/* Full label on wide screens, a coloured dot when the columns are narrow */}
+              <span className="hidden xl:block">
+                <Badge tone={SHIFT_TONE[shift.status]}>{shift.status}</Badge>
+              </span>
+              <span className={cn("size-2 rounded-full xl:hidden", SHIFT_DOT[shift.status])} aria-hidden="true" />
+              <span className="sr-only xl:hidden">{shift.status}</span>
+            </>
+          )}
+        </button>
+      );
+    }
+    if (leave) return <Badge tone="info">{leave.status === "Pending" ? "Leave asked" : "On leave"}</Badge>;
+    const past = !!today && day < today;
+    return past ? (
+      <span className="text-xs text-muted">—</span>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setEditing({ employeeId: e.id, date: day })}
+        className={cn(
+          "flex w-full items-center justify-center rounded-lg border border-dashed border-line text-muted hover:border-brand hover:text-brand",
+          wide ? "h-9" : "h-12",
+        )}
+        aria-label={`Add shift for ${e.name} on ${formatDay(day)}`}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+      </button>
+    );
+  }
+
+  // ["Mon", "23", "Nov"] for each day, for the short column headers
+  const dayNames = days.map((d) => formatDay(d).split(" "));
 
   return (
     <>
@@ -162,25 +175,123 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
         <span className="text-sm font-semibold">
           Week starting {formatDay(weekStart)} – {formatDay(days[6])}
         </span>
-        <Button variant="secondary" size="sm" className="ml-auto" icon={<Copy className="size-4" aria-hidden="true" />} onClick={copyPreviousWeek}>
+        <select
+          aria-label="Business / Shop"
+          value={shopFilter}
+          onChange={(e) => setShopFilter(e.target.value)}
+          className="h-9 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink sm:ml-auto"
+        >
+          <option value="all">All shops</option>
+          {shops
+            .filter((s) => scopedTeam.some((e) => e.shopId === s.id))
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+        </select>
+        <Button variant="secondary" size="sm" icon={<Copy className="size-4" aria-hidden="true" />} onClick={copyPreviousWeek}>
           Copy previous week
         </Button>
       </div>
       
       {flash && <Alert tone="success">{flash}</Alert>}
 
-      <DataTable
-        columns={columns}
-        rows={team}
-        getRowId={(e) => e.id}
-        minWidth={1250}
-        emptyMessage="No employees in the selected business or shop."
-        footer={
-          <p className="border-t border-line px-4 py-3 text-[13px] text-muted">
+      <Card padded={false} className="gap-0 overflow-hidden">
+        {team.length === 0 ? (
+          <p className="m-0 px-4 py-12 text-center text-sm text-muted">No employees in the selected business or shop.</p>
+        ) : (
+          <>
+            {/* Medium screens and up: the whole week fits the width, no sideways scrolling */}
+            <table className="hidden w-full table-fixed border-collapse text-sm md:table">
+              <colgroup>
+                <col className="w-36 lg:w-40 xl:w-48" />
+                {days.map((d) => (
+                  <col key={d} />
+                ))}
+                <col className="w-16 xl:w-20" />
+              </colgroup>
+              <thead>
+                <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
+                  <th scope="col" className="px-3 py-3 font-semibold">Employee</th>
+                  {days.map((d, i) => (
+                    <th
+                      key={d}
+                      scope="col"
+                      className={cn("px-1.5 py-2 font-semibold", d === today && "bg-brand/10 text-brand")}
+                    >
+                      <span className="block">{dayNames[i][0]}</span>
+                      <span className="block whitespace-nowrap text-[11px] font-medium normal-case">
+                        {dayNames[i][1]} {dayNames[i][2]}
+                      </span>
+                    </th>
+                  ))}
+                  <th scope="col" className="px-3 py-3 text-right font-semibold">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {team.map((e) => (
+                  <tr key={e.id} className="border-t border-line align-middle">
+                    <td className="px-3 py-2.5">
+                      <p className="m-0 truncate font-medium" title={e.name}>{e.name}</p>
+                      <p className="m-0 truncate text-xs text-muted" title={`${e.shareCode} · ${e.role}`}>
+                        {e.shareCode} · {e.role}
+                      </p>
+                    </td>
+                    {days.map((d) => (
+                      <td key={d} className={cn("px-1 py-2", d === today && "bg-brand/5")}>
+                        {dayCell(e, d)}
+                      </td>
+                    ))}
+                    <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{totalFor(e)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Phones: one card per employee, days listed down the card */}
+            <ul className="m-0 flex list-none flex-col divide-y divide-line p-0 md:hidden">
+              {team.map((e) => (
+                <li key={e.id} className="px-4 py-3">
+                  <div className="mb-2 flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="m-0 truncate font-medium">{e.name}</p>
+                      <p className="m-0 truncate text-xs text-muted">
+                        {e.shareCode} · {e.role}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{totalFor(e)}</span>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {days.map((d, i) => (
+                      <div key={d} className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
+                        <span className={cn("text-xs", d === today ? "font-semibold text-brand" : "text-muted")}>
+                          {dayNames[i][0]} {dayNames[i][1]}
+                        </span>
+                        {dayCell(e, d, true)}
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-4 py-3 text-[13px] text-muted">
+          <p className="m-0">
             Click a shift to change it, or <Plus className="inline size-3.5" aria-label="plus" /> to add one. Hours = (end − start) − break.
           </p>
-        }
-      />
+          {/* Colour key for the dots shown on narrower screens */}
+          <span className="hidden items-center gap-3 md:flex xl:hidden">
+            {SHIFT_STATUSES.map((st) => (
+              <span key={st} className="inline-flex items-center gap-1.5">
+                <span className={cn("size-2 rounded-full", SHIFT_DOT[st])} aria-hidden="true" />
+                {st}
+              </span>
+            ))}
+          </span>
+        </div>
+      </Card>
 
       {editing && (
         <ShiftModal

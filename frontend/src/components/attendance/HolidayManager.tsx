@@ -27,7 +27,7 @@ import { useToday } from "@/lib/utils/use-today";
 import { HOLIDAY_TYPES, inScope, type Employee, type HolidayRecord, type HolidayType } from "@/lib/attendance";
 import { AttendanceTabs } from "./AttendanceTabs";
 
-const EMPTY_FILTERS: Record<string, string> = { type: "all", status: "all" };
+const EMPTY_FILTERS: Record<string, string> = { shop: "all", type: "all", status: "all" };
 
 export function HolidayManager({ employees, initialHolidays }: { employees: Employee[]; initialHolidays: HolidayRecord[] }) {
   const today = useToday();
@@ -48,6 +48,7 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
   const filtered = scoped
     .filter(
       (h) =>
+        (filters.shop === "all" || h.shopId === filters.shop) &&
         (filters.type === "all" || h.type === filters.type) &&
         (filters.status === "all" || h.status === filters.status) &&
         (!q || `${h.id} ${nameOf(h.employeeId)?.name} ${h.reason}`.toLowerCase().includes(q)),
@@ -66,6 +67,11 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
   }
 
   const filterDefs: FilterDef[] = [
+    {
+      name: "shop",
+      label: "Business / Shop",
+      options: [{ value: "all", label: "All shops" }, ...shops.filter((s) => scoped.some((h) => h.shopId === s.id)).map((s) => ({ value: s.id, label: s.name }))],
+    },
     { name: "type", label: "Holiday type", options: [{ value: "all", label: "All" }, ...HOLIDAY_TYPES.map((t) => ({ value: t, label: t }))] },
     { name: "status", label: "Status", options: ["all", "Pending", "Approved", "Rejected"].map((v) => ({ value: v, label: v === "all" ? "All" : v })) },
   ];

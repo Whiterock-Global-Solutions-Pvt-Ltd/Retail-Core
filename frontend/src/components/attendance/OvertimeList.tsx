@@ -25,9 +25,10 @@ import {
   type Employee,
   type OvertimeRow,
 } from "@/lib/attendance";
+import { AttendanceTabs } from "./AttendanceTabs";
 
 const PAGE_SIZE = 15;
-const EMPTY_FILTERS: Record<string, string> = { month: "all", employee: "all", approval: "all" };
+const EMPTY_FILTERS: Record<string, string> = { month: "all", shop: "all", employee: "all", approval: "all" };
 
 export function OvertimeList({ employees, records }: { employees: Employee[]; records: AttendanceRecord[] }) {
   const { businessId, shopId, shops } = useApp();
@@ -44,6 +45,7 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
   const filtered = scoped.filter(
     (r) =>
       (filters.month === "all" || r.date.startsWith(filters.month)) &&
+      (filters.shop === "all" || r.shopId === filters.shop) &&
       (filters.employee === "all" || r.employee.id === filters.employee) &&
       (filters.approval === "all" || r.approval === filters.approval) &&
       (!search.trim() ||
@@ -61,11 +63,23 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
       options: [{ value: "all", label: "All" }, ...months.map((m) => ({ value: m, label: monthLabel(m) }))],
     },
     {
+      name: "shop",
+      label: "Business / Shop",
+      // Only shops that have overtime
+      options: [
+        { value: "all", label: "All shops" },
+        ...shops.filter((s) => scoped.some((r) => r.shopId === s.id)).map((s) => ({ value: s.id, label: s.name })),
+      ],
+    },
+    {
       name: "employee",
       label: "Employee",
+      // Narrowed to the chosen shop
       options: [
         { value: "all", label: "All" },
-        ...employees.filter((e) => inScope(e, businessId, shopId)).map((e) => ({ value: e.id, label: e.name })),
+        ...employees
+          .filter((e) => inScope(e, businessId, shopId) && (filters.shop === "all" || e.shopId === filters.shop))
+          .map((e) => ({ value: e.id, label: e.name })),
       ],
     },
     {
@@ -138,6 +152,19 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
 
   return (
     <>
+      {/* Tabs drawn here so "Overtime rules" can sit at the right end of the tab row */}
+      <AttendanceTabs
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Info className="size-4" aria-hidden="true" />}
+            onClick={() => setShowRules(true)}
+          >
+            Overtime rules
+          </Button>
+        }
+      />
       <DataTable
         columns={columns}
         rows={pageRows}
@@ -154,7 +181,12 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
             filters={filterDefs}
             values={filters}
             onChange={(name, value) => {
-              setFilters((f) => ({ ...f, [name]: value }));
+              setFilters((f) => {
+                const next = { ...f, [name]: value };
+                // A new shop clears an employee who works elsewhere
+                if (name === "shop" && value !== "all" && employees.find((e) => e.id === f.employee)?.shopId !== value) next.employee = "all";
+                return next;
+              });
               setPage(1);
             }}
             onClear={() => {
@@ -162,15 +194,6 @@ export function OvertimeList({ employees, records }: { employees: Employee[]; re
               setSearch("");
               setPage(1);
             }}
-            actions={
-              <Button
-                variant="secondary"
-                icon={<Info className="size-4" aria-hidden="true" />}
-                onClick={() => setShowRules(true)}
-              >
-                Overtime rules
-              </Button>
-            }
           />
         }
         footer={

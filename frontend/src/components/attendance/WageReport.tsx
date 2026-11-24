@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Download, Info, Send } from "lucide-react";
+import { Check, Download, Info, Send, Undo2 } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -48,8 +48,11 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
   const [approvals, setApprovals] = useState(initialApprovals);
   const [flash, setFlash] = useState("");
   const [showRules, setShowRules] = useState(false);
+  const [shopFilter, setShopFilter] = useState("all");
 
-  const team = employees.filter((e) => inScope(e, businessId, shopId));
+  const scopedTeam = employees.filter((e) => inScope(e, businessId, shopId));
+  // Business / Shop filter: the table, totals, approvals and CSV follow it
+  const team = scopedTeam.filter((e) => shopFilter === "all" || e.shopId === shopFilter);
   const rows = team.map((e) => buildWageRow(e, period, records, approvals, advances));
 
   // Group by branch (shop), in the same order as the shop list
@@ -67,9 +70,8 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
       ...prev,
       ...Object.fromEntries(list.map((r) => [`${r.employee.id}|${period}`, status])),
     }));
-    setFlash(
-      `${list.length} wage record${list.length > 1 ? "s" : ""} ${status === "Pending" ? "sent for approval" : "approved"}.`,
-    );
+    const what = list.length === 1 ? `Wages for ${list[0].employee.name}` : `${list.length} wage records`;
+    setFlash(`${what} ${status === "Pending" ? "sent for approval" : status === "Approved" ? "approved" : "sent back to draft"}.`);
   }
 
   function exportCsv() {
@@ -202,6 +204,18 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
         <div className="flex flex-wrap items-end gap-3 px-5 pb-4 pt-4">
           <div className="w-52">
             <SelectField
+              label="Business / Shop"
+              name="shop"
+              value={shopFilter}
+              onChange={(e) => setShopFilter(e.target.value)}
+              options={[
+                { value: "all", label: "All shops" },
+                ...shops.filter((s) => scopedTeam.some((e) => e.shopId === s.id)).map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
+          </div>
+          <div className="w-52">
+            <SelectField
               label="Payment period"
               name="period"
               value={period}
@@ -300,15 +314,36 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
                 </div>
               </div>
             }
-            actions={(r) =>
-              r.approval === "Pending" && canApprove ? (
-                <IconButton
-                  label={`Approve wages for ${r.employee.name}`}
-                  icon={<Check className="size-4" />}
-                  onClick={() => setStatus([r], "Approved")}
-                />
-              ) : null
-            }
+            // One employee at a time: Draft → send for approval → a manager approves
+            actions={(r) => (
+              <div className="inline-flex gap-1.5">
+                {r.approval === "Draft" && (
+                  <IconButton
+                    label={`Send wages for ${r.employee.name} for approval`}
+                    icon={<Send className="size-4" />}
+                    onClick={() => setStatus([r], "Pending")}
+                  />
+                )}
+                {r.approval === "Pending" && canApprove && (
+                  <>
+                    <IconButton
+                      label={`Approve wages for ${r.employee.name}`}
+                      icon={<Check className="size-4" />}
+                      onClick={() => setStatus([r], "Approved")}
+                    />
+                    <IconButton
+                      label={`Send wages for ${r.employee.name} back to draft`}
+                      tone="danger"
+                      icon={<Undo2 className="size-4" />}
+                      onClick={() => setStatus([r], "Draft")}
+                    />
+                  </>
+                )}
+                {r.approval === "Pending" && !canApprove && (
+                  <span className="whitespace-nowrap text-xs text-muted">Waiting for a manager</span>
+                )}
+              </div>
+            )}
           />
         );
       })}

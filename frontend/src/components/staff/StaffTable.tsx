@@ -28,7 +28,7 @@ import { EMPLOYMENT_TYPES, wageLabel, type StaffMember } from "@/lib/staff";
 import { StaffAvatar } from "./StaffAvatar";
 
 const PAGE_SIZE = 10;
-const EMPTY_FILTERS: Record<string, string> = { position: "all", type: "all", status: "Active" };
+const EMPTY_FILTERS: Record<string, string> = { shop: "all", position: "all", type: "all", status: "Active" };
 
 interface StaffTableProps {
   initialRows: StaffMember[];
@@ -54,6 +54,7 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
     const q = search.trim().toLowerCase();
     return scoped.filter(
       (r) =>
+        (filters.shop === "all" || r.shopId === filters.shop) &&
         (filters.position === "all" || r.role === filters.position) &&
         (filters.type === "all" || r.employmentType === filters.type) &&
         (filters.status === "all" || r.status === filters.status) &&
@@ -69,7 +70,11 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
   const newThisMonth = today ? active.filter((r) => r.joiningDate.startsWith(today.slice(0, 7))).length : "–";
   const temporary = active.filter((r) => r.employmentType === "Temporary").length;
 
+  // Only shops that have staff in the current scope
+  const staffShops = shops.filter((s) => scoped.some((r) => r.shopId === s.id));
+
   const filterDefs: FilterDef[] = [
+    { name: "shop", label: "Business / Shop", options: [{ value: "all", label: "All shops" }, ...staffShops.map((s) => ({ value: s.id, label: s.name }))] },
     { name: "position", label: "Job position", options: [{ value: "all", label: "All" }, ...positions.map((p) => ({ value: p, label: p }))] },
     { name: "type", label: "Employment type", options: [{ value: "all", label: "All" }, ...EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t }))] },
     {

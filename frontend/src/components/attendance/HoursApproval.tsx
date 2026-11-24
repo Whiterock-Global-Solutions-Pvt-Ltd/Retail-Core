@@ -31,13 +31,14 @@ import {
   type Employee,
 } from "@/lib/attendance";
 import { AuditHistoryModal } from "./AuditHistoryModal";
+import { AttendanceTabs } from "./AttendanceTabs";
 
 export function HoursApproval({ employees, initialRecords }: { employees: Employee[]; initialRecords: AttendanceRecord[] }) {
   const { businessId, shopId, shops, user, can } = useApp();
   const canApprove = can("approve_attendance");
 
   const [records, setRecords] = useState(initialRecords);
-  const [filters, setFilters] = useState<Record<string, string>>({ approval: "Pending" });
+  const [filters, setFilters] = useState<Record<string, string>>({ shop: "all", approval: "Pending" });
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejecting, setRejecting] = useState<AttendanceRecord[] | null>(null);
@@ -51,6 +52,7 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
     .filter(
       (r) =>
         r.approval === filters.approval &&
+        (filters.shop === "all" || r.shopId === filters.shop) &&
         (!q || `${r.id} ${byId.get(r.employeeId)?.name} ${byId.get(r.employeeId)?.shareCode}`.toLowerCase().includes(q)),
     )
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -95,6 +97,11 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
   }
 
   const filterDefs: FilterDef[] = [
+    {
+      name: "shop",
+      label: "Business / Shop",
+      options: [{ value: "all", label: "All shops" }, ...shops.filter((s) => scoped.some((r) => r.shopId === s.id)).map((s) => ({ value: s.id, label: s.name }))],
+    },
     { name: "approval", label: "Show", options: ["Pending", "Approved", "Rejected"].map((v) => ({ value: v, label: v })) },
   ];
 
@@ -103,7 +110,7 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
       ? [
           {
             key: "select",
-            header: "Select",
+            header: "",
             cell: (r: AttendanceRecord) => (
               <input
                 type="checkbox"
@@ -121,35 +128,95 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
       header: "Employee",
       cell: (r) => <CellStack primary={byId.get(r.employeeId)?.name ?? r.employeeId} secondary={`${byId.get(r.employeeId)?.shareCode} · ${shops.find((s) => s.id === r.shopId)?.name}`} />,
     },
-    { key: "date", header: "Date", cell: (r) => <span className="whitespace-nowrap">{formatDay(r.date)}</span> },
-    { key: "times", header: "Clock-in / out", cell: (r) => (r.clockIn ? `${r.clockIn} – ${r.clockOut ?? "…"}` : "—") },
-    { key: "break", header: "Break", align: "right", cell: (r) => (r.clockIn ? `${r.breakMinutes} min` : "—") },
-    { key: "worked", header: "Worked", align: "right", cell: (r) => <span className="font-semibold">{formatDuration(workedMinutes(r))}</span> },
+    // Related details share one cell so the table fits the screen without scrolling sideways
     {
-      key: "overtime",
-      header: "Overtime",
+      key: "date",
+      header: "Date / times",
+      cell: (r) => (
+        <CellStack
+          primary={<span className="whitespace-nowrap">{formatDay(r.date)}</span>}
+          secondary={
+            <span className="whitespace-nowrap">
+              {r.clockIn ? `${r.clockIn}–${r.clockOut ?? "…"} · break ${r.breakMinutes}m` : "No clock times"}
+            </span>
+          }
+        />
+      ),
+    },
+    {
+      key: "worked",
+      header: "Worked",
       align: "right",
       cell: (r) => {
         const ot = overtimeMinutes(workedMinutes(r));
-        return ot ? <span className="font-semibold text-green-700">{formatDuration(ot)}</span> : "—";
+        return (
+          <CellStack
+            primary={<span className="whitespace-nowrap font-semibold">{formatDuration(workedMinutes(r))}</span>}
+            secondary={ot ? <span className="whitespace-nowrap font-medium text-green-700">+{formatDuration(ot)} OT</span> : undefined}
+          />
+        );
       },
     },
-    { key: "status", header: "Status", cell: (r) => <StatusBadge status={r.status} /> },
-    { key: "submittedBy", header: "Submitted by", cell: (r) => <CellStack primary={r.submittedBy} secondary={r.notes} /> },
     {
-      key: "changes",
-      header: "Changes",
-      cell: (r) =>
-        r.history.length > 1 ? (
-          <span className="whitespace-nowrap text-xs font-medium text-amber-700">Edited {r.history.length - 1}×</span>
-        ) : (
-          <span className="text-xs text-muted">None</span>
-        ),
+      key: "status",
+      header: "Status",
+      cell: (r) => (
+        <div className="flex flex-col items-start gap-0.5" title={r.notes}>
+          <StatusBadge status={r.status} />
+          {/* "Submitted by" has its own column on wide screens */}
+          <span className="whitespace-nowrap text-xs text-muted xl:hidden">by {r.submittedBy}</span>
+          {r.history.length > 1 && (
+            <span className="whitespace-nowrap text-xs font-medium text-amber-700" title="Changed after it was submitted. See its history.">
+              Edited {r.history.length - 1}×
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "submittedBy",
+      header: "Submitted by / notes",
+      hideBelow: "xl",
+      cell: (r) => (
+        <div className="max-w-56" title={r.notes}>
+          <CellStack primary={r.submittedBy} secondary={r.notes ? <span className="line-clamp-2">{r.notes}</span> : undefined} />
+        </div>
+      ),
     },
   ];
 
+  const canDecide = filters.approval === "Pending" && canApprove && rows.length > 0;
+
   return (
     <>
+      {/* Tabs drawn here so Approve / Reject selected sit at the right end of the tab row */}
+      <AttendanceTabs
+        actions={
+          canDecide ? (
+            <>
+              <Button
+                size="sm"
+                icon={<Check className="size-4" aria-hidden="true" />}
+                disabled={selectedRows.length === 0}
+                title={selectedRows.length ? undefined : "Tick records in the table first"}
+                onClick={() => decide(selectedRows, "Approved")}
+              >
+                Approve selected{selectedRows.length ? ` (${selectedRows.length})` : ""}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                icon={<X className="size-4" aria-hidden="true" />}
+                disabled={selectedRows.length === 0}
+                title={selectedRows.length ? undefined : "Tick records in the table first"}
+                onClick={() => setRejecting(selectedRows)}
+              >
+                Reject selected{selectedRows.length ? ` (${selectedRows.length})` : ""}
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
       {flash && <Alert tone="success">{flash}</Alert>}
       {!canApprove && <Alert tone="warning">You can see submitted hours, but only managers with attendance approval rights can approve them.</Alert>}
 
@@ -157,7 +224,7 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
         columns={columns}
         rows={rows}
         getRowId={(r) => r.id}
-        minWidth={1250}
+        minWidth={620}
         toolbar={
           <>
             <FilterBar
@@ -171,40 +238,23 @@ export function HoursApproval({ employees, initialRecords }: { employees: Employ
                 setSelected(new Set());
               }}
               onClear={() => {
-                setFilters({ approval: "Pending" });
+                setFilters({ shop: "all", approval: "Pending" });
                 setSearch("");
               }}
+              actions={
+                canDecide ? (
+                  <div className="flex items-center gap-2.5">
+                    <span className="whitespace-nowrap text-[13px] text-muted">{selectedRows.length} selected</span>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setSelected(allOnPageSelected ? new Set() : new Set(rows.map((r) => r.id)))}
+                    >
+                      {allOnPageSelected ? "Clear selection" : `Select all (${rows.length})`}
+                    </Button>
+                  </div>
+                ) : undefined
+              }
             />
-            {filters.approval === "Pending" && canApprove && rows.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-gray-50 px-4 py-3">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setSelected(allOnPageSelected ? new Set() : new Set(rows.map((r) => r.id)))}
-                >
-                  {allOnPageSelected ? "Clear selection" : `Select all (${rows.length})`}
-                </Button>
-                <span className="text-[13px] text-muted">{selectedRows.length} selected</span>
-                <Button
-                  size="sm"
-                  className="ml-auto"
-                  icon={<Check className="size-4" aria-hidden="true" />}
-                  disabled={selectedRows.length === 0}
-                  onClick={() => decide(selectedRows, "Approved")}
-                >
-                  Approve selected
-                </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  icon={<X className="size-4" aria-hidden="true" />}
-                  disabled={selectedRows.length === 0}
-                  onClick={() => setRejecting(selectedRows)}
-                >
-                  Reject selected
-                </Button>
-              </div>
-            )}
           </>
         }
         actions={(r) => (

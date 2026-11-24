@@ -44,7 +44,8 @@ export function FilterBar({
   return (
     <div className="flex flex-wrap items-end gap-3 border-b border-line p-4">
       {searchPlaceholder && (
-        <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-xs font-medium text-muted">
+        // Search takes the most room; everything wraps onto more rows only when the screen is too narrow
+        <label className="flex min-w-0 flex-[2_1_12rem] flex-col gap-1 text-xs font-medium text-muted">
           Search
           <span className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3">
             <Search className="size-4 shrink-0" aria-hidden="true" />
@@ -60,12 +61,12 @@ export function FilterBar({
       )}
 
       {filters.map((f) => (
-        <label key={f.name} className="flex flex-col gap-1 text-xs font-medium text-muted">
+        <label key={f.name} className="flex min-w-0 max-w-64 flex-[1_1_8rem] flex-col gap-1 text-xs font-medium text-muted">
           {f.label}
           <select
             value={values[f.name] ?? ""}
             onChange={(e) => onChange(f.name, e.target.value)}
-            className="h-10 min-w-36 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink"
+            className="h-10 w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink"
           >
             {f.options.map((o) => (
               <option key={o.value} value={o.value}>
@@ -79,7 +80,7 @@ export function FilterBar({
       {children}
 
       {onClear && (
-        <button type="button" onClick={onClear} className="h-10 px-3 text-sm font-medium text-brand hover:text-brand-hover">
+        <button type="button" onClick={onClear} className="h-10 shrink-0 whitespace-nowrap px-3 text-sm font-medium text-brand hover:text-brand-hover">
           Clear filters
         </button>
       )}

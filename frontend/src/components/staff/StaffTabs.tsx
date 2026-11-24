@@ -7,7 +7,6 @@ export function StaffTabs({ actions }: { actions?: ReactNode }) {
     <Tabs
       items={[
         { label: "Staff list", href: "/staff" },
-        { label: "Add employee", href: "/staff/new" },
         { label: "Branch assignments", href: "/staff/branches" },
         { label: "Employment history", href: "/staff/history" },
       ]}

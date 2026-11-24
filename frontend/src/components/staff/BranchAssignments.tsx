@@ -205,9 +205,8 @@ interface AssignModalProps {
 }
 
 function AssignModal({ staff, assignments, today, userName, onClose, onSave }: AssignModalProps) {
-  const { businesses, shops } = useApp();
+  const { shops } = useApp();
   const [employeeId, setEmployeeId] = useState("");
-  const [businessId, setBusinessId] = useState("");
   const [shopId, setShopId] = useState("");
   const [role, setRole] = useState("");
   const [start, setStart] = useState(today);
@@ -238,7 +237,8 @@ function AssignModal({ staff, assignments, today, userName, onClose, onSave }: A
     onSave({
       id: `BA-N${assignments.length + 1}`,
       employeeId: employee.id,
-      businessId,
+      // The business is not picked any more: it comes from the chosen shop.
+      businessId: shops.find((s) => s.id === shopId)?.businessId ?? "",
       shopId,
       role: role.trim(),
       startDate: start,
@@ -284,26 +284,15 @@ function AssignModal({ staff, assignments, today, userName, onClose, onSave }: A
           error={errors.employee}
         />
         <SelectField
-          label="Business"
-          name="business"
-          required
-          placeholder="Select business"
-          value={businessId}
-          onChange={(e) => {
-            setBusinessId(e.target.value);
-            setShopId("");
-          }}
-          options={businesses.map((b) => ({ value: b.id, label: b.name }))}
-        />
-        <SelectField
-          label="Shop"
+          label="Business / Shop"
           name="shop"
           required
-          disabled={!businessId}
-          placeholder={businessId ? "Select shop" : "Select a business first"}
+          full
+          placeholder="Select shop"
           value={shopId}
           onChange={(e) => setShopId(e.target.value)}
-          options={shops.filter((s) => s.businessId === businessId).map((s) => ({ value: s.id, label: s.name }))}
+          // The employee's home branch is left out: this adds an extra branch.
+          options={shops.filter((s) => s.id !== employee?.shopId).map((s) => ({ value: s.id, label: s.name }))}
           error={errors.shop}
         />
         <TextField label="Role at this branch" name="role" required full placeholder="e.g. Relief cashier (weekends)" value={role} onChange={(e) => setRole(e.target.value)} error={errors.role} />

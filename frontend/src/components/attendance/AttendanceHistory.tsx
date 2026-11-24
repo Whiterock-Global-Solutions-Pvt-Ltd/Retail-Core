@@ -35,7 +35,10 @@ interface AttendanceHistoryProps {
 
 export function AttendanceHistory({ employees, records }: AttendanceHistoryProps) {
   const { businessId, shopId, shops } = useApp();
-  const team = employees.filter((e) => inScope(e, businessId, shopId));
+  const [shopFilter, setShopFilter] = useState("all");
+  const scopedTeam = employees.filter((e) => inScope(e, businessId, shopId));
+  // The Business / Shop filter narrows the Employee list
+  const team = scopedTeam.filter((e) => shopFilter === "all" || e.shopId === shopFilter);
   const months = [...new Set(records.map((r) => r.date.slice(0, 7)))].sort().reverse();
 
   const [pickedEmployee, setPickedEmployee] = useState("");
@@ -137,7 +140,17 @@ export function AttendanceHistory({ employees, records }: AttendanceHistoryProps
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,320px)_200px_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[200px_minmax(0,320px)_200px_auto]">
+        <SelectField
+          label="Business / Shop"
+          name="shop"
+          value={shopFilter}
+          onChange={(e) => setShopFilter(e.target.value)}
+          options={[
+            { value: "all", label: "All shops" },
+            ...shops.filter((s) => scopedTeam.some((e) => e.shopId === s.id)).map((s) => ({ value: s.id, label: s.name })),
+          ]}
+        />
         <SelectField
           label="Employee"
           name="employee"
