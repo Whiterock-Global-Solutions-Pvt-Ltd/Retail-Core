@@ -3,43 +3,39 @@
 /**
  * Create / update / review / delete for daily reports, as Next.js Server Actions.
  * They change the in-memory mock data today; swap the bodies for Django API calls later.
- * Sales figures are always read from the sales records here, never trusted from the browser.
+ * The report holds the shop's sales for the day; the server checks every figure again.
  */
 import { revalidatePath } from "next/cache";
 import type { DailyReport, ReportInput } from "@/types/index";
 import { mockReports } from "@/lib/mock/reports";
 import { mockShops, mockUser } from "@/lib/mock/data";
-import { canDeleteReport, canEditReport, checkReport, findSalesRecord } from "@/lib/reports";
+import { canDeleteReport, canEditReport, checkReport } from "@/lib/reports";
 import { nextId, nowISO } from "@/lib/stock";
-
-const mockSales: Parameters<typeof checkReport>[1]["sales"] = [];
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
 
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
 function refresh() {
-  revalidatePath("/daily-reports", "layout");
+  revalidatePath("/sales/daily-reports", "layout");
 }
 
 function firstError(input: ReportInput, editing?: DailyReport): string | null {
-  const checks = checkReport(input, { reports: mockReports, sales: mockSales, editing });
+  const checks = checkReport(input, { reports: mockReports, editing });
   return checks.find((c) => c.type === "err")?.text ?? null;
 }
 
-/** The report's figures, with sales copied from the shop's sales record for that date. */
+/** The report's figures as entered (empty boxes on a draft are saved as 0). */
 function fields(input: ReportInput) {
   const shop = mockShops.find((s) => s.id === input.shopId)!;
-  const sale = findSalesRecord(mockSales, input.shopId, input.date);
   return {
     date: input.date,
     businessId: shop.businessId,
     shopId: shop.id,
     openingCash: input.openingCash ?? 0,
-    salesRecordId: sale?.id,
-    cashSales: sale?.cash ?? 0,
-    cardSales: sale?.card ?? 0,
-    otherSales: sale?.other ?? 0,
+    cashSales: input.cashSales ?? 0,
+    cardSales: input.cardSales ?? 0,
+    otherSales: input.otherSales ?? 0,
     expenses: input.expenses ?? 0,
     closingCash: input.closingCash ?? 0,
     notes: {

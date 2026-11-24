@@ -4,14 +4,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { DeleteSalesButton } from "@/components/sales/DeleteSalesButton";
 import { SalesNotesPanel } from "@/components/sales/SalesNotesPanel";
 import { getRoles, getUsers } from "@/lib/users/data";
 import { getSalesRecord } from "@/lib/sales/data";
 import { formatDate, formatLKR, mockUser, salesTotal } from "@/lib/mock/data";
 import { todayLocal } from "@/lib/utils/dates";
-import { canReviewSales, editBlocker, kindOf, linesTotal, reviewOf } from "@/lib/sales";
+import { canReviewSales, editBlocker, linesTotal, reviewOf } from "@/lib/sales";
 import { formatCurrency } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Sales record" };
@@ -56,7 +55,6 @@ async function SalesRecordView({ params }: Props) {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          {!blocker && <Button href={`/sales/${record.id}/edit`}>Edit</Button>}
           {!blocker && <DeleteSalesButton id={record.id} status={record.status} redirectTo="/sales" />}
         </div>
       </header>
@@ -66,9 +64,13 @@ async function SalesRecordView({ params }: Props) {
           This record was voided{record.voidReason ? `: ${record.voidReason}` : ""}. It no longer counts in totals and
           its items went back into stock.
         </p>
+      ) : blocker ? (
+        <p className="m-0 rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">{blocker}</p>
       ) : (
-        blocker && (
-          <p className="m-0 rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">{blocker}</p>
+        record.status === "Saved" && (
+          <p className="m-0 rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-muted">
+            Bills aren&apos;t edited: to correct one, void it with a reason (its items go back into stock) and enter it again with New sale.
+          </p>
         )
       )}
 
@@ -97,7 +99,7 @@ async function SalesRecordView({ params }: Props) {
           <dl className="m-0 flex flex-col gap-3 text-[13px]">
             <Detail label="Business / Shop" value={record.shop} />
             <Detail label="Sales date" value={formatDate(record.date)} />
-            <Detail label="Type" value={kindOf(record)} />
+            <Detail label="Type" value="Bill" />
             <Detail label="Entered by" value={record.by} />
             <Detail label="Status" value={record.status} />
             {record.status === "Saved" && (

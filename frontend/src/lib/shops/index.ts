@@ -52,7 +52,7 @@ export function isOpenAt(shop: ShopRecord, date: Date): boolean {
   return now >= toMinutes(shop.openingTime) && now < toMinutes(shop.closingTime);
 }
 
-/** "Kandy Branch" → "KAN", "Colombo 05" → "COL". Pads short names with X. */
+/** "Kandy City Mart" → "KAN", "Colombo Fresh Market" → "COL". Pads short names with X. */
 export function shopNamePrefix(name: string): string {
   const letters = name.toUpperCase().replace(/[^A-Z]/g, "");
   return (letters.slice(0, 3) || "SHP").padEnd(3, "X");

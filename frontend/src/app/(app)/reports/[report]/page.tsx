@@ -4,15 +4,14 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ReportFilterBar } from "@/components/analytics/ReportFilterBar";
-import { ReportList } from "@/components/analytics/ReportList";
 import { ReportView } from "@/components/analytics/ReportView";
-import { REPORTS, buildReport, filtersToQuery, isReportKey, parseFilters } from "@/lib/analytics";
-import { getSalesRecords } from "@/lib/sales/data";
+import { REPORTS, buildReport, isReportKey, parseFilters } from "@/lib/analytics";
 import { getReports } from "@/lib/reports/data";
 import { getProducts } from "@/lib/stock/data";
 import { CATEGORIES } from "@/lib/stock";
 import { getScope } from "@/lib/scope/server";
-import { scopeBusinesses, scopeByShop, scopeSales, scopeShops } from "@/lib/scope";
+import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
+import { isCountedReport } from "@/lib/reports";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 type Props = {
@@ -34,33 +33,33 @@ async function ReportPageContent({ params, searchParams }: Props) {
 
   // Replace with fetches to your Django API (sales, daily reports, products, businesses, shops).
   // For large data, move the totals into Django and return the finished report instead.
-  const [allSales, allReports, allProducts, scope] = await Promise.all([getSalesRecords(), getReports(), getProducts(), getScope()]);
+  const [allReports, allProducts, scope] = await Promise.all([getReports(), getProducts(), getScope()]);
   // Only the business / shop chosen in the top bar.
   const [businesses, shops] = [scopeBusinesses(mockBusinesses, scope), scopeShops(mockShops, scope)];
-  const sales = scopeSales(allSales, scope, mockShops, mockBusinesses);
   const reports = scopeByShop(allReports, scope, mockShops);
   const products = scopeByShop(allProducts, scope, mockShops);
 
-  // Sales records carry shop and business names; the reports match on shop id.
-  const bizName = new Map(mockBusinesses.map((b) => [b.id, b.name]));
-  const shopIdOf = (sale: (typeof sales)[number]) =>
-    mockShops.find((s) => s.name === sale.shop && bizName.get(s.businessId) === sale.biz)?.id ?? "";
-
-  const reportSales: Parameters<typeof buildReport>[2]["sales"] = sales.map((sale) => ({
-    ...sale,
-    shopId: shopIdOf(sale),
+  // The day's sales come from the shops' daily reports (one per shop per day; drafts don't count).
+  const reportSales: Parameters<typeof buildReport>[2]["sales"] = reports.filter(isCountedReport).map((r) => ({
+    id: r.id,
+    shopId: r.shopId,
+    date: r.date,
     draft: false,
+    status: "Saved",
+    cash: r.cashSales,
+    card: r.cardSales,
+    other: r.otherSales,
   }));
   const report = buildReport(key, filters, { sales: reportSales, reports, products, businesses, shops });
   const categories = Array.from(new Set([...CATEGORIES, ...products.map((p) => p.category)])).sort();
-  const months = Array.from(new Set([...sales.map((s) => s.date.slice(0, 7)), filters.month]))
+  const months = Array.from(new Set([...reportSales.map((s) => s.date.slice(0, 7)), filters.month]))
     .sort()
     .reverse();
 
   return (
     <>
-      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-5">
+      {/* The report is picked from the "Report" dropdown in the filter bar */}
+      <div className="flex min-w-0 flex-col gap-5">
           <ReportFilterBar
             reportKey={key}
             title={`${meta.letter}. ${meta.title}`}
@@ -74,8 +73,6 @@ async function ReportPageContent({ params, searchParams }: Props) {
             report={report}
           />
           <ReportView report={report} />
-        </div>
-        <ReportList current={key} query={filtersToQuery(filters)} />
       </div>
     </>
   );

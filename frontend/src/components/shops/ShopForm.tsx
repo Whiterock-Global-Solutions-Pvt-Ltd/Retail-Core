@@ -233,7 +233,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               label="Business / Shop Name"
               name="name"
               required
-              placeholder="e.g. Kandy Branch"
+              placeholder="e.g. Kandy City Mart"
               defaultValue={shop?.name}
               onInput={(e) => setShopName(e.currentTarget.value)}
               error={errors.name}

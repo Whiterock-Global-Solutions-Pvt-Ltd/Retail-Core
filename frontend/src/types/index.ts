@@ -117,10 +117,7 @@ export interface SalePaymentMethod {
 export type SalesStatus = "Draft" | "Saved" | "Void";
 /** A manager's check after saving. It never blocks the sale. */
 export type ReviewState = "Not reviewed" | "Reviewed" | "Needs attention";
-/** Bill = one customer sale entered item by item. Daily summary = one shop's totals for a day. */
-export type SalesKind = "Bill" | "Daily summary";
-
-/** One product on a bill or in a daily summary's "Items sold". */
+/** One product on a bill. */
 export interface SaleLine {
   productId: string;
   /** Product name when sold (kept even if the product is renamed later) */
@@ -156,8 +153,6 @@ export interface SalesRecord {
   notes?: string;
     /** Bills only: the payment method's name when sold, or "Split". Kept even if the method is removed later. */
   method?: string;
-  /** Missing = "Daily summary" (older records) */
-  kind?: SalesKind;
   /** Products sold. Stock is deducted for these when the record is saved. */
   lines?: SaleLine[];
   /** ISO date-time the record was first saved (not draft) */
@@ -182,7 +177,6 @@ export interface DailySalesInput {
   document?: File | null;
   /** true = Save (final, moves stock), false = Save as draft */
   submit: boolean;
-  kind?: SalesKind;
   lines?: { productId: string; quantity: number; unitPrice: number }[];
   /** Bills only: the payment method's name, or "Split" */
   method?: string;
@@ -385,8 +379,7 @@ export interface DailyReport {
   shopId: string;
   preparedBy: string;
   openingCash: number;
-  /** Copied from the shop's daily sales record when the report is saved */
-  salesRecordId?: string;
+  /** The day's sales, entered on the report (it is the shop's end-of-day record) */
   cashSales: number;
   cardSales: number;
   otherSales: number;
@@ -408,6 +401,9 @@ export interface ReportInput {
   date: string;
   shopId: string;
   openingCash: number | null;
+  cashSales: number | null;
+  cardSales: number | null;
+  otherSales: number | null;
   expenses: number | null;
   closingCash: number | null;
   notes: ReportNotes;

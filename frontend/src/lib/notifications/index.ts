@@ -43,7 +43,7 @@ export async function getNotifications(scope: Scope, shops: Shop[], businesses: 
       id: "reports",
       title: "Daily reports to review",
       detail: `${plural(toReview, "report")} submitted and waiting for a manager`,
-      href: "/daily-reports/review",
+      href: "/sales/daily-reports/review",
       count: toReview,
       tone: "info",
     },
@@ -53,23 +53,23 @@ export async function getNotifications(scope: Scope, shops: Shop[], businesses: 
       detail:
         mentioned.length === 1
           ? `${lastMention?.by ?? "Someone"} mentioned you on ${mentioned[0].id}`
-          : `${mentioned.length} sales records where someone mentioned you`,
+          : `${mentioned.length} bills where someone mentioned you`,
       href: mentioned.length === 1 ? `/sales/${mentioned[0].id}` : "/sales?review=mentions",
       count: mentioned.length,
       tone: "warning",
     },
     {
       id: "sales",
-      title: "Sales to review",
-      detail: `${plural(toReviewSales, "saved sales record")} not reviewed yet`,
+      title: "Bills to review",
+      detail: `${plural(toReviewSales, "saved bill")} not reviewed yet`,
       href: "/sales?review=Not+reviewed",
       count: toReviewSales,
       tone: "info",
     },
     {
       id: "sales-attention",
-      title: "Sales needing attention",
-      detail: `${plural(attention, "sales record")} marked by a manager`,
+      title: "Bills needing attention",
+      detail: `${plural(attention, "bill")} marked by a manager`,
       href: "/sales?review=Needs+attention",
       count: attention,
       tone: "danger",

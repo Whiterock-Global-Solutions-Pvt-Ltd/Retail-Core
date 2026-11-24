@@ -32,7 +32,7 @@ async function DailyReportsPageContent() {
 
   return (
     <>
-      <ReportNav pendingReviews={awaiting} actions={<Button href="/daily-reports/new">Submit daily report</Button>} />
+      <ReportNav pendingReviews={awaiting} actions={<Button href="/sales/daily-reports/new">Submit daily report</Button>} />
       <ReportTable reports={reports} businesses={businesses} shops={shops} />
     </>
   );

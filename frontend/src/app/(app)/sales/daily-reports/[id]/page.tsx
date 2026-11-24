@@ -8,8 +8,7 @@ import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { DeleteReportButton, ReviewPanel } from "@/components/reports/ReportActions";
 import { getReport, getReports } from "@/lib/reports/data";
-import { getSalesRecords } from "@/lib/sales/data";
-import { NOTE_FIELDS, canDeleteReport, canEditReport, findSalesRecord, reportFigures } from "@/lib/reports";
+import { NOTE_FIELDS, canDeleteReport, canEditReport, reportFigures } from "@/lib/reports";
 import { formatDateTime, formatMoney } from "@/lib/stock";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,23 +20,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function DailyReportPageContent({ params }: Props) {
   const { id } = await params;
-  const [report, reports, sales] = await Promise.all([getReport(id), getReports(), getSalesRecords()]);
+  const [report, reports] = await Promise.all([getReport(id), getReports()]);
   if (!report) notFound();
 
   const f = reportFigures(report);
   const notes = NOTE_FIELDS.filter((n) => report.notes[n.key]);
   const lkr = (n: number) => `LKR ${formatMoney(n)}`;
 
-  // Warn if the sales record was changed after this report copied its figures.
-  const sale = findSalesRecord(sales, report.shopId, report.date);
-  const salesChanged =
-    !!sale && (sale.cash !== report.cashSales || sale.card !== report.cardSales || sale.other !== report.otherSales);
 
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <Link href="/daily-reports" className="text-[13px] font-medium text-brand no-underline hover:underline">
+          <Link href="/sales/daily-reports" className="text-[13px] font-medium text-brand no-underline hover:underline">
             ← Back to daily reports
           </Link>
           <div className="flex flex-wrap items-center gap-3">
@@ -50,27 +45,20 @@ async function DailyReportPageContent({ params }: Props) {
         </div>
         <div className="flex flex-wrap gap-2.5">
           {canEditReport(report) && (
-            <Button href={`/daily-reports/${report.id}/edit`}>{report.status === "Rejected" ? "Fix and resubmit" : "Edit"}</Button>
+            <Button href={`/sales/daily-reports/${report.id}/edit`}>{report.status === "Rejected" ? "Fix and resubmit" : "Edit"}</Button>
           )}
           {canDeleteReport(report) && (
-            <DeleteReportButton id={report.id} status={report.status} variant="button" redirectTo="/daily-reports" />
+            <DeleteReportButton id={report.id} status={report.status} variant="button" redirectTo="/sales/daily-reports" />
           )}
         </div>
       </header>
       <ReportNav pendingReviews={reports.filter((r) => r.status === "Submitted").length} />
 
-      {salesChanged && (
-        <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
-          Sales record {sale!.id} has changed since this report was saved.{" "}
-          {canEditReport(report) ? "Open Edit and save to update the figures." : ""}
-        </p>
-      )}
-
       <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader
-            title="Cash & sales"
-            description={report.salesRecordId ? `Sales from ${report.salesRecordId}` : "No sales record linked"}
+            title="Sales & cash"
+            description="The shop's sales and cash count for the day"
           />
           <table className="w-full border-collapse text-sm tabular-nums">
             <tbody>

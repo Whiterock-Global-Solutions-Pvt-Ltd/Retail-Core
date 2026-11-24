@@ -1,14 +1,16 @@
-import { monthLabel } from "@/lib/analytics";
+import { filtersToQuery, monthLabel } from "@/lib/analytics";
 import type { Business, Shop } from "@/types";
 import type { FilterKey, ReportFilters, ReportKey } from "@/types/index";
 import { ReportToolbar } from "./ReportToolbar";
+import { ReportPicker } from "./ReportPicker";
+import { AutoApplyForm } from "./AutoApplyForm";
 import type { Report } from "@/types/index";
 
-const selectCls = "h-10 min-w-[150px] rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900";
+const selectCls = "h-10 w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900";
 
 /**
- * The filter bar. It's a plain GET form, so "View report" puts the filters in the URL —
- * reports can be bookmarked and shared. Only the filters this report uses are shown.
+ * The filter bar. Changing any filter updates the report straight away, and the filters go in the
+ * URL, so reports can be bookmarked and shared. Only the filters this report uses are shown.
  */
 export function ReportFilterBar({
   reportKey,
@@ -38,13 +40,23 @@ export function ReportFilterBar({
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-      <div>
-        <h2 className="m-0 text-lg font-semibold">{title}</h2>
-        <p className="m-0 mt-0.5 text-[13px] text-muted">{subtitle}</p>
+      {/* Title on the left, export / print on the right */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-lg font-semibold">{title}</h2>
+          <p className="m-0 mt-0.5 text-[13px] text-muted">{subtitle}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <ReportToolbar report={report} filename={`${reportKey}-${filters.from}-to-${filters.to}`} />
+        </div>
       </div>
 
-      <form method="get" action={`/reports/${reportKey}`} className="flex flex-col gap-4 print:hidden">
+      {/* Filters share one row and wrap on smaller screens; each change applies at once */}
+      <AutoApplyForm action={`/reports/${reportKey}`} className="print:hidden">
         <div className="flex flex-wrap items-end gap-3">
+          <Field label="Report" wide>
+            <ReportPicker current={reportKey} query={filtersToQuery(filters)} className={`${selectCls} font-medium`} />
+          </Field>
           {has("shop") && (
             <Field label="Business / Shop">
               <select name="shop" defaultValue={filters.shopId} className={selectCls}>
@@ -108,33 +120,28 @@ export function ReportFilterBar({
           {!has("month") && <input type="hidden" name="month" value={filters.month} />}
           {!has("category") && filters.category && <input type="hidden" name="category" value={filters.category} />}
           {!has("pay") && filters.pay && <input type="hidden" name="pay" value={filters.pay} />}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="submit"
-            className="h-10 rounded-lg border-0 bg-brand px-4 text-sm font-semibold text-white hover:opacity-90"
-          >
-            View report
-          </button>
-          <ReportToolbar report={report} filename={`${reportKey}-${filters.from}-to-${filters.to}`} />
           {has("compare") && (
-            <label className="ml-1 flex items-center gap-2 text-[13px] text-gray-700">
+            <label className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap text-[13px] text-gray-700">
               {/* Unticked checkboxes aren't sent, so a hidden "0" goes first and the box overrides it. */}
               <input type="hidden" name="compare" value="0" />
               <input type="checkbox" name="compare" value="1" defaultChecked={filters.compare} />
-              Compare with the same dates last month
+              Compare with last month
             </label>
           )}
         </div>
-      </form>
+      </AutoApplyForm>
     </section>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** A labelled filter. Fields grow to share the row; "wide" is for the longer Report names. */
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label
+      className={`flex min-w-0 flex-col gap-1 text-xs font-medium text-muted ${
+        wide ? "flex-[1.6_1_14rem] max-w-80" : "flex-[1_1_9rem] max-w-60"
+      }`}
+    >
       {label}
       {children}
     </label>

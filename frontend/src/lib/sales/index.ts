@@ -6,21 +6,14 @@
  * Void   → cancelled with a reason: stock goes back, it no longer counts.
  * Review → a manager's check after saving (Not reviewed / Reviewed / Needs attention). It never blocks anything.
  */
-import type { CurrentUser, ReviewState, SaleLine, SalesKind, SalesRecord, SalesStatus } from "@/types";
+import type { CurrentUser, ReviewState, SaleLine, SalesRecord, SalesStatus } from "@/types";
 
 export const SALES_STATUSES: SalesStatus[] = ["Draft", "Saved", "Void"];
 export const REVIEW_STATES: ReviewState[] = ["Not reviewed", "Reviewed", "Needs attention"];
 
 export const reviewOf = (r: Pick<SalesRecord, "review">): ReviewState => r.review ?? "Not reviewed";
-export const kindOf = (r: Pick<SalesRecord, "kind">): SalesKind => r.kind ?? "Daily summary";
-
-/**
- * Only Saved daily summaries count in sales totals, reports and the dashboard.
- * Bills (New sale) only take products out of stock — the day's money is in the daily summary,
- * so counting bills too would add the same sales twice.
- */
-export const isCounted = (r: Pick<SalesRecord, "status" | "kind">) =>
-  r.status === "Saved" && kindOf(r) === "Daily summary";
+// Sales records are bills: they take products out of stock. The day's sales totals come from the
+// shops' daily reports (lib/reports), so bills are not added to sales totals — that would count twice.
 
 export const linesTotal = (lines: Pick<SaleLine, "quantity" | "unitPrice">[] = []) =>
   Math.round(lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) * 100) / 100;

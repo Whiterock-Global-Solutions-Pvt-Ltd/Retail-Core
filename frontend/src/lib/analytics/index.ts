@@ -15,7 +15,6 @@ import type {
   TableReport,
 } from "@/types/index";
 import { stockStatus, todayLocal } from "@/lib/stock";
-import type { SalesKind } from "@/types/index";
 
 type Lookup = {
   shopLabel: (shopId: string) => string;
@@ -66,8 +65,6 @@ type SalesRecord = {
   cash: number;
   card: number;
   other: number;
-  /** Missing = "Daily summary" */
-  kind?: SalesKind;
 };
 
 export interface ReportData {
@@ -176,7 +173,8 @@ export function filtersToQuery(f: ReportFilters): string {
 const inRange = (date: string, from: string, to: string) => date >= from && date <= to;
 
 /** Sales records that count: drafts and rejected records are left out of reports. */
-const counted = (s: SalesRecord) => !s.draft && s.status === "Saved" && (s.kind ?? "Daily summary") === "Daily summary";
+/** Sales rows are the shops' daily reports (one per shop per day); drafts don't count. */
+const counted = (s: SalesRecord) => !s.draft && s.status === "Saved";
 
 const salesAmount = (s: SalesRecord, pay: PaymentFilter) => (pay ? s[pay] : s.cash + s.card + s.other);
 
@@ -311,8 +309,8 @@ function dailySales(f: ReportFilters, data: ReportData, lookup: Lookup): TableRe
     summary: rows.length
       ? `Total ${compactLKR(total)} · average ${compactLKR(total / rows.length)} per shop-day`
       : undefined,
-    notes: ["Draft and rejected sales records are left out."],
-    empty: "No sales records in this period.",
+    notes: ["Sales come from the shops' daily reports. Draft reports are left out until they're submitted."],
+    empty: "No daily reports with sales in this period.",
   };
 }
 
@@ -348,7 +346,7 @@ function dailyExpenses(f: ReportFilters, data: ReportData, lookup: Lookup): Tabl
       share: r.cashSales ? (r.expenses / r.cashSales) * 100 : null,
       by: r.preparedBy,
       report: r.id,
-      _href: `/daily-reports/${r.id}`,
+      _href: `/sales/daily-reports/${r.id}`,
     })),
     totals: {
       date: null,

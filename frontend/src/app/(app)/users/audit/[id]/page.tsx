@@ -31,7 +31,7 @@ function recordHref(e: AuditEntry): string | null {
   const id = e.recordId;
   if (id.startsWith("USR-")) return `/users/${id}`;
   if (id.startsWith("SR-")) return `/sales/${id}`;
-  if (id.startsWith("DR-")) return `/daily-reports/${id}`;
+  if (id.startsWith("DR-")) return `/sales/daily-reports/${id}`;
   if (id.startsWith("PRM-")) return `/promotions/${id}`;
   if (e.module === "Roles") return "/users/roles";
   return null;

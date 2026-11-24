@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
 import { AlertTriangle, Bell, ChevronDown, Loader2, LogOut, Menu, Settings, User } from "lucide-react";
 import { cn, initials } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { useApp } from "@/components/providers/AppProvider";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import type { AppNotification } from "@/lib/notifications";
 import { showAttentionDialog } from "@/components/layout/AttentionDialog";
+import { DashboardShopFilter } from "@/components/layout/DashboardShopFilter";
 
 interface TopBarProps {
   onMenuClick: () => void;
@@ -34,6 +35,11 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         {scopeChanging && (
           <Loader2 className="size-4 animate-spin text-muted" aria-label="Updating for the selected business and shop" />
         )}
+
+        {/* Reads the URL, so it sits in Suspense (Cache Components) */}
+        <Suspense fallback={null}>
+          <DashboardShopFilter />
+        </Suspense>
 
         {can("manage_stock") && <StockWarning notifications={notifications} />}
 

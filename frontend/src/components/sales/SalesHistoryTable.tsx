@@ -6,18 +6,12 @@ import { deleteSalesRecord } from "@/lib/sales/actions";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/Badge";
-import { PAGE_SIZE, addDays, formatDate, formatLKR, formatMonth, salesTotal, todayISO } from "@/lib/mock/data";
-import type { PaymentMethod, ReviewState, SalesKind, SalesRecord, SalesStatus } from "@/types/index";
+import { PAGE_SIZE, addDays, formatDate, formatLKR, salesTotal, todayISO } from "@/lib/mock/data";
+import type { PaymentMethod, ReviewState, SalesRecord, SalesStatus } from "@/types/index";
 import { MessageSquare } from "lucide-react";
 import { useApp } from "@/components";
-import { REVIEW_STATES, isCounted, kindOf, reviewOf, waitingOn } from "@/lib/sales";
-
-
-const TABS = ["Sales records", "Daily summary", "Monthly summary"] as const;
-type Tab = (typeof TABS)[number];
-
-/** The two tabs that list records one by one: bills on "Sales records", daily summaries on "Daily summary". */
-const LIST_KIND: Partial<Record<Tab, SalesKind>> = { "Sales records": "Bill", "Daily summary": "Daily summary" };
+import { REVIEW_STATES, reviewOf, waitingOn } from "@/lib/sales";
+import { SalesNav } from "./SalesNav";
 
 const RANGES = [
   { label: "Last 7 days", days: 7 },
@@ -56,61 +50,37 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const uniqueSorted = (values: string[]) => Array.from(new Set(values)).sort();
 
-interface SummaryRow {
-  key: string;
-  label: string;
-  records: number;
-  cash: number;
-  card: number;
-  other: number;
-  total: number;
-}
-
-/** Add up records by key. */
-function totalsBy(rows: SalesRecord[], keyOf: (r: SalesRecord) => string, labelOf: (key: string) => string): SummaryRow[] {
-  const map = new Map<string, SummaryRow>();
-  for (const r of rows) {
-    const key = keyOf(r);
-    const row = map.get(key) ?? { key, label: labelOf(key), records: 0, cash: 0, card: 0, other: 0, total: 0 };
-    row.records += 1;
-    row.cash += r.cash;
-    row.card += r.card;
-    row.other += r.other;
-    row.total += salesTotal(r);
-    map.set(key, row);
-  }
-  return Array.from(map.values());
-}
-
-/** Monthly summary: one row per month, newest first. */
-function summarise(rows: SalesRecord[]): SummaryRow[] {
-  return totalsBy(rows, (r) => r.date.slice(0, 7), formatMonth).sort((a, b) => b.key.localeCompare(a.key));
-}
-
 function exportCsv(rows: SalesRecord[]) {
-  const head = ["Record ID", "Type", "Date", "Business / Shop", "Cash", "Card", "Other", "Total", "Entered by", "Status", "Review", "Reviewed by", "Notes"];
+  const head = ["Bill ID", "Date", "Business / Shop", "Paid by", "Cash", "Card", "Other", "Total", "Entered by", "Status", "Review", "Reviewed by", "Notes"];
   const lines = [head, ...rows.map((r) => [
-    r.id, kindOf(r), r.date, r.shop, r.cash, r.card, r.other, salesTotal(r), r.by, r.status,
+    r.id, r.date, r.shop, r.method ?? "", r.cash, r.card, r.other, salesTotal(r), r.by, r.status,
     r.status === "Saved" ? reviewOf(r) : "", r.status === "Saved" ? r.reviewedBy ?? "" : "", r.thread?.length ?? 0,
   ])]
     .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
   const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `sales-history-${todayISO()}.csv`;
+  a.download = `bills-${todayISO()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Sales records = bills (New sale). Each bill takes its products out of stock.
+ * The day's sales totals come from the shops' daily reports (the "Daily reports" tab).
+ */
 export function SalesHistoryTable({
   initialRecords,
   initialReview,
+  pendingReviews,
   actions,
 }: {
   initialRecords: SalesRecord[];
   /** From ?review= — "Not reviewed", "Reviewed", "Needs attention" or "mentions". */
   initialReview?: string;
-  /** Buttons shown at the right end of the tab row, e.g. "Add daily sales". */
+  /** Daily reports waiting for a manager, shown on the "Manager review" tab */
+  pendingReviews?: number;
+  /** Buttons shown at the right end of the tab row, e.g. "New sale". */
   actions?: ReactNode;
 }) {
   const [records, setRecords] = useState(initialRecords);
@@ -121,36 +91,23 @@ export function SalesHistoryTable({
     setRecords(initialRecords);
   }
   const { user } = useApp();
-  const userId = user.id;
   const [filters, setFilters] = useState<Filters>(() => initialFilters(initialReview));
-  // From a review link (e.g. a notification) open the tab that has the matching records, summaries first.
-  const [tab, setTab] = useState<Tab>(() => {
-    if (!initialReview) return "Sales records";
-    const f = initialFilters(initialReview);
-    const matches = (kind: SalesKind) =>
-      initialRecords.some(
-        (r) =>
-          kindOf(r) === kind &&
-          (f.review === "mentions" ? waitingOn(r, userId) : r.status === "Saved" && reviewOf(r) === f.review),
-      );
-    return matches("Bill") && !matches("Daily summary") ? "Sales records" : "Daily summary";
-  });
   const [page, setPage] = useState(1);
   const [deleting, setDeleting] = useState<string | null>(null);
   const today = useToday();
 
   /** One key per shop, so two shops with the same name in different businesses stay separate. */
-const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
+  const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
 
   const options = useMemo(
-  () => ({
-    shop: Array.from(new Map(records.map((r) => [shopKey(r), r.shop])))
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label)),
-    by: uniqueSorted(records.map((r) => r.by)),
-  }),
-  [records],
-);
+    () => ({
+      shop: Array.from(new Map(records.map((r) => [shopKey(r), r.shop])))
+        .map(([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+      by: uniqueSorted(records.map((r) => r.by)),
+    }),
+    [records],
+  );
 
   const filtered = useMemo(() => {
     // Until the client knows today's date (prerender/first paint), skip the date-range cutoff.
@@ -171,24 +128,17 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   }, [records, filters, today, user.id]);
 
-  const listKind = LIST_KIND[tab];
-  const isList = listKind !== undefined;
-  const isBills = listKind === "Bill";
-  // List tabs show one kind of record; the total tabs add up saved daily summaries only.
-  const listRows = useMemo(() => (listKind ? filtered.filter((r) => kindOf(r) === listKind) : []), [filtered, listKind]);
-  const pages = Math.max(1, Math.ceil(listRows.length / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const start = (current - 1) * PAGE_SIZE;
-  const pageRows = listRows.slice(start, start + PAGE_SIZE);
-  const counted = filtered.filter(isCounted);
-  const summary = isList ? [] : summarise(counted);
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
 
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
   };
 
-    const handleDelete = async (r: SalesRecord) => {
+  const handleDelete = async (r: SalesRecord) => {
     if (!window.confirm(`Delete draft ${r.id}? This can't be undone.`)) return;
     setDeleting(r.id);
     const result = await deleteSalesRecord(r.id);
@@ -199,41 +149,23 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-gray-200">
-        <div role="tablist" aria-label="Sales views" className="flex gap-1 overflow-x-auto">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => {
-                setTab(t);
-                setPage(1);
-              }}
-              className={`h-11 whitespace-nowrap border-0 border-b-2 bg-transparent px-3.5 text-sm ${
-                tab === t ? "border-brand font-semibold text-gray-900" : "border-transparent text-muted hover:text-gray-900"
-              }`}
-            >
-              {t}
+      <SalesNav
+        pendingReviews={pendingReviews}
+        actions={
+          <>
+            <button type="button" onClick={() => exportCsv(filtered)}
+              title="Download the bills matching the current filters as CSV"
+              className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              Export
             </button>
-          ))}
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5 pb-2">
-          <button type="button" onClick={() => exportCsv(isList ? listRows : counted)}
-            title={isBills ? "Download the bills matching the current filters as CSV" : "Download the daily summaries matching the current filters as CSV"}
-            className="h-11 rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-            Export
-          </button>
-          {actions}
-        </div>
-      </div>
+            {actions}
+          </>
+        }
+      />
 
       <Card>
-        {/* Filters */}
-        {/* Responsive grid: 1 → 2 → 3 → 4 columns, all in one row on wide screens */}
+        {/* Filters: 1 → 2 → 3 → 4 columns, all in one row on wide screens */}
         <div className="grid grid-cols-1 items-end gap-3 border-b border-gray-200 pb-4 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-[repeat(6,minmax(0,1fr))_auto]">
-
           <FilterSelect label="Business / Shop" value={filters.shop} onChange={(v) => update("shop", v)}
             options={[{ value: "", label: "All" }, ...options.shop]} />
           <FilterSelect label="Date range" value={String(filters.range)} onChange={(v) => update("range", Number(v))}
@@ -254,139 +186,85 @@ const shopKey = (r: { biz: string; shop: string }) => `${r.biz}|${r.shop}`;
 
         {/* Table */}
         <div className="overflow-x-auto">
-          {isList ? (
-            <table className="w-full min-w-[820px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>{isBills ? "Bill / date" : "Record / date"}</Th><Th>Business / Shop</Th>
-                  {isBills ? (
-                    <Th>Paid by</Th>
-                  ) : (
-                    <><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th></>
-                  )}
-                  <Th right>Total sales</Th>
-                  <Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {pageRows.length === 0 ? (
-                  <tr><td colSpan={isBills ? 7 : 9} className="p-10 text-center text-muted">
-                    {isBills ? "No bills match these filters." : "No daily summaries match these filters."}
-                  </td></tr>
-                ) : (
-                  pageRows.map((r) => {
-                    const notes = r.thread?.length ?? 0;
-                    const isVoid = r.status === "Void";
-                    const strike = isVoid ? "line-through decoration-gray-300" : "";
-                    return (
-                      <tr key={r.id} className={`border-t border-gray-100 tabular-nums hover:bg-gray-50/50 ${isVoid ? "text-muted" : ""}`}>
-                        <td className="px-3 py-3">
-                          <p className={`font-semibold ${strike}`}>{r.id}</p>
-                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                            <span className="whitespace-nowrap">{formatDate(r.date)}</span>
-                            {notes > 0 && (
-                              <span className="inline-flex items-center gap-0.5" title={`${notes} note${notes === 1 ? "" : "s"}`}>
-                                <MessageSquare aria-hidden className="h-3 w-3" />
-                                {notes}
-                                <span className="sr-only"> notes</span>
-                              </span>
-                            )}
-                            {waitingOn(r, user.id) && (
-                              <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-800" title="Someone mentioned you">
-                                @you
-                              </span>
-                            )}
-                          </p>
-                        </td>
-                        <td className="px-3 py-3">
-                          <p className="font-medium">{r.shop}</p>
-                        </td>
-                        {isBills ? (
-                          <td className="px-3 py-3">{r.method ?? "–"}</td>
-                        ) : (
-                          <>
-                            <td className={`px-3 py-3 text-right ${strike}`}>{formatLKR(r.cash)}</td>
-                            <td className={`px-3 py-3 text-right ${strike}`}>{formatLKR(r.card)}</td>
-                            <td className={`px-3 py-3 text-right ${strike}`}>{formatLKR(r.other)}</td>
-                          </>
+          <table className="w-full min-w-[820px] border-collapse text-sm">
+            <thead>
+              <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
+                <Th>Bill / date</Th><Th>Business / Shop</Th><Th>Paid by</Th><Th right>Total sales</Th>
+                <Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.length === 0 ? (
+                <tr><td colSpan={7} className="p-10 text-center text-muted">
+                  {records.length === 0 ? "No bills yet. Use New sale to enter one." : "No bills match these filters."}
+                </td></tr>
+              ) : (
+                pageRows.map((r) => {
+                  const notes = r.thread?.length ?? 0;
+                  const isVoid = r.status === "Void";
+                  const strike = isVoid ? "line-through decoration-gray-300" : "";
+                  return (
+                    <tr key={r.id} className={`border-t border-gray-100 tabular-nums hover:bg-gray-50/50 ${isVoid ? "text-muted" : ""}`}>
+                      <td className="px-3 py-3">
+                        <p className={`font-semibold ${strike}`}>{r.id}</p>
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                          <span className="whitespace-nowrap">{formatDate(r.date)}</span>
+                          {notes > 0 && (
+                            <span className="inline-flex items-center gap-0.5" title={`${notes} note${notes === 1 ? "" : "s"}`}>
+                              <MessageSquare aria-hidden className="h-3 w-3" />
+                              {notes}
+                              <span className="sr-only"> notes</span>
+                            </span>
+                          )}
+                          {waitingOn(r, user.id) && (
+                            <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-800" title="Someone mentioned you">
+                              @you
+                            </span>
+                          )}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3">
+                        <p className="font-medium">{r.shop}</p>
+                      </td>
+                      <td className="px-3 py-3">{r.method ?? "–"}</td>
+                      <td className={`px-3 py-3 text-right ${strike}`}>
+                        <p className="font-semibold">{formatLKR(salesTotal(r))}</p>
+                      </td>
+                      <td className="px-3 py-3">{r.by}</td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col items-start gap-1">
+                          <StatusBadge status={r.status} />
+                          {r.status === "Saved" && <StatusBadge status={reviewOf(r)} />}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-right">
+                        <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
+                        {r.status === "Draft" && (
+                          <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => handleDelete(r)}
+                            disabled={deleting === r.id}
+                            className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+                            <TrashIcon />
+                          </button>
                         )}
-                        <td className={`px-3 py-3 text-right ${strike}`}>
-                          <p className="font-semibold">{formatLKR(salesTotal(r))}</p>
-                        </td>
-                        <td className="px-3 py-3">{r.by}</td>
-                        <td className="px-3 py-3">
-                          <div className="flex flex-col items-start gap-1">
-                            <StatusBadge status={r.status} />
-                            {r.status === "Saved" && <StatusBadge status={reviewOf(r)} />}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right">
-                          <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
-                          {!isVoid && (
-                            <IconLink href={`/sales/${r.id}/edit`} label={`Edit ${r.id}`}><PencilIcon /></IconLink>
-                          )}
-                          {r.status === "Draft" && (
-                            <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => handleDelete(r)}
-                              disabled={deleting === r.id}
-                              className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
-                              <TrashIcon />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full min-w-[800px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
-                  <Th>Month</Th>
-                  <Th right>Daily summaries</Th><Th right>Cash</Th><Th right>Card</Th><Th right>Other</Th>
-                  <Th right>Total</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.length === 0 ? (
-                  <tr><td colSpan={6} className="p-10 text-center text-muted">No daily summaries match these filters.</td></tr>
-                ) : (
-                  summary.map((s) => (
-                    <tr key={s.key} className="border-t border-gray-100 tabular-nums">
-                      <td className="p-3.5 font-medium">{s.label}</td>
-                      <td className="p-3.5 text-right">{s.records}</td>
-                      <td className="p-3.5 text-right">{formatLKR(s.cash)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(s.card)}</td>
-                      <td className="p-3.5 text-right">{formatLKR(s.other)}</td>
-                      <td className="p-3.5 text-right font-semibold">{formatLKR(s.total)}</td>
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-3.5 text-[13px] text-muted">
           <span>
-            {isList
-              ? listRows.length
-                ? `Showing ${start + 1}–${start + pageRows.length} of ${plural(listRows.length, isBills ? "bill" : "daily summary", isBills ? "bills" : "daily summaries")}`
-                : isBills ? "No bills" : "No daily summaries"
-              : `${plural(summary.length, "month")} from ${plural(counted.length, "saved daily summary", "saved daily summaries")}`}
-            {" · "}
-            {isBills
-              ? "Bills take products out of stock; sales money comes from daily summaries"
-              : "Saved records are changed or voided with a reason, kept in their history"}
+            {filtered.length ? `Showing ${start + 1}–${start + pageRows.length} of ${plural(filtered.length, "bill")}` : "No bills"}
+            {" · "}Bills take products out of stock; the day&apos;s sales totals come from the shops&apos; daily reports
           </span>
-          {isList && (
-            <div className="flex gap-2">
-              <PagerButton disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</PagerButton>
-              <PagerButton disabled={current >= pages} onClick={() => setPage(current + 1)}>Next</PagerButton>
-            </div>
-          )}
+          <div className="flex gap-2">
+            <PagerButton disabled={current <= 1} onClick={() => setPage(current - 1)}>Previous</PagerButton>
+            <PagerButton disabled={current >= pages} onClick={() => setPage(current + 1)}>Next</PagerButton>
+          </div>
         </div>
       </Card>
     </>
@@ -437,11 +315,6 @@ function IconLink({ href, label, children }: { href: string; label: string; chil
 const EyeIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
-  </svg>
-);
-const PencilIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 20h4L19 9l-4-4L4 16v4z" />
   </svg>
 );
 const TrashIcon = () => (

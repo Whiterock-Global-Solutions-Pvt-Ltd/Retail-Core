@@ -9,12 +9,11 @@ import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { HeadRow, Th } from "@/components/stock/table-parts";
 import { getReports } from "@/lib/reports/data";
-import { getSalesRecords } from "@/lib/sales/data";
-import { findSalesRecord, formatSignedLKR, reportFigures } from "@/lib/reports";
+import { formatSignedLKR, reportFigures } from "@/lib/reports";
 import { todayLocal } from "@/lib/stock";
 import { getScope } from "@/lib/scope/server";
 import { scopeByShop, scopeShops } from "@/lib/scope";
-import { mockBusinesses, mockShops } from "@/lib/mock/data";
+import { mockShops } from "@/lib/mock/data";
 
 const addDays = (date: string, days: number) => {
   const result = new Date(`${date}T00:00:00Z`);
@@ -28,11 +27,6 @@ const formatDate = (date: string) =>
 const formatLKR = (amount: number) =>
   new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
 
-const buildLookup = (businesses: typeof mockBusinesses) => {
-  const businessNames = new Map(businesses.map((business) => [business.id, business.name]));
-  return { businessName: (businessId: (typeof mockShops)[number]["businessId"]) => businessNames.get(businessId) ?? "Unknown business" };
-};
-
 export const metadata: Metadata = { title: "Branch daily summary" };
 
 type Props = { searchParams: Promise<{ date?: string }> };
@@ -43,22 +37,18 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
   const { date: asked } = await searchParams;
   const today = todayLocal();
   const date = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
-  const [allReports, sales, scope] = await Promise.all([getReports(), getSalesRecords(), getScope()]);
+  const [allReports, scope] = await Promise.all([getReports(), getScope()]);
   const reports = scopeByShop(allReports, scope, mockShops);
   // Replace with fetches to /api/businesses/ and /api/shops/
   const shops = scopeShops(mockShops, scope);
-  const lookup = buildLookup(mockBusinesses);
 
   const rows = shops.map((shop) => {
     const report = reports.find((r) => r.shopId === shop.id && r.date === date);
-    const sale = findSalesRecord(sales, shop.id, date);
-    return { shop, report, sale, figures: report ? reportFigures(report) : null };
+    return { shop, report, figures: report ? reportFigures(report) : null };
   });
   const sent = rows.filter((r) => r.report && r.report.status !== "Draft");
-  const totalSales = rows.reduce(
-    (sum, r) => sum + (r.figures?.totalSales ?? (r.sale ? r.sale.cash + r.sale.card + r.sale.other : 0)),
-    0,
-  );
+  // Drafts aren't final yet, so only sent reports count
+  const totalSales = sent.reduce((sum, r) => sum + r.figures!.totalSales, 0);
   const totalExpenses = sent.reduce((sum, r) => sum + r.report!.expenses, 0);
   const totalDifference = sent.reduce((sum, r) => sum + r.figures!.difference, 0);
 
@@ -84,11 +74,11 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
           Show
         </button>
         <span className="flex gap-2 pb-2 text-[13px]">
-          <Link href={`/daily-reports/summary?date=${addDays(date, -1)}`} className="text-brand">
+          <Link href={`/sales/daily-reports/summary?date=${addDays(date, -1)}`} className="text-brand">
             ← Previous day
           </Link>
           {date < today && (
-            <Link href={`/daily-reports/summary?date=${addDays(date, 1)}`} className="text-brand">
+            <Link href={`/sales/daily-reports/summary?date=${addDays(date, 1)}`} className="text-brand">
               Next day →
             </Link>
           )}
@@ -112,11 +102,10 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
               </HeadRow>
             </thead>
             <tbody>
-              {rows.map(({ shop, report, sale, figures }) => (
+              {rows.map(({ shop, report, figures }) => (
                 <tr key={shop.id} className="border-t border-gray-100 tabular-nums">
                   <td className="p-3.5">
                     <p className="m-0 font-medium">{shop.name}</p>
-                    <p className="m-0 text-xs text-muted">{lookup.businessName(shop.businessId)}</p>
                   </td>
                   <td className="p-3.5 font-semibold">{report?.id ?? <span className="font-normal text-muted">—</span>}</td>
                   <td className="p-3.5">
@@ -125,11 +114,9 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
                   <td className="p-3.5">{report?.preparedBy ?? <span className="text-muted">—</span>}</td>
                   <td className="p-3.5 text-right">
                     {figures ? (
-                      formatLKR(figures.totalSales)
-                    ) : sale ? (
-                      <span className="text-muted">{formatLKR(sale.cash + sale.card + sale.other)}</span>
+                      <span className={report?.status === "Draft" ? "text-muted" : undefined}>{formatLKR(figures.totalSales)}</span>
                     ) : (
-                      <span className="text-muted">No sales</span>
+                      <span className="text-muted">No report</span>
                     )}
                   </td>
                   <td className="p-3.5 text-right">{report ? formatLKR(report.expenses) : <span className="text-muted">—</span>}</td>
@@ -138,11 +125,11 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
                   </td>
                   <td className="whitespace-nowrap p-3.5 text-right">
                     {report ? (
-                      <Link href={`/daily-reports/${report.id}`} className="font-medium text-brand">
+                      <Link href={`/sales/daily-reports/${report.id}`} className="font-medium text-brand">
                         View
                       </Link>
                     ) : (
-                      <Link href={`/daily-reports/new?shop=${shop.id}&date=${date}`} className="font-medium text-brand">
+                      <Link href={`/sales/daily-reports/new?shop=${shop.id}&date=${date}`} className="font-medium text-brand">
                         Submit report
                       </Link>
                     )}
@@ -153,7 +140,7 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
           </table>
         </div>
         <p className="m-0 border-t border-line pt-3.5 text-[13px] text-muted">
-          Grey sales figures come from the shop&apos;s sales record — the daily report for that shop isn&apos;t in yet.
+          Grey sales figures are from a draft report and aren&apos;t counted in the totals until it&apos;s submitted.
         </p>
       </Card>
     </>

@@ -1,6 +1,5 @@
-import type { DailyReport, ReportInput, ReportNotes, ReportStatus, SalesRecord } from "@/types/index";
+import type { Business, DailyReport, ReportInput, ReportNotes, ReportStatus, SalesRecord, Shop } from "@/types/index";
 import { todayLocal } from "@/lib/stock";
-import { kindOf } from "@/lib/sales";
 
 const addDays = (date: string, days: number) => {
   const result = new Date(`${date}T00:00:00Z`);
@@ -56,9 +55,35 @@ export function reportFigures(r: {
 /** "−500", "+200", "0" */
 export const formatSignedLKR = (n: number) => (n > 0 ? `+${formatLKR(n)}` : n < 0 ? `−${formatLKR(-n)}` : "0");
 
-/** The daily sales record for a shop and date, if one has been entered. */
-export const findSalesRecord = (sales: SalesRecord[], shopId: string, date: string) =>
-  sales.find((s) => s.shop === shopId && s.date === date && s.status !== "Void" && kindOf(s) === "Daily summary");
+/**
+ * Daily reports are the shop's end-of-day record: the day's sales and the cash count.
+ * Every report except a Draft counts in sales totals, the dashboard and Reports.
+ */
+export const isCountedReport = (r: Pick<DailyReport, "status">) => r.status !== "Draft";
+
+/**
+ * The counted daily reports as sales rows (one per shop per day), for the sales totals in the
+ * dashboard and Reports. Shop and business are names, like on a sales record.
+ */
+export function reportSales(reports: DailyReport[], shops: Shop[], businesses: Business[]): SalesRecord[] {
+  const shopById = new Map(shops.map((s) => [s.id, s]));
+  const bizName = new Map(businesses.map((b) => [b.id, b.name]));
+  return reports.filter(isCountedReport).map((r) => {
+    const shop = shopById.get(r.shopId);
+    return {
+      id: r.id,
+      date: r.date,
+      biz: bizName.get(shop?.businessId ?? r.businessId) ?? "",
+      shop: shop?.name ?? r.shopId,
+      cash: r.cashSales,
+      card: r.cardSales,
+      other: r.otherSales,
+      by: r.preparedBy,
+      status: "Saved",
+      savedAt: r.submittedAt,
+    };
+  });
+}
 
 /** Reports can be edited until a manager marks them Reviewed. */
 export const canEditReport = (r: Pick<DailyReport, "status">) => r.status !== "Reviewed";
@@ -108,7 +133,7 @@ export interface ReportCheck {
  */
 export function checkReport(
   input: ReportInput,
-  ctx: { reports: DailyReport[]; sales: SalesRecord[]; editing?: DailyReport; today?: string },
+  ctx: { reports: DailyReport[]; editing?: DailyReport; today?: string },
 ): ReportCheck[] {
   const list: ReportCheck[] = [];
   const add = (type: ReportCheck["type"], text: string) => list.push({ type, text });
@@ -123,10 +148,20 @@ export function checkReport(
   // Everything above is needed even for a draft; everything below may wait until it's submitted.
   const coreCount = list.length;
 
-  const sale = input.shopId && input.date ? findSalesRecord(ctx.sales, input.shopId, input.date) : undefined;
-  if (!sale) add("err", "No daily sales entered for this shop and date — add them in Sales first");
-  else if (sale.status === "Draft") add("warn", `Sales record ${sale.id} is still a draft — save it in Sales first`);
-  else add("ok", `Sales figures taken from ${sale.id}`);
+  const salesFields = [
+    ["cashSales", "cash sales"],
+    ["cardSales", "card sales"],
+    ["otherSales", "other payment sales"],
+  ] as const;
+  for (const [key, label] of salesFields) {
+    if (input[key] === null) add("err", `Enter the total ${label} (0 if none)`);
+    else if (input[key]! < 0) add("err", `Total ${label} can't be negative`);
+  }
+  const salesEntered = salesFields.every(([key]) => input[key] !== null);
+  if (salesEntered) {
+    const total = (input.cashSales ?? 0) + (input.cardSales ?? 0) + (input.otherSales ?? 0);
+    add(total > 0 ? "ok" : "warn", total > 0 ? `Total sales ${formatLKR(total)}` : "No sales entered for the day");
+  }
 
   if (input.openingCash === null) add("err", "Enter the opening cash balance");
   else if (input.openingCash < 0) add("err", "Opening cash can't be negative");
@@ -135,12 +170,12 @@ export function checkReport(
   if (input.closingCash === null) add("err", "Enter the closing cash balance");
   else if (input.closingCash < 0) add("err", "Closing cash can't be negative");
 
-  if (sale && input.openingCash !== null && input.expenses !== null && input.closingCash !== null) {
+  if (salesEntered && input.openingCash !== null && input.expenses !== null && input.closingCash !== null) {
     const { difference } = reportFigures({
       openingCash: input.openingCash,
-      cashSales: sale.cash,
-      cardSales: sale.card,
-      otherSales: sale.other,
+      cashSales: input.cashSales ?? 0,
+      cardSales: input.cardSales ?? 0,
+      otherSales: input.otherSales ?? 0,
       expenses: input.expenses,
       closingCash: input.closingCash,
     });

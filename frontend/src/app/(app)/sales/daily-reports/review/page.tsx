@@ -90,7 +90,7 @@ async function ManagerReviewPageContent() {
                       <td className="whitespace-nowrap p-3.5">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</td>
                       <td className="p-3.5 text-right">
                         <Link
-                          href={`/daily-reports/${r.id}`}
+                          href={`/sales/daily-reports/${r.id}`}
                           className="inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-[13px] font-semibold text-white no-underline hover:opacity-90"
                         >
                           Review
@@ -114,7 +114,7 @@ async function ManagerReviewPageContent() {
             {decided.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 py-3 first:border-t-0">
                 <div className="min-w-0">
-                  <Link href={`/daily-reports/${r.id}`} className="font-medium text-gray-900 no-underline hover:underline">
+                  <Link href={`/sales/daily-reports/${r.id}`} className="font-medium text-gray-900 no-underline hover:underline">
                     {r.id} · {lookup.shopLabel(r.shopId)} · {formatDate(r.date)}
                   </Link>
                   {r.review!.comment && <p className="m-0 mt-0.5 truncate text-[13px] text-muted">{r.review!.comment}</p>}

@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import type { SalePaymentMethod, SalesRecord } from "@/types";
 import { SAMPLE_SALES } from "@/lib/mock/data";
+import { sampleBills } from "@/lib/mock/bills";
 import { mockPaymentMethods } from "@/lib/mock/payment-methods";
 
 /**
@@ -9,8 +10,9 @@ import { mockPaymentMethods } from "@/lib/mock/payment-methods";
  * survives hot reloads in dev. Data resets when the server restarts.
  * TODO: replace with fetches to /api/sales/.
  */
-const g = globalThis as typeof globalThis & { __salesStore?: SalesRecord[] };
-export const salesStore: SalesRecord[] = (g.__salesStore ??= SAMPLE_SALES.map((r) => ({ ...r })));
+// "V2": bills only (daily summaries were replaced by daily reports), with sample bills for the last 7 days
+const g = globalThis as typeof globalThis & { __salesStoreV2?: SalesRecord[] };
+export const salesStore: SalesRecord[] = (g.__salesStoreV2 ??= [...SAMPLE_SALES, ...sampleBills()].map((r) => ({ ...r })));
 
 export async function getSalesRecords(): Promise<SalesRecord[]> {
   await connection();

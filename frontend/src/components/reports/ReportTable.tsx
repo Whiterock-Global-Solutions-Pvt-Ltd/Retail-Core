@@ -201,11 +201,11 @@ export function ReportTable({
                     </td>
                     <td className="p-3.5">{r.review?.by ?? <span className="text-muted">—</span>}</td>
                     <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                      <IconLink href={`/daily-reports/${r.id}`} label={`View ${r.id}`}>
+                      <IconLink href={`/sales/daily-reports/${r.id}`} label={`View ${r.id}`}>
                         <EyeIcon />
                       </IconLink>
                       {canEditReport(r) && (
-                        <IconLink href={`/daily-reports/${r.id}/edit`} label={`Edit ${r.id}`}>
+                        <IconLink href={`/sales/daily-reports/${r.id}/edit`} label={`Edit ${r.id}`}>
                           <PencilIcon />
                         </IconLink>
                       )}

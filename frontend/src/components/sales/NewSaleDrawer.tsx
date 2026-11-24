@@ -236,7 +236,6 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, allow
       ...amounts,
       method: methodName,
       notes: notes.trim(),
-      kind: "Bill",
       submit,
       lines: lines.map((l) => ({ productId: l.productId, quantity: qtyOf(l), unitPrice: priceOf(l) })),
     });

@@ -26,7 +26,7 @@ const products: Product[] = [
 // prettier-ignore
 const adjustments: StockAdjustment[] = [
   { id: "ADJ-2287", at: "2026-11-15T11:30:00+05:30", productId: "PRD-0005", shopId: "SHP-NUG-004", type: "Stock In", previous: 12, change: 48, newQuantity: 60, reason: "Purchase received", reference: "PO-0927", by: "Saman K." },
-  { id: "ADJ-2288", at: "2026-11-15T16:05:00+05:30", productId: "PRD-0007", shopId: "SHP-NEG-006", type: "Stock Out", previous: 5, change: -2, newQuantity: 3, reason: "Transfer", reference: "TRF-0112", notes: "Sent to Kandy Branch", by: "Dilan S." },
+  { id: "ADJ-2288", at: "2026-11-15T16:05:00+05:30", productId: "PRD-0007", shopId: "SHP-NEG-006", type: "Stock Out", previous: 5, change: -2, newQuantity: 3, reason: "Transfer", reference: "TRF-0112", notes: "Sent to Kandy City Mart", by: "Dilan S." },
   { id: "ADJ-2289", at: "2026-11-15T18:20:00+05:30", productId: "PRD-0004", shopId: "SHP-COL-003", type: "Correction", previous: 236, change: 4, newQuantity: 240, reason: "Stock count", by: "Saman K." },
   { id: "ADJ-2290", at: "2026-11-16T09:15:00+05:30", productId: "PRD-0003", shopId: "SHP-GAL-002", type: "Stock Out", previous: 6, change: -6, newQuantity: 0, reason: "Damaged", notes: "Damaged in transit", by: "Ishara W." },
   { id: "ADJ-2291", at: "2026-11-16T10:42:00+05:30", productId: "PRD-0002", shopId: "SHP-KAN-001", type: "Stock In", previous: 8, change: 10, newQuantity: 18, reason: "Purchase received", reference: "PO-0931", by: "Saman K." },

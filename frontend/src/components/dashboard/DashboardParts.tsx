@@ -172,8 +172,15 @@ const REPORT_TEXT: Record<ReportState, string> = {
 export function ShopTable({ shops }: { shops: ShopDetail[] }) {
   if (shops.length === 0) return <p className="m-0 text-sm text-muted">No shops in this selection.</p>;
   return (
-    <div className="-mx-2.5 overflow-x-auto">
-      <table className="w-full border-collapse text-xs tabular-nums min-[1500px]:text-[13px]">
+    // Fits the card at any width: fixed columns, long shop names end in "…" (full name on hover)
+    <div className="-mx-2.5">
+      <table className="w-full table-fixed border-collapse text-xs tabular-nums min-[1500px]:text-[13px]">
+        <colgroup>
+          <col />
+          <col className="w-[5.5rem]" />
+          <col className="w-[3.75rem]" />
+          <col className="w-[5.75rem]" />
+        </colgroup>
         <thead>
           <tr className="bg-gray-50">
             <th scope="col" className={th}>
@@ -193,7 +200,7 @@ export function ShopTable({ shops }: { shops: ShopDetail[] }) {
         <tbody>
           {shops.map((s) => (
             <tr key={s.id} className="border-t border-gray-100">
-              <td className={td} title={`Manager: ${s.manager}`}>
+              <td className={cn(td, "truncate")} title={`${s.label} · Manager: ${s.manager}`}>
                 <Link href={`/shops/${s.id}`} className="font-medium text-ink no-underline hover:underline">
                   {s.label}
                 </Link>
@@ -209,7 +216,7 @@ export function ShopTable({ shops }: { shops: ShopDetail[] }) {
                   ? "—"
                   : `${s.growth > 0 ? "+" : s.growth < 0 ? "−" : ""}${Math.abs(s.growth).toFixed(1)}%`}
               </td>
-              <td className={cn(td, "py-1")}>
+              <td className={cn(td, "whitespace-nowrap py-1")}>
                 <Badge tone={REPORT_TONE[s.report]} className="px-2 py-0.5">
                   {REPORT_TEXT[s.report]}
                 </Badge>

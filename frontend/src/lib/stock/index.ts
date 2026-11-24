@@ -94,7 +94,7 @@ export function nextId(prefix: string, ids: string[], pad: number): string {
   return `${prefix}-${String(max + 1).padStart(pad, "0")}`;
 }
 
-/** "Super Mart" → "SM", "Home & Kitchen" → "HK" */
+/** "Ransiri Holdings" → "RH", "Nuwan Home Stores" → "NH" */
 export function businessPrefix(name: string): string {
   const letters = name
     .split(/\s+/)

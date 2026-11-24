@@ -4,7 +4,6 @@
  * Later this can be one Django endpoint (GET /api/dashboard/?business=…&shop=…) returning the same shape.
  */
 import type { Business, CurrentUser, Permission, SalesRecord, Shop } from "@/types";
-import { getSalesRecords } from "@/lib/sales/data";
 import { getReports } from "@/lib/reports/data";
 import { getProducts } from "@/lib/stock/data";
 import { getPromotions } from "@/lib/promotions/data";
@@ -12,7 +11,7 @@ import { getExpenses } from "@/lib/expenses/data";
 import { getAttendance, getEmployees, getHolidays } from "@/lib/attendance/data";
 import { getAllPurchases, getSuppliers } from "@/lib/suppliers/data";
 import { balanceOf } from "@/lib/suppliers";
-import { isCounted } from "@/lib/sales";
+import { reportSales } from "@/lib/reports";
 import { getShops } from "@/lib/shops/data";
 import { getUsers } from "@/lib/users/data";
 import { getNotifications } from "@/lib/notifications";
@@ -86,7 +85,6 @@ export interface DashboardData {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const counted = isCounted;
 const gross = (s: SalesRecord) => s.cash + s.card + s.other;
 const inRange = (d: string, from: string, to: string) => d >= from && d <= to;
 const compactLKR = (n: number) =>
@@ -103,7 +101,6 @@ export async function buildDashboard(
   const today = todayLocal();
 
   const [
-    allSales,
     allReports,
     allProducts,
     allPromotions,
@@ -117,7 +114,6 @@ export async function buildDashboard(
     users,
     baseNotifications,
   ] = await Promise.all([
-    getSalesRecords(),
     getReports(),
     getProducts(),
     getPromotions(),
@@ -137,9 +133,11 @@ export async function buildDashboard(
   const shopIds = new Set(shops.map((s) => s.id));
   const shopNames = new Set(shops.map((s) => s.name));
   const bizName = new Map(allBusinesses.map((b) => [b.id, b.name]));
-  const shopLabel = (s: Shop) => `${bizName.get(s.businessId) ?? ""} – ${s.name}`;
+  // Shops are shown by their own name (the business isn't shown in the app)
+  const shopLabel = (s: Shop) => s.name;
 
-  const sales = scopeSales(allSales, scope, allShops, allBusinesses).filter(counted);
+  // Sales totals come from the shops' daily reports (one per shop per day; drafts don't count)
+  const sales = scopeSales(reportSales(allReports, allShops, allBusinesses), scope, allShops, allBusinesses);
   const reports = scopeByShop(allReports, scope, allShops);
   const products = scopeByShop(allProducts, scope, allShops).filter((p) => p.active);
   const promotions = scopePromotions(allPromotions, scope, allShops);
@@ -280,7 +278,7 @@ export async function buildDashboard(
       id: "missing-reports",
       title: "Daily reports not in",
       detail: `${missingReports.map((s) => s.name).join(", ")} (${formatDay(latestDay)})`,
-      href: "/daily-reports",
+      href: "/sales/daily-reports",
       count: missingReports.length,
       tone: "warning",
     },
@@ -288,7 +286,7 @@ export async function buildDashboard(
       id: "rejected-reports",
       title: "Daily reports rejected",
       detail: `${rejectedReports} to fix and resend`,
-      href: "/daily-reports",
+      href: "/sales/daily-reports",
       count: rejectedReports,
       tone: "warning",
     },
@@ -339,9 +337,9 @@ export async function buildDashboard(
   // The top-bar notifications have longer wording; the dashboard keeps each item to one line.
   const SHORT: Record<string, (n: number) => Pick<AttentionItem, "title" | "detail">> = {
     reports: (n) => ({ title: "Daily reports to review", detail: `${n} submitted` }),
-    sales: (n) => ({ title: "Sales to review", detail: plural(n, "saved record") }),
-    "sales-attention": (n) => ({ title: "Sales needing attention", detail: plural(n, "record") }),
-    "sales-mentions": (n) => ({ title: "You were mentioned", detail: `on ${plural(n, "sales record")}` }),
+    sales: (n) => ({ title: "Bills to review", detail: plural(n, "saved bill") }),
+    "sales-attention": (n) => ({ title: "Bills needing attention", detail: plural(n, "bill") }),
+    "sales-mentions": (n) => ({ title: "You were mentioned", detail: `on ${plural(n, "bill")}` }),
     out: (n) => ({ title: "Out of stock", detail: plural(n, "product") }),
     low: (n) => ({ title: "Low stock", detail: `${plural(n, "product")} at or below reorder level` }),
   };
@@ -372,7 +370,7 @@ export async function buildDashboard(
     },
     {
       href: "/sales",
-      summary: `${compactLKR(thisMonth.gross)} this month · ${plural(monthRows.length, "record")}${
+      summary: `${compactLKR(thisMonth.gross)} this month · ${plural(monthRows.length, "daily report")}${
         change === null ? "" : ` · ${change >= 0 ? "up" : "down"} ${Math.abs(change).toFixed(1)}%`
       }`,
     },
@@ -393,7 +391,7 @@ export async function buildDashboard(
         : "No attendance recorded yet",
     },
     {
-      href: "/daily-reports",
+      href: "/sales/daily-reports",
       summary: `${reportedShops.length} of ${activeShops.length} shops reported for ${formatDay(latestDay)}`,
     },
     { href: "/promotions", summary: `${activePromos.length} running · ${upcoming} upcoming` },

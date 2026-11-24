@@ -46,7 +46,7 @@ export function discountHeadline(type: DiscountType, value: number): string {
   return `${discountValueLabel(type, value)} off`;
 }
 
-/** "All shops", "Super Mart (all)", "Mobile Hub – Negombo", "3 shops" */
+/** "All shops", "Ransiri Holdings (all)", "Digi Mobile (Pvt) Ltd – Negombo Mobile Zone", "3 shops" */
 export function appliesToLabel(p: Pick<Promotion, "allShops" | "shopIds">, shops: Shop[], lookup: Lookup): string {
   if (p.allShops || p.shopIds.length === 0) return "All shops";
   if (p.shopIds.length === 1) return lookup.shopLabel(p.shopIds[0]);

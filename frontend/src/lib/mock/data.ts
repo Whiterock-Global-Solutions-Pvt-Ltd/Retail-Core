@@ -18,19 +18,19 @@ export const mockUser: CurrentUser = {
 };
 
 export const mockBusinesses: Business[] = [
-  { id: "b1", name: "Super Mart" },
-  { id: "b2", name: "Fresh Grocers" },
-  { id: "b3", name: "Home & Kitchen" },
-  { id: "b4", name: "Mobile Hub" },
+  { id: "b1", name: "Ransiri Holdings" },
+  { id: "b2", name: "Hela Fresh (Pvt) Ltd" },
+  { id: "b3", name: "Nuwan Home Stores" },
+  { id: "b4", name: "Digi Mobile (Pvt) Ltd" },
 ];
 
 export const mockShops: Shop[] = [
-  { id: "SHP-KAN-001", businessId: "b1", name: "Kandy Branch" },
-  { id: "SHP-GAL-002", businessId: "b1", name: "Galle Branch" },
-  { id: "SHP-COL-003", businessId: "b2", name: "Colombo 05" },
-  { id: "SHP-NUG-004", businessId: "b2", name: "Nugegoda" },
-  { id: "SHP-KUR-005", businessId: "b3", name: "Kurunegala" },
-  { id: "SHP-NEG-006", businessId: "b4", name: "Negombo" },
+  { id: "SHP-KAN-001", businessId: "b1", name: "Kandy City Mart" },
+  { id: "SHP-GAL-002", businessId: "b1", name: "Galle Fort Mart" },
+  { id: "SHP-COL-003", businessId: "b2", name: "Colombo Fresh Market" },
+  { id: "SHP-NUG-004", businessId: "b2", name: "Nugegoda Fresh Market" },
+  { id: "SHP-KUR-005", businessId: "b3", name: "Kurunegala Home Centre" },
+  { id: "SHP-NEG-006", businessId: "b4", name: "Negombo Mobile Zone" },
 ];
 
 const MON_SAT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -38,29 +38,22 @@ const EVERY_DAY = [...MON_SAT, "Sun"];
 
 /** Same ids as mockShops (SHP-KAN-001…SHP-NEG-006) and mockBusinesses (b1…b4). */
 export const mockShopRecords: ShopRecord[] = [
-  { id: "SHP-KAN-001", name: "Kandy Branch", businessId: "b1", business: "Super Mart", manager: "Nimal Perera", phone: "077 123 4567", email: "kandy@supermart.lk", address: "45 Peradeniya Road", city: "Kandy", openingTime: "08:00", closingTime: "21:00", workingDays: EVERY_DAY, openingDate: "2021-03-15", status: "Active", createdAt: "2026-01-12", createdBy: "Siva K." },
-  { id: "SHP-GAL-002", name: "Galle Branch", businessId: "b1", business: "Super Mart", manager: "Kasun Dias", phone: "077 234 5678", email: "galle@supermart.lk", address: "12 Wakwella Road", city: "Galle", openingTime: "08:00", closingTime: "21:00", workingDays: EVERY_DAY, openingDate: "2022-06-01", status: "Active", createdAt: "2026-02-03", createdBy: "Siva K." },
-  { id: "SHP-COL-003", name: "Colombo 05", businessId: "b2", business: "Fresh Grocers", manager: "Anushka Rajapaksha", phone: "071 345 6789", email: "col05@freshgrocers.lk", address: "88 Havelock Road", city: "Colombo", openingTime: "07:30", closingTime: "22:00", workingDays: EVERY_DAY, openingDate: "2020-11-20", status: "Active", notes: "Fresh produce delivery arrives at 6:30 AM.", createdAt: "2026-02-18", createdBy: "Siva K." },
-  { id: "SHP-NUG-004", name: "Nugegoda", businessId: "b2", business: "Fresh Grocers", manager: "Tharindu Silva", phone: "071 456 7890", address: "150 High Level Road", city: "Nugegoda", openingTime: "07:30", closingTime: "22:00", workingDays: EVERY_DAY, openingDate: "2023-04-10", status: "Active", createdAt: "2026-03-02", createdBy: "Siva K." },
-  { id: "SHP-KUR-005", name: "Kurunegala", businessId: "b3", business: "Home & Kitchen", manager: "Sachini Mendis", phone: "076 567 8901", address: "21 Colombo Road", city: "Kurunegala", openingTime: "09:00", closingTime: "19:00", workingDays: MON_SAT, openingDate: "2023-01-05", status: "Active", createdAt: "2026-03-21", createdBy: "Siva K." },
-  { id: "SHP-NEG-006", name: "Negombo", businessId: "b4", business: "Mobile Hub", manager: "Dilan Senanayake", phone: "075 789 0123", email: "negombo@mobilehub.lk", address: "5 Main Street", city: "Negombo", openingTime: "09:30", closingTime: "20:30", workingDays: MON_SAT, openingDate: "2023-08-12", status: "Inactive", notes: "Closed for renovation until further notice.", createdAt: "2026-05-05", createdBy: "Siva K." },
+  { id: "SHP-KAN-001", name: "Kandy City Mart", businessId: "b1", business: "Ransiri Holdings", manager: "Nimal Perera", phone: "077 123 4567", email: "kandy@ransiri.lk", address: "45 Peradeniya Road", city: "Kandy", openingTime: "08:00", closingTime: "21:00", workingDays: EVERY_DAY, openingDate: "2021-03-15", status: "Active", createdAt: "2026-01-12", createdBy: "Siva K." },
+  { id: "SHP-GAL-002", name: "Galle Fort Mart", businessId: "b1", business: "Ransiri Holdings", manager: "Kasun Dias", phone: "077 234 5678", email: "galle@ransiri.lk", address: "12 Wakwella Road", city: "Galle", openingTime: "08:00", closingTime: "21:00", workingDays: EVERY_DAY, openingDate: "2022-06-01", status: "Active", createdAt: "2026-02-03", createdBy: "Siva K." },
+  { id: "SHP-COL-003", name: "Colombo Fresh Market", businessId: "b2", business: "Hela Fresh (Pvt) Ltd", manager: "Anushka Rajapaksha", phone: "071 345 6789", email: "col05@helafresh.lk", address: "88 Havelock Road", city: "Colombo", openingTime: "07:30", closingTime: "22:00", workingDays: EVERY_DAY, openingDate: "2020-11-20", status: "Active", notes: "Fresh produce delivery arrives at 6:30 AM.", createdAt: "2026-02-18", createdBy: "Siva K." },
+  { id: "SHP-NUG-004", name: "Nugegoda Fresh Market", businessId: "b2", business: "Hela Fresh (Pvt) Ltd", manager: "Tharindu Silva", phone: "071 456 7890", address: "150 High Level Road", city: "Nugegoda", openingTime: "07:30", closingTime: "22:00", workingDays: EVERY_DAY, openingDate: "2023-04-10", status: "Active", createdAt: "2026-03-02", createdBy: "Siva K." },
+  { id: "SHP-KUR-005", name: "Kurunegala Home Centre", businessId: "b3", business: "Nuwan Home Stores", manager: "Sachini Mendis", phone: "076 567 8901", address: "21 Colombo Road", city: "Kurunegala", openingTime: "09:00", closingTime: "19:00", workingDays: MON_SAT, openingDate: "2023-01-05", status: "Active", createdAt: "2026-03-21", createdBy: "Siva K." },
+  { id: "SHP-NEG-006", name: "Negombo Mobile Zone", businessId: "b4", business: "Digi Mobile (Pvt) Ltd", manager: "Dilan Senanayake", phone: "075 789 0123", email: "negombo@digimobile.lk", address: "5 Main Street", city: "Negombo", openingTime: "09:30", closingTime: "20:30", workingDays: MON_SAT, openingDate: "2023-08-12", status: "Inactive", notes: "Closed for renovation until further notice.", createdAt: "2026-05-05", createdBy: "Siva K." },
 ];
 
 export const PAGE_SIZE = 8;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-export const SAMPLE_SALES: SalesRecord[] = [
-    { id: "SR-KAN-10482", date: "2026-11-16", shop: "Kandy Branch", biz: "Super Mart", cash: 112400, card: 98600, other: 12500, by: "Nimal P.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", thread: [{ id: "N-2", at: "2026-11-16T21:45:00+05:30", byId: "USR-004", by: "Nimal Perera", text: "Card machine went offline for an hour, so some card sales were taken as cash. @Siva K. can you check the split?", mentions: ["USR-001"], kind: "note" }] },
-  { id: "SR-COL-10481", date: "2026-11-16", shop: "Colombo 05", biz: "Fresh Grocers", cash: 84200, card: 102300, other: 8000, by: "Anushka R.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
-  { id: "SR-GAL-10480", date: "2026-11-16", shop: "Galle Branch", biz: "Super Mart", cash: 76900, card: 81450, other: 5200, by: "Kasun D.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:10:00+05:30" },
-  { id: "SR-NEG-10479", date: "2026-11-16", shop: "Negombo", biz: "Mobile Hub", cash: 45000, card: 138000, other: 0, by: "Dilan S.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30", review: "Needs attention", reviewedBy: "Siva K.", reviewedAt: "2026-11-16T22:15:00+05:30", thread: [{ id: "N-1", at: "2026-11-16T22:15:00+05:30", byId: "USR-001", by: "Siva K.", text: "Card sales of LKR 138,000 look high for 22 sales. @Dilan Senanayake please attach the card terminal report.", mentions: ["USR-013"], kind: "review" }] },
-  { id: "SR-KUR-10478", date: "2026-11-16", shop: "Kurunegala", biz: "Home & Kitchen", cash: 38600, card: 54200, other: 3100, by: "Sachini M.", status: "Saved", savedAt: "2026-11-16T21:30:00+05:30" },
-  { id: "SR-KAN-10477", date: "2026-11-15", shop: "Kandy Branch", biz: "Super Mart", cash: 108700, card: 95100, other: 11800, by: "Nimal P.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
-  { id: "SR-NUG-10476", date: "2026-11-15", shop: "Nugegoda", biz: "Fresh Grocers", cash: 69300, card: 88900, other: 6400, by: "Tharindu S.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
-  { id: "SR-COL-10475", date: "2026-11-15", shop: "Colombo 05", biz: "Fresh Grocers", cash: 81000, card: 97250, other: 7700, by: "Anushka R.", status: "Saved", savedAt: "2026-11-15T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-15T22:10:00+05:30" },
-  { id: "SR-GAL-10474", date: "2026-11-14", shop: "Galle Branch", biz: "Super Mart", cash: 72100, card: 79800, other: 4600, by: "Kasun D.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
-  { id: "SR-NEG-10473", date: "2026-11-14", shop: "Negombo", biz: "Mobile Hub", cash: 51200, card: 126500, other: 0, by: "Dilan S.", status: "Saved", savedAt: "2026-11-14T21:30:00+05:30", review: "Reviewed", reviewedBy: "Siva K.", reviewedAt: "2026-11-14T22:10:00+05:30" },
-];
+/**
+ * Sample bills. None yet: bills are added with New sale. The day's sales totals are in the
+ * daily reports (lib/mock/reports.ts), one per shop per day.
+ */
+export const SAMPLE_SALES: SalesRecord[] = [];
 
 export const salesTotal = (r: Pick<SalesRecord, "cash" | "card" | "other">) => r.cash + r.card + r.other;
 
@@ -106,16 +99,16 @@ export const mockSupplierRecords: SupplierRecord[] = [
 ];
 
 export const mockSupplierPurchases: SupplierPurchase[] = [
-  { id: "PO-1001", supplierId: "SUP-001", date: "2026-09-05", dueDate: "2026-10-05", shop: "Kandy Branch", items: 42, total: 385000, paid: 385000, status: "Paid" },
-  { id: "PO-1014", supplierId: "SUP-001", date: "2026-10-02", dueDate: "2026-11-01", shop: "Colombo 05", items: 36, total: 298500, paid: 150000, status: "Overdue" },
-  { id: "PO-1027", supplierId: "SUP-001", date: "2026-11-03", dueDate: "2026-12-03", shop: "Galle Branch", items: 51, total: 412750, paid: 0, status: "Pending" },
-  { id: "PO-1019", supplierId: "SUP-002", date: "2026-10-20", dueDate: "2026-10-20", shop: "Colombo 05", items: 18, total: 86400, paid: 86400, status: "Paid" },
-  { id: "PO-1031", supplierId: "SUP-002", date: "2026-11-12", dueDate: "2026-11-12", shop: "Nugegoda", items: 22, total: 94250, paid: 94250, status: "Paid" },
-  { id: "PO-1022", supplierId: "SUP-003", date: "2026-10-25", dueDate: "2026-11-08", shop: "Kandy Branch", items: 12, total: 540000, paid: 300000, status: "Overdue" },
+  { id: "PO-1001", supplierId: "SUP-001", date: "2026-09-05", dueDate: "2026-10-05", shop: "Kandy City Mart", items: 42, total: 385000, paid: 385000, status: "Paid" },
+  { id: "PO-1014", supplierId: "SUP-001", date: "2026-10-02", dueDate: "2026-11-01", shop: "Colombo Fresh Market", items: 36, total: 298500, paid: 150000, status: "Overdue" },
+  { id: "PO-1027", supplierId: "SUP-001", date: "2026-11-03", dueDate: "2026-12-03", shop: "Galle Fort Mart", items: 51, total: 412750, paid: 0, status: "Pending" },
+  { id: "PO-1019", supplierId: "SUP-002", date: "2026-10-20", dueDate: "2026-10-20", shop: "Colombo Fresh Market", items: 18, total: 86400, paid: 86400, status: "Paid" },
+  { id: "PO-1031", supplierId: "SUP-002", date: "2026-11-12", dueDate: "2026-11-12", shop: "Nugegoda Fresh Market", items: 22, total: 94250, paid: 94250, status: "Paid" },
+  { id: "PO-1022", supplierId: "SUP-003", date: "2026-10-25", dueDate: "2026-11-08", shop: "Kandy City Mart", items: 12, total: 540000, paid: 300000, status: "Overdue" },
     // Ordered but not delivered yet: "Mark as received" adds the 520 bottles to stock
-  { id: "PO-1025", supplierId: "SUP-004", date: "2026-11-01", dueDate: "2026-12-01", shop: "Galle Branch", shopId: "SHP-GAL-002", items: 520, total: 176800, paid: 0, status: "Pending", received: false, lines: [{ productId: "PRD-0003", name: "Elephant House Ginger Beer 1.5L", quantity: 520, unitCost: 340 }] },
-  { id: "PO-1009", supplierId: "SUP-005", date: "2026-09-18", dueDate: "2026-11-02", shop: "Kurunegala", items: 64, total: 623400, paid: 623400, status: "Paid" },
-  { id: "PO-1029", supplierId: "SUP-006", date: "2026-11-08", dueDate: "2026-11-08", shop: "Negombo", items: 15, total: 1250000, paid: 1250000, status: "Paid" },
+  { id: "PO-1025", supplierId: "SUP-004", date: "2026-11-01", dueDate: "2026-12-01", shop: "Galle Fort Mart", shopId: "SHP-GAL-002", items: 520, total: 176800, paid: 0, status: "Pending", received: false, lines: [{ productId: "PRD-0003", name: "Elephant House Ginger Beer 1.5L", quantity: 520, unitCost: 340 }] },
+  { id: "PO-1009", supplierId: "SUP-005", date: "2026-09-18", dueDate: "2026-11-02", shop: "Kurunegala Home Centre", items: 64, total: 623400, paid: 623400, status: "Paid" },
+  { id: "PO-1029", supplierId: "SUP-006", date: "2026-11-08", dueDate: "2026-11-08", shop: "Negombo Mobile Zone", items: 15, total: 1250000, paid: 1250000, status: "Paid" },
 ];
 
 export const mockSupplierPayments: SupplierPayment[] = [

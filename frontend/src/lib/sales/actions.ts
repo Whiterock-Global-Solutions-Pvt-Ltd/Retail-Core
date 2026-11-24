@@ -184,20 +184,6 @@ export async function saveSalesRecord(
   const amounts = [input.cash, input.card, input.other];
   if (amounts.some((n) => !Number.isFinite(n) || n < 0)) return fail("Amounts can't be negative.");
 
-  const kind = input.kind ?? existing?.kind ?? "Daily summary";
-  if (kind === "Daily summary") {
-    const duplicate = salesStore.some(
-      (r) =>
-        r.id !== id &&
-        (r.kind ?? "Daily summary") === "Daily summary" &&
-        r.status !== "Void" &&
-        r.shop === shop.name &&
-        r.biz === business.name &&
-        r.date === input.date,
-    );
-    if (duplicate) return fail(`A daily summary already exists for ${shop.name} on this date.`);
-  }
-
   const lines = checkLines(input.lines, shop.id);
   if (typeof lines === "string") return fail(lines);
   if (existing?.status === "Saved" && existing.lines?.length && existing.shop !== shop.name) {
@@ -220,7 +206,6 @@ export async function saveSalesRecord(
     card: input.card,
     other: input.other,
     notes: input.notes,
-    kind,
     // Forms that don't send a method (e.g. editing totals) keep the one already saved
     method: input.method !== undefined ? input.method.trim().slice(0, 30) || undefined : existing?.method,
     lines: lines.length ? lines : undefined,
@@ -235,7 +220,7 @@ export async function saveSalesRecord(
       savedAt: input.submit ? nowISO() : undefined,
     };
     salesStore.push(record);
-    await audit("Create", record, [], `${kind} ${input.submit ? "saved" : "saved as draft"}`);
+    await audit("Create", record, [], `Bill ${input.submit ? "saved" : "saved as draft"}`);
     refresh(record.id);
     return { ok: true, id: record.id, warnings };
   }

@@ -113,7 +113,6 @@ function build() {
         shopId: shop.shopId,
         preparedBy: shop.staff,
         openingCash: shop.opening,
-        salesRecordId: id,
         cashSales: cash,
         cardSales: card,
         otherSales: other,

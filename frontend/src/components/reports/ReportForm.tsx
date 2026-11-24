@@ -11,13 +11,11 @@ import {
   NOTE_FIELDS,
   checkReport,
   emptyNotes,
-  findSalesRecord,
   formatSignedLKR,
   reportFigures,
 } from "@/lib/reports";
 import { createReport, updateReport } from "@/lib/reports/actions";
 import type { Business, CurrentUser, Shop } from "@/types";
-import type { SalesRecord } from "@/types";
 import type { DailyReport, ReportInput, ReportNotes } from "@/types/index";
 import { ReportStatusBadge } from "./ReportBits";
 
@@ -25,6 +23,9 @@ interface FormState {
   date: string;
   shopId: string;
   openingCash: string;
+  cashSales: string;
+  cardSales: string;
+  otherSales: string;
   expenses: string;
   closingCash: string;
   notes: ReportNotes;
@@ -33,22 +34,12 @@ interface FormState {
 const inputCls =
   "h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
 const numberCls = `${inputCls} text-right tabular-nums`;
-const readOnlyCls =
-  "h-11 w-full rounded-lg border border-line bg-gray-50 px-3 text-right text-sm tabular-nums text-muted";
 
 const optionalNumber = (v: string) => (v.trim() === "" ? null : Number(v));
-
-const formatDate = (value: string) => {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
-    new Date(year, month - 1, day),
-  );
-};
 
 export function ReportForm({
   shops,
   reports,
-  sales,
   currentUser,
   report,
   initialShopId,
@@ -58,12 +49,10 @@ export function ReportForm({
   shops: Shop[];
   /** All reports, for the one-per-shop-per-day check and the next ID */
   reports: DailyReport[];
-  /** Daily sales records — the report's sales figures come from these */
-  sales: SalesRecord[];
   currentUser: CurrentUser;
   /** Pass a report to edit it; leave out to submit a new one. */
   report?: DailyReport;
-  /** Pre-fill from a link such as /daily-reports/new?shop=SHP-NUG-004&date=2026-11-16 */
+  /** Pre-fill from a link such as /sales/daily-reports/new?shop=SHP-NUG-004&date=2026-11-16 */
   initialShopId?: string;
   initialDate?: string;
 }) {
@@ -80,6 +69,9 @@ export function ReportForm({
           date: report.date,
           shopId: report.shopId,
           openingCash: String(report.openingCash),
+          cashSales: String(report.cashSales),
+          cardSales: String(report.cardSales),
+          otherSales: String(report.otherSales),
           expenses: String(report.expenses),
           closingCash: String(report.closingCash),
           notes: { ...report.notes },
@@ -88,6 +80,9 @@ export function ReportForm({
           date: initialDate && initialDate <= today ? initialDate : today,
           shopId: shops.some((s) => s.id === initialShopId) ? initialShopId! : (shops[0]?.id ?? ""),
           openingCash: "",
+          cashSales: "",
+          cardSales: "",
+          otherSales: "",
           expenses: "",
           closingCash: "",
           notes: emptyNotes(),
@@ -108,24 +103,30 @@ export function ReportForm({
     setForm((f) => ({ ...f, notes: { ...f.notes, [key]: e.target.value } }));
   };
 
-  const sale = findSalesRecord(sales, form.shopId, form.date);
   const opening = optionalNumber(form.openingCash);
+  const cashSales = optionalNumber(form.cashSales);
+  const cardSales = optionalNumber(form.cardSales);
+  const otherSales = optionalNumber(form.otherSales);
+  const salesEntered = cashSales !== null && cardSales !== null && otherSales !== null;
   const expenses = optionalNumber(form.expenses);
   const closing = optionalNumber(form.closingCash);
   const figures = reportFigures({
     openingCash: opening ?? 0,
-    cashSales: sale?.cash ?? 0,
-    cardSales: sale?.card ?? 0,
-    otherSales: sale?.other ?? 0,
+    cashSales: cashSales ?? 0,
+    cardSales: cardSales ?? 0,
+    otherSales: otherSales ?? 0,
     expenses: expenses ?? 0,
     closingCash: closing ?? 0,
   });
-  const allEntered = !!sale && opening !== null && expenses !== null && closing !== null;
+  const allEntered = salesEntered && opening !== null && expenses !== null && closing !== null;
 
   const toInput = (submit: boolean): ReportInput => ({
     date: form.date,
     shopId: form.shopId,
     openingCash: opening,
+    cashSales,
+    cardSales,
+    otherSales,
     expenses,
     closingCash: closing,
     notes: form.notes,
@@ -134,9 +135,9 @@ export function ReportForm({
   });
 
   const checks = useMemo(
-    () => checkReport(toInput(true), { reports, sales, editing: report, today }),
+    () => checkReport(toInput(true), { reports, editing: report, today }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [form, reports, sales, report, today],
+    [form, reports, report, today],
   );
 
   const handleDocuments = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -154,7 +155,7 @@ export function ReportForm({
 
   const save = async (submit: boolean) => {
     const payload = toInput(submit);
-    const problem = checkReport(payload, { reports, sales, editing: report, today }).find((c) => c.type === "err");
+    const problem = checkReport(payload, { reports, editing: report, today }).find((c) => c.type === "err");
     if (problem) {
       setError(`${problem.text}.`);
       return;
@@ -168,7 +169,7 @@ export function ReportForm({
         setError(result.error);
         return;
       }
-      router.push(`/daily-reports/${result.id}`);
+      router.push(`/sales/daily-reports/${result.id}`);
       router.refresh();
     } catch (err) {
       setSaving(false);
@@ -226,35 +227,26 @@ export function ReportForm({
           </Field>
         </FormSection>
 
-        <FormSection title="Cash & sales" columns={3}>
-          {!sale && (
-            <div className="col-span-full rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-900">
-              No daily sales have been entered for {shopLabel(form.shopId)} on {formatDate(form.date)}.{" "}
-              <Link href="/sales/new" className="font-semibold text-amber-900">
-                Add daily sales
-              </Link>{" "}
-              first — you can save this report as a draft meanwhile.
-            </div>
-          )}
+        <FormSection title="Sales & cash" columns={3}>
           <Field label="Opening cash balance *">
             <input type="number" min={0} step="0.01" inputMode="decimal" value={form.openingCash} onChange={set("openingCash")} className={numberCls} />
           </Field>
-          <Field label="Total cash sales" hint={sale ? `From sales ${sale.id}` : "From sales"}>
-            <input readOnly value={sale ? formatMoney(sale.cash) : "—"} className={readOnlyCls} />
+          <Field label="Total cash sales *" hint="All cash taken today">
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={form.cashSales} onChange={set("cashSales")} className={numberCls} />
           </Field>
-          <Field label="Total card sales" hint={sale ? `From sales ${sale.id}` : "From sales"}>
-            <input readOnly value={sale ? formatMoney(sale.card) : "—"} className={readOnlyCls} />
+          <Field label="Total card sales *" hint="From the card machine settlement">
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={form.cardSales} onChange={set("cardSales")} className={numberCls} />
           </Field>
-          <Field label="Other payment sales" hint={sale ? `From sales ${sale.id}` : "From sales"}>
-            <input readOnly value={sale ? formatMoney(sale.other) : "—"} className={readOnlyCls} />
+          <Field label="Other payment sales *" hint="QR, bank transfer, vouchers… (0 if none)">
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={form.otherSales} onChange={set("otherSales")} className={numberCls} />
           </Field>
-          <Output label="Total sales" value={sale ? `LKR ${formatMoney(figures.totalSales)}` : "—"} />
+          <Output label="Total sales" value={salesEntered ? `LKR ${formatMoney(figures.totalSales)}` : "—"} />
           <Field label="Cash expenses paid out *" hint="Paid from the till today (0 if none)">
             <input type="number" min={0} step="0.01" inputMode="decimal" value={form.expenses} onChange={set("expenses")} className={numberCls} />
           </Field>
           <Output
             label="Expected cash balance"
-            value={sale && opening !== null && expenses !== null ? `LKR ${formatMoney(figures.expectedCash)}` : "—"}
+            value={cashSales !== null && opening !== null && expenses !== null ? `LKR ${formatMoney(figures.expectedCash)}` : "—"}
             hint="Opening + cash sales − expenses"
           />
           <Field label="Closing cash balance *" hint="Counted in the till at closing">
@@ -332,7 +324,7 @@ export function ReportForm({
         )}
 
         <FormActions
-          cancelHref={report ? `/daily-reports/${report.id}` : "/daily-reports"}
+          cancelHref={report ? `/sales/daily-reports/${report.id}` : "/sales/daily-reports"}
           submitLabel={submitLabel}
           draftLabel={canDraft ? "Save as draft" : undefined}
           onDraft={() => {
