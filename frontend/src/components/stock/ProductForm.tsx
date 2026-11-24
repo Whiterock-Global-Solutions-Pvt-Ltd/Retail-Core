@@ -322,7 +322,7 @@ export function ProductForm({
           <Field label="Selling price (LKR) *">
             <input type="number" min={0} step="0.01" inputMode="decimal" value={form.sellingPrice} onChange={set("sellingPrice")} className={numberCls} />
           </Field>
-          <div className="flex flex-col justify-end gap-1 rounded-lg bg-indigo-50 px-3.5 py-3">
+          <div className="flex flex-col justify-end gap-1 rounded-lg bg-brand-soft px-3.5 py-3">
             <span className="text-[13px] font-medium text-gray-700">Margin (on cost)</span>
             <output className={cn("text-2xl font-bold tabular-nums", margin < 0 && "text-red-700")}>
               {purchase > 0 ? `${margin.toFixed(1)}%` : "—"}
@@ -410,14 +410,14 @@ export function ProductForm({
             <span
               className={cn(
                 "relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed p-6 text-center",
-                image ? "border-brand bg-indigo-50" : "border-gray-300 bg-gray-50 hover:bg-gray-100",
+                image ? "border-brand bg-brand-soft" : "border-gray-300 bg-gray-50 hover:bg-gray-100",
               )}
             >
               {preview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview} alt="" className="h-20 w-20 rounded-lg object-cover" />
               ) : (
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475467" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                   <circle cx="9" cy="10" r="2" />
                   <path d="M21 16l-5-5-9 9" />

@@ -119,7 +119,7 @@ function NavLinks({ pathname, onClose, collapsed }: { pathname: string; onClose:
                   "relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors",
                   collapsed && "lg:justify-center lg:px-0",
                   active
-                    ? "bg-sidebar-active font-semibold text-white"
+                    ? "bg-sidebar-active font-semibold text-sidebar-accent"
                     : "text-sidebar-text hover:bg-sidebar-active/60 hover:text-white",
                 )}
               >

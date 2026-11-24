@@ -144,7 +144,7 @@ export function RoleForm({ roles }: { roles: Role[] }) {
             key={p.key}
             className={cn(
               "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm",
-              permissions.includes(p.key) ? "border-brand bg-indigo-50" : "border-gray-300 bg-white",
+              permissions.includes(p.key) ? "border-brand bg-brand-soft" : "border-gray-300 bg-white",
             )}
           >
             <input type="checkbox" checked={permissions.includes(p.key)} onChange={() => toggle(p.key)} />

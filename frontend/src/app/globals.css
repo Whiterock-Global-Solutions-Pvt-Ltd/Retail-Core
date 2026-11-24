@@ -3,22 +3,30 @@
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --color-brand: #2f4fd8;
-  --color-brand-hover: #1e3a9e;
-  --color-brand-soft: #eef2ff;
+  /* Kanchipuram palette: arakku maroon, manjal (turmeric), zari gold,
+     mayil (peacock) blue, kili pachai (parrot) green, sandalwood */
+  --color-brand: #7a1f2b;        /* arakku maroon, ~9:1 with white text */
+  --color-brand-hover: #5e1520;
+  --color-brand-soft: #fbf3e4;   /* sandalwood cream */
+  --color-brand-muted: #f3e2c0;  /* light turmeric */
+  --color-brand-2: #e0a526;      /* manjal / turmeric */
+  --color-brand-3: #0f6e78;      /* mayil / peacock blue */
+  --color-brand-4: #4a8f3a;      /* kili pachai / parrot green */
+  --color-brand-5: #c9972b;      /* zari gold */
 
-  --color-sidebar: #0f172a;
-  --color-sidebar-active: #1e293b;
-  --color-sidebar-text: #cbd5e1;
-  --color-sidebar-muted: #94a3b8;
+  --color-sidebar: #2e0d14;      /* deep maroon-brown */
+  --color-sidebar-active: #4a1a24;
+  --color-sidebar-accent: #e8b84a; /* gold for the active item */
+  --color-sidebar-text: #f3e2c0;
+  --color-sidebar-muted: #c9a77a;
 
-  --color-page: #f5f6f8;
+  --color-page: #fdf8ef;
   --color-surface: #ffffff;
-  --color-line: #e4e7ec;
-  --color-line-strong: #d0d5dd;
-  --color-ink: #101828;
-  --color-ink-2: #344054;
-  --color-muted: #475467;
+  --color-line: #efe2c9;
+  --color-line-strong: #dcc6a0;
+  --color-ink: #2a1215;
+  --color-ink-2: #4a2a2e;
+  --color-muted: #6b4d4f;
 }
 
 body {

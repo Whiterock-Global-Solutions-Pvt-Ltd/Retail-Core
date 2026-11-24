@@ -230,7 +230,7 @@ export function UserForm({
                 key={value}
                 className={cn(
                   "flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2.5 text-sm",
-                  form.access.scope === value ? "border-brand bg-indigo-50 font-medium" : "border-gray-300 bg-white",
+                  form.access.scope === value ? "border-brand bg-brand-soft font-medium" : "border-gray-300 bg-white",
                   isSuperAdmin && value !== "all" && "cursor-not-allowed opacity-50",
                 )}
               >
@@ -299,7 +299,7 @@ export function UserForm({
               key={s}
               className={cn(
                 "flex min-w-[200px] flex-1 cursor-pointer items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm",
-                form.status === s ? "border-brand bg-indigo-50" : "border-gray-300 bg-white",
+                form.status === s ? "border-brand bg-brand-soft" : "border-gray-300 bg-white",
                 editingSelf && s !== "Active" && "cursor-not-allowed opacity-50",
               )}
             >

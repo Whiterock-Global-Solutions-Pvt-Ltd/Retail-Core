@@ -204,7 +204,7 @@ export function AdjustmentForm({
             New quantity
             <output
               className={cn(
-                "flex h-10 items-center justify-between rounded-lg bg-indigo-50 px-3 tabular-nums",
+                "flex h-10 items-center justify-between rounded-lg bg-brand-soft px-3 tabular-nums",
                 newQuantity < 0 && "text-red-700",
               )}
             >

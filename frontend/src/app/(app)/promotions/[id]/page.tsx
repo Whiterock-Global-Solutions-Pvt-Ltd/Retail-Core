@@ -74,7 +74,7 @@ async function PromotionPageContent({ params }: Props) {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader title="Offer" />
-          <div className="flex flex-col gap-1.5 rounded-xl bg-gradient-to-br from-indigo-600 to-brand p-4 text-white">
+          <div className="flex flex-col gap-1.5 rounded-xl bg-gradient-to-br from-brand-hover to-brand p-4 text-white">
             <span className="w-fit rounded-md bg-white/20 px-2 py-0.5 font-mono text-xs">Code {promotion.code}</span>
             <span className="text-2xl font-bold">{discountHeadline(promotion.type, promotion.value)}</span>
             <span className="text-[13px] text-white/90">

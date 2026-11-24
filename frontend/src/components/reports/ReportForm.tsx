@@ -286,7 +286,7 @@ export function ReportForm({
         <FormSection title="Supporting documents" columns={1}>
           <Field label="Attachments">
             <span className="relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-gray-300 bg-gray-50 p-6 text-center hover:bg-gray-100">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475467" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
               </svg>
               <span className="text-sm font-semibold text-brand">Click to upload</span>
@@ -463,7 +463,7 @@ function Output({
     <div
       className={cn(
         "flex flex-col justify-end gap-1 rounded-lg px-3.5 py-3",
-        tone === "neutral" && "bg-indigo-50",
+        tone === "neutral" && "bg-brand-soft",
         tone === "short" && "bg-red-50",
         tone === "over" && "bg-amber-50",
       )}

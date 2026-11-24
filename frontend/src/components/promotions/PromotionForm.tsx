@@ -314,14 +314,14 @@ export function PromotionForm({
                 {chosenProducts.map((p) => (
                   <li
                     key={p.id}
-                    className="flex items-center gap-1.5 rounded-full bg-indigo-50 py-1 pl-3 pr-1 text-[13px] font-medium text-indigo-800"
+                    className="flex items-center gap-1.5 rounded-full bg-brand-soft py-1 pl-3 pr-1 text-[13px] font-medium text-brand-hover"
                   >
                     {p.name}
                     <button
                       type="button"
                       aria-label={`Remove ${p.name}`}
                       onClick={() => toggleIn("productIds", p.id)}
-                      className="flex h-6 w-6 items-center justify-center rounded-full border-0 bg-transparent text-indigo-800 hover:bg-indigo-100"
+                      className="flex h-6 w-6 items-center justify-center rounded-full border-0 bg-transparent text-brand-hover hover:bg-brand-muted"
                     >
                       ×
                     </button>
@@ -383,7 +383,7 @@ export function PromotionForm({
         <FormSection title="Documents & notes" columns={1}>
           <Field label="Attached documents">
             <span className="relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-gray-300 bg-gray-50 p-6 text-center hover:bg-gray-100">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#475467" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />
               </svg>
               <span className="text-sm font-semibold text-brand">Click to upload</span>
@@ -442,7 +442,7 @@ export function PromotionForm({
       <aside aria-label="Preview and checks" className="flex flex-[1_1_300px] flex-col gap-4">
         <Card>
           <h2 className="m-0 mb-3 text-[15px] font-semibold">Preview</h2>
-          <div className="flex flex-col gap-1.5 rounded-xl bg-gradient-to-br from-indigo-600 to-brand p-4 text-white">
+          <div className="flex flex-col gap-1.5 rounded-xl bg-gradient-to-br from-brand-hover to-brand p-4 text-white">
             <span className="w-fit rounded-md bg-white/20 px-2 py-0.5 font-mono text-xs">Code {form.code || "—"}</span>
             <span className="text-2xl font-bold">
               {Number(form.value) > 0 ? discountHeadline(form.type, Number(form.value)) : "Set a discount"}
@@ -588,7 +588,7 @@ function Check({
     <label
       className={cn(
         "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-[13px]",
-        checked ? "border-brand bg-indigo-50 font-medium text-gray-900" : "border-gray-300 bg-white text-gray-700",
+        checked ? "border-brand bg-brand-soft font-medium text-gray-900" : "border-gray-300 bg-white text-gray-700",
         disabled && "cursor-not-allowed opacity-50",
       )}
     >
