@@ -1,10 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FileText, Pencil } from "lucide-react";
-import { Button, Card, CardHeader, KeyValueList, PageHeader, StatusBadge, TwoColumn } from "@/components";
-import { formatDate } from "@/lib/utils";
-import { ShopPageSkeleton } from "../../../../components/shops/ShopPageSkeleton";
+import { CalendarDays, Clock, Hash, Mail, MapPin, Pencil, Phone, Store, UserRound } from "lucide-react";
+import { Button, Card, CardHeader, KeyValueList, StatusBadge, TwoColumn } from "@/components";
+import { buttonClasses } from "@/components/ui/Button";
+import { DetailGrid } from "@/components/ui/DetailGrid";
+import { DocumentList } from "@/components/ui/DocumentList";
+import { cn, formatDate } from "@/lib/utils";
+import { ShopPageSkeleton } from "@/components/shops/ShopPageSkeleton";
 import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime } from "@/lib/shops";
 import { getShop } from "@/lib/shops/data";
 
@@ -34,96 +37,170 @@ async function ShopDetails({ params }: Props) {
   if (!shop) notFound();
 
   const hours = `${formatTime(shop.openingTime)} – ${formatTime(shop.closingTime)}`;
+  const tel = `tel:${shop.phone.replace(/\s/g, "")}`;
 
   return (
     <>
-      <PageHeader
-        title={shop.name}
-        actions={
-          <Button href={`/shops/${shop.id}/edit`} icon={<Pencil className="size-4" aria-hidden="true" />}>
-            Edit shop
-          </Button>
-        }
-      />
+      {/* Summary header: who / what / quick actions */}
+      <section className="relative animate-fade-in overflow-hidden rounded-xl border border-line/70 bg-surface px-5 py-4 shadow-card">
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand via-brand-5 to-brand-2" />
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-sidebar-2 text-white shadow-md shadow-brand/20">
+            <Store className="size-6" aria-hidden="true" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="m-0 text-2xl font-bold tracking-tight">{shop.name}</h1>
+              <StatusBadge status={shop.status} />
+            </div>
+            <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <span className="inline-flex items-center gap-1">
+                <Hash className="size-3.5" aria-hidden="true" />
+                {shop.id}
+              </span>
+              {shop.address && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5" aria-hidden="true" />
+                  {shop.address}
+                </span>
+              )}
+              {shop.openingDate && (
+                <span className="inline-flex items-center gap-1">
+                  <CalendarDays className="size-3.5" aria-hidden="true" />
+                  Opened {formatDate(shop.openingDate)}
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={tel} className={buttonClasses("secondary", "md")}>
+              <Phone className="size-4" aria-hidden="true" />
+              Call
+            </a>
+            {shop.email && (
+              <a href={`mailto:${shop.email}`} className={buttonClasses("secondary", "md")}>
+                <Mail className="size-4" aria-hidden="true" />
+                Email
+              </a>
+            )}
+            <Button href={`/shops/${shop.id}/edit`} icon={<Pencil className="size-4" aria-hidden="true" />}>
+              Edit shop
+            </Button>
+          </div>
+        </div>
+      </section>
 
       <TwoColumn
         main={
           <>
+            <Card>
+              <CardHeader title="Shop details" />
+              <DetailGrid
+                items={[
+                  { label: "Branch manager", value: shop.manager || "—", icon: <UserRound className="size-4" /> },
+                  {
+                    label: "Contact number",
+                    value: (
+                      <a href={tel} className="text-brand hover:underline">
+                        {shop.phone}
+                      </a>
+                    ),
+                    icon: <Phone className="size-4" />,
+                  },
+                  {
+                    label: "Email address",
+                    value: shop.email ? (
+                      <a href={`mailto:${shop.email}`} className="text-brand hover:underline">
+                        {shop.email}
+                      </a>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    ),
+                    icon: <Mail className="size-4" />,
+                  },
+                  {
+                    label: "Shop opening date",
+                    value: shop.openingDate ? formatDate(shop.openingDate) : <span className="text-muted">—</span>,
+                    icon: <CalendarDays className="size-4" />,
+                  },
+                  {
+                    label: "Address",
+                    value: shop.address || <span className="text-muted">—</span>,
+                    icon: <MapPin className="size-4" />,
+                    wide: true,
+                  },
+                ]}
+              />
+            </Card>
+
+            <Card>
+              <CardHeader title="Opening hours" action={<span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">{formatDays(shop.workingDays)}</span>} />
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand" aria-hidden="true">
+                    <Clock className="size-[18px]" />
+                  </span>
+                  <div>
+                    <p className="m-0 text-[11px] font-medium uppercase tracking-wide text-muted">Hours</p>
+                    <p className="m-0 text-base font-semibold tabular-nums">{hours}</p>
+                  </div>
+                </div>
+                {/* One chip per day: open days highlighted, closed days greyed */}
+                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Working days">
+                  {WEEK_DAYS.map((d) => {
+                    const open = shop.workingDays.includes(d);
+                    return (
+                      <li
+                        key={d}
+                        title={`${DAY_NAMES[d]}: ${open ? hours : "Closed"}`}
+                        className={cn(
+                          "flex w-12 flex-col items-center rounded-lg border px-1 py-1 text-center leading-tight",
+                          open ? "border-brand/20 bg-brand-soft text-brand" : "border-line bg-gray-50 text-muted",
+                        )}
+                      >
+                        <span className="text-sm font-semibold">{d}</span>
+                        <span className="text-[10px] font-medium uppercase tracking-wide">{open ? "Open" : "Closed"}</span>
+                        <span className="sr-only">{DAY_NAMES[d]}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </Card>
+          </>
+        }
+        aside={
+          <>
             <KeyValueList
-              title="Shop details"
+              title="Record info"
               items={[
-                { label: "Business / Shop name", value: shop.name },
-                { label: "Status", value: <StatusBadge status={shop.status} /> },
-                { label: "Branch manager", value: shop.manager },
-                {
-                  label: "Contact number",
-                  value: (
-                    <a href={`tel:${shop.phone.replace(/\s/g, "")}`} className="text-brand hover:underline">
-                      {shop.phone}
-                    </a>
-                  ),
-                },
-                {
-                  label: "Email address",
-                  value: shop.email ? (
-                    <a href={`mailto:${shop.email}`} className="text-brand hover:underline">
-                      {shop.email}
-                    </a>
-                  ) : (
-                    "—"
-                  ),
-                },
-                { label: "Address", value: shop.address || "—" },
-                { label: "Shop opening date", value: shop.openingDate ? formatDate(shop.openingDate) : "—" },
+                { label: "Shop ID", value: shop.id },
+                { label: "Created date", value: formatDate(shop.createdAt) },
+                { label: "Created by", value: shop.createdBy },
               ]}
             />
 
             <Card>
-              <CardHeader title="Opening hours" description={`${formatDays(shop.workingDays)} · ${hours}`} />
-              <ul className="divide-y divide-line">
-                {WEEK_DAYS.map((d) => {
-                  const working = shop.workingDays.includes(d);
-                  return (
-                    <li key={d} className="flex justify-between py-2.5 text-sm">
-                      <span className="font-medium">{DAY_NAMES[d]}</span>
-                      <span className={working ? "text-ink" : "text-muted"}>{working ? hours : "Closed"}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <CardHeader
+                title="Documents"
+                action={
+                  shop.documentNames?.length ? (
+                    <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                      {shop.documentNames.length} file{shop.documentNames.length === 1 ? "" : "s"}
+                    </span>
+                  ) : undefined
+                }
+              />
+              <DocumentList documents={shop.documentNames ?? []} addHref={`/shops/${shop.id}/edit`} />
             </Card>
-
-            {(shop.documentNames?.length ?? 0) > 0 && (
-              <Card>
-                <CardHeader title="Documents" />
-                <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
-                  {shop.documentNames!.map((n) => (
-                    <li key={n} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                      <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                      <span className="min-w-0 flex-1 truncate font-medium">{n}</span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            )}
 
             {shop.notes && (
               <Card>
                 <CardHeader title="Notes" />
-                <p className="whitespace-pre-line text-sm">{shop.notes}</p>
+                <p className="m-0 whitespace-pre-line text-sm">{shop.notes}</p>
               </Card>
             )}
           </>
-        }
-        aside={
-          <KeyValueList
-            title="Record info"
-            items={[
-              { label: "Shop ID", value: shop.id },
-              { label: "Created date", value: formatDate(shop.createdAt) },
-              { label: "Created by", value: shop.createdBy },
-            ]}
-          />
         }
       />
     </>
