@@ -7,7 +7,6 @@ export function ExpenseTabs({ actions }: { actions?: ReactNode }) {
     <Tabs
       items={[
         { label: "Expense list", href: "/expenses" },
-        { label: "Add expense", href: "/expenses/new" },
         { label: "Expense categories", href: "/expenses/categories" },
         
       ]}

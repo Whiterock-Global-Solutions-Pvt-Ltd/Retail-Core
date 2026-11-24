@@ -16,6 +16,7 @@ import {
   type SupplierRecord,
 } from "@/lib/suppliers";
 import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
+import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 
 const PAGE_SIZE = 15;
 const EMPTY: Record<string, string> = { supplier: "all", method: "all", month: "all" };
@@ -26,7 +27,7 @@ interface PaymentsViewProps {
   suppliers: SupplierRecord[];
   /** On a supplier's profile: only that supplier, no supplier column or filter */
   supplierId?: string;
-  /** Show "Record payment" in the filter row (off on the profile, which has its own) */
+  /** Payments page: show the Suppliers tabs with "Record payment" at their right end (off on the profile, which has its own) */
   showRecordButton?: boolean;
 }
 
@@ -195,6 +196,23 @@ export function PaymentsView({
 
   return (
     <>
+      {showRecordButton && (
+        <SupplierTabs
+          actions={
+            <Button
+              icon={<Wallet className="size-4" aria-hidden="true" />}
+              disabled={unpaid.length === 0}
+              title={unpaid.length === 0 ? "Every purchase order is fully paid" : undefined}
+              onClick={() => {
+                setFlash("");
+                setPaying(true);
+              }}
+            >
+              Record payment
+            </Button>
+          }
+        />
+      )}
       {flash && <Alert tone="success">{flash}</Alert>}
 
       <DataTable
@@ -222,28 +240,14 @@ export function PaymentsView({
               setPage(1);
             }}
             actions={
-              <>
-                <Button
-                  variant="secondary"
-                  icon={<Download className="size-4" aria-hidden="true" />}
-                  onClick={exportCsv}
-                  disabled={filtered.length === 0}
-                >
-                  Download CSV
-                </Button>
-                {showRecordButton && (
-                  <Button
-                    icon={<Wallet className="size-4" aria-hidden="true" />}
-                    disabled={unpaid.length === 0}
-                    onClick={() => {
-                      setFlash("");
-                      setPaying(true);
-                    }}
-                  >
-                    Record payment
-                  </Button>
-                )}
-              </>
+              <Button
+                variant="secondary"
+                icon={<Download className="size-4" aria-hidden="true" />}
+                onClick={exportCsv}
+                disabled={filtered.length === 0}
+              >
+                Download CSV
+              </Button>
             }
           />
         }

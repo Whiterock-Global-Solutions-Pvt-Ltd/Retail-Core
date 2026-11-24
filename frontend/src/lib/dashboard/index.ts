@@ -78,7 +78,6 @@ export interface DashboardData {
   /** Latest day, same day last week, this month, same days last month. */
   sales: SalesPeriod[];
   monthExpenses: number;
-  pendingExpenses: number;
   profit: number | null;
   profitMargin: number | null;
   shops: ShopDetail[];
@@ -144,7 +143,7 @@ export async function buildDashboard(
   const reports = scopeByShop(allReports, scope, allShops);
   const products = scopeByShop(allProducts, scope, allShops).filter((p) => p.active);
   const promotions = scopePromotions(allPromotions, scope, allShops);
-  const expenses = scopeByShop(allExpenses, scope, allShops).filter((e) => e.status !== "Rejected");
+  const expenses = scopeByShop(allExpenses, scope, allShops);
   const attendance = scopeByShop(allAttendance, scope, allShops);
   const employees = scopeByShop(allEmployees, scope, allShops);
   const holidays = scopeByShop(allHolidays, scope, allShops);
@@ -199,7 +198,6 @@ export async function buildDashboard(
 
   // ---- Expenses (Expenses module) ----
   const monthExpenses = expenses.filter((e) => inRange(e.date, monthFrom, latestDay)).reduce((n, e) => n + e.amount, 0);
-  const pendingExpenses = expenses.filter((e) => e.status === "Pending");
 
   // ---- Profit: the same numbers as Reports → Profit summary ----
   let profit: number | null = null;
@@ -295,15 +293,6 @@ export async function buildDashboard(
       tone: "warning",
     },
     {
-      id: "expenses",
-      title: "Expenses to approve",
-      detail: `${pendingExpenses.length} · ${compactLKR(pendingExpenses.reduce((n, e) => n + e.amount, 0))}`,
-      href: "/expenses",
-      count: pendingExpenses.length,
-      tone: "warning",
-      permission: "approve_expenses",
-    },
-    {
       id: "hours",
       title: "Hours to approve",
       detail: plural(hoursToApprove, "attendance record"),
@@ -392,7 +381,7 @@ export async function buildDashboard(
       href: "/suppliers",
       summary: `${suppliers.filter((s) => s.status === "Active").length} active · ${compactLKR(outstanding)} owed`,
     },
-    { href: "/expenses", summary: `${compactLKR(monthExpenses)} this month (approved + pending)` },
+    { href: "/expenses", summary: `${compactLKR(monthExpenses)} this month` },
     {
       href: "/staff",
       summary: `${activeStaff.length} active · ${onLeave ? `${onLeave} on leave today` : "none on leave today"}`,
@@ -428,7 +417,6 @@ export async function buildDashboard(
     comparedTo,
     sales: salesPeriods,
     monthExpenses,
-    pendingExpenses: pendingExpenses.length,
     profit,
     profitMargin,
     shops: shopDetails,

@@ -39,7 +39,6 @@ export const PERMISSIONS: {
   { key: "attendance.manage", label: "Manage Attendance", group: "View & manage" },
   { key: "suppliers.manage", label: "Manage Suppliers", group: "View & manage" },
   { key: "promotions.manage", label: "Manage Promotions", group: "View & manage" },
-  { key: "expenses.approve", label: "Approve Expenses", group: "Approve" },
   { key: "sales.review", label: "Review Sales", group: "Approve" },
   { key: "attendance.approve", label: "Approve Attendance", group: "Approve" },
   { key: "dailyReports.review", label: "Review Daily Reports", group: "Approve" },

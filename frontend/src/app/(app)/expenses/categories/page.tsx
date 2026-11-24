@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "Expense categories" };
 export default async function ExpenseCategoriesPage() {
   const [categories, expenses] = await Promise.all([getExpenseCategories(), getExpenses()]);
 
-  // How many expenses use each category, and how much was spent (rejected ones not counted)
+  // How many expenses use each category, and how much was spent
   const usage: Record<string, CategoryUsage> = {};
   for (const e of expenses) {
     const u = (usage[e.category] ??= { count: 0, total: 0 });
     u.count += 1;
-    if (e.status !== "Rejected") u.total += e.amount;
+    u.total += e.amount;
   }
 
   return (

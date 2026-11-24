@@ -2,12 +2,11 @@
  * Expense Management rules and helpers (safe in the browser).
  * Reading data: @/lib/expenses/data (server).
  */
-import type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, ExpenseRecord, ExpenseStatus } from "@/types/expenses";
+import type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, ExpenseRecord } from "@/types/expenses";
 
-export type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, ExpenseRecord, ExpenseStatus };
+export type { ExpenseAttachment, ExpenseCategory, ExpensePaymentMethod, ExpenseRecord };
 
 export const EXPENSE_PAYMENT_METHODS: ExpensePaymentMethod[] = ["Cash", "Card", "Bank transfer", "Other"];
-export const EXPENSE_STATUSES: ExpenseStatus[] = ["Pending", "Approved", "Rejected"];
 
 /** An expense plus the business and shop names, ready for the list table. */
 export interface ExpenseRow extends ExpenseRecord {

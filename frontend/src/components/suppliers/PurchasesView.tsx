@@ -23,6 +23,7 @@ import { PURCHASE_STATUSES, balanceOf, isReceived, type SupplierPurchase, type S
 import type { Product } from "@/types/index";
 import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
 import { PurchaseDrawer } from "@/components/suppliers/PurchaseDrawer";
+import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 
 const PAGE_SIZE = 10;
 const EMPTY: Record<string, string> = { supplier: "all", shop: "all", status: "all", delivery: "all" };
@@ -33,7 +34,7 @@ interface PurchasesViewProps {
   products: Product[];
   /** On a supplier's profile: only that supplier, no supplier column or filter */
   supplierId?: string;
-  /** Show the "New purchase" button in the filter row (off on the profile, which has its own) */
+  /** Purchase orders page: show the Suppliers tabs with "New purchase" at their right end (off on the profile, which has its own) */
   showNewButton?: boolean;
 }
 
@@ -211,6 +212,21 @@ export function PurchasesView({
 
   return (
     <>
+      {showNewButton && (
+        <SupplierTabs
+          actions={
+            <Button
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => {
+                setFlash(null);
+                setCreating(true);
+              }}
+            >
+              New purchase
+            </Button>
+          }
+        />
+      )}
       {flash && <Alert tone={flash.tone}>{flash.text}</Alert>}
 
       <DataTable
@@ -237,19 +253,6 @@ export function PurchasesView({
               setSearch("");
               setPage(1);
             }}
-            actions={
-              showNewButton ? (
-                <Button
-                  icon={<Plus className="size-4" aria-hidden="true" />}
-                  onClick={() => {
-                    setFlash(null);
-                    setCreating(true);
-                  }}
-                >
-                  New purchase
-                </Button>
-              ) : undefined
-            }
           />
         }
         actions={(p) => (

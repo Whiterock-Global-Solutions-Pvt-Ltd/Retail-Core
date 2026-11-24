@@ -1,7 +1,5 @@
 /** Expense Management types. */
 
-export type ExpenseStatus = "Pending" | "Approved" | "Rejected";
-
 export type ExpensePaymentMethod = "Cash" | "Card" | "Bank transfer" | "Other";
 
 export interface ExpenseAttachment {
@@ -28,8 +26,6 @@ export interface ExpenseRecord {
   submittedBy: string;
   /** ISO date-time */
   submittedAt: string;
-  status: ExpenseStatus;
-  managerComments?: string;
   notes?: string;
 }
 

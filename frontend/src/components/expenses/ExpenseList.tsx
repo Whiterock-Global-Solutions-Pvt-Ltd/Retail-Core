@@ -10,17 +10,16 @@ import {
   FilterBar,
   IconButton,
   Pagination,
-  StatusBadge,
   useApp,
   type Column,
   type FilterDef,
 } from "@/components";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { EXPENSE_PAYMENT_METHODS, EXPENSE_STATUSES, monthKey, monthLabel, type ExpenseRow } from "@/lib/expenses";
+import { EXPENSE_PAYMENT_METHODS, monthKey, monthLabel, type ExpenseRow } from "@/lib/expenses";
 import { ExpenseDocsModal } from "./ExpenseDocsModal";
 
 const PAGE_SIZE = 10;
-const EMPTY_FILTERS: Record<string, string> = { month: "all", category: "all", method: "all", status: "all" };
+const EMPTY_FILTERS: Record<string, string> = { month: "all", category: "all", method: "all" };
 
 const withAll = (options: { value: string; label: string }[]) => [{ value: "all", label: "All" }, ...options];
 const plain = (values: string[]) => values.map((v) => ({ value: v, label: v }));
@@ -33,7 +32,7 @@ interface ExpenseListProps {
 export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps) {
   const router = useRouter();
   // Business / shop chosen in the top bar
-  const { businessId, shopId, businesses, shops } = useApp();
+  const { businessId, shopId } = useApp();
 
   const [rows, setRows] = useState(initialRows);
   const [search, setSearch] = useState("");
@@ -48,7 +47,6 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
     { name: "month", label: "Month", options: withAll(months.map((m) => ({ value: m, label: monthLabel(m) }))) },
     { name: "category", label: "Category", options: withAll(plain(categories)) },
     { name: "method", label: "Payment method", options: withAll(plain(EXPENSE_PAYMENT_METHODS)) },
-    { name: "status", label: "Status", options: withAll(plain(EXPENSE_STATUSES)) },
   ];
 
   const filtered = useMemo(() => {
@@ -60,7 +58,6 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         (filters.month === "all" || monthKey(r.date) === filters.month) &&
         (filters.category === "all" || r.category === filters.category) &&
         (filters.method === "all" || r.paymentMethod === filters.method) &&
-        (filters.status === "all" || r.status === filters.status) &&
         (!q ||
           [r.id, r.description, r.paidTo, r.invoiceNumber ?? "", r.submittedBy, r.category].some((v) =>
             v.toLowerCase().includes(q),
@@ -72,21 +69,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
   const currentPage = Math.min(page, totalPages);
   const pageRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  // Stats follow the filters, so "Total spent" always matches the table
-  const counted = filtered.filter((r) => r.status !== "Rejected");
-  const totalSpent = counted.reduce((s, r) => s + r.amount, 0);
-  const pending = filtered.filter((r) => r.status === "Pending");
-  const pendingTotal = pending.reduce((s, r) => s + r.amount, 0);
-  const byCategory = new Map<string, number>();
-  counted.forEach((r) => byCategory.set(r.category, (byCategory.get(r.category) ?? 0) + r.amount));
-  const top = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
-
-  const scopeLabel = [
-    businessId === "all" ? "All businesses" : businesses.find((b) => b.id === businessId)?.name,
-    shopId === "all" ? "all shops" : shops.find((s) => s.id === shopId)?.name,
-  ].join(" · ");
-
-   // Related details share one cell (ID + date, shop + business, amount + method, status + who submitted) so the table fits the screen.
+   // Related details share one cell (ID + date, amount + method) so the table fits the screen.
   const columns: Column<ExpenseRow>[] = [
     {
       key: "id",
@@ -98,7 +81,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         />
       ),
     },
-    { key: "shop", header: "Shop", cell: (r) => <CellStack primary={r.shop} secondary={r.business} /> },
+    { key: "shop", header: "Business / Shop", cell: (r) => <span className="font-medium">{r.shop}</span> },
     {
       key: "description",
       header: "Description",
@@ -120,16 +103,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         />
       ),
     },
-    {
-      key: "status",
-      header: "Status",
-      cell: (r) => (
-        <div className="flex flex-col items-start gap-0.5">
-          <StatusBadge status={r.status} />
-          <span className="whitespace-nowrap text-xs text-muted">by {r.submittedBy}</span>
-        </div>
-      ),
-    },
+    { key: "submittedBy", header: "Submitted by", cell: (r) => <span className="whitespace-nowrap">{r.submittedBy}</span> },
   ];
 
   function confirmDelete() {
@@ -140,10 +114,6 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
 
   return (
     <>
-      <p className="-mb-2 text-[13px] text-muted">
-        Showing <span className="font-semibold text-ink">{scopeLabel}</span>. Change the business or shop in the top bar.
-      </p>
-
       <DataTable
         columns={columns}
         rows={pageRows}
@@ -216,9 +186,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         title="Delete expense?"
         message={
           toDelete
-            ? `${toDelete.id} – ${toDelete.description} (${formatCurrency(toDelete.amount)}) will be deleted with its attachments.${
-                toDelete.status === "Approved" ? " This expense was already approved and is included in reports." : ""
-              }`
+            ? `${toDelete.id} – ${toDelete.description} (${formatCurrency(toDelete.amount)}) will be deleted with its attachments. It will no longer be counted in reports.`
             : ""
         }
         confirmLabel="Delete expense"

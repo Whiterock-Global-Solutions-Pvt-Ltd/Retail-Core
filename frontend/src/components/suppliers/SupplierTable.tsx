@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Pencil, Plus } from "lucide-react";
-import { Button, CellStack, DataTable, FilterBar, IconButton, Pagination, StatusBadge, type Column, type FilterDef } from "@/components";
+import { Eye, Pencil } from "lucide-react";
+import { CellStack, DataTable, FilterBar, IconButton, Pagination, StatusBadge, type Column, type FilterDef } from "@/components";
 import { PAYMENT_TERMS, SUPPLIER_CATEGORIES, type SupplierRecord } from "@/lib/suppliers";
 
 const PAGE_SIZE = 10;
@@ -121,11 +121,6 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
             setSearch("");
             setPage(1);
           }}
-          actions={
-            <Button href="/suppliers/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-              Add supplier
-            </Button>
-          }
         />
       }
       actions={(r) => (

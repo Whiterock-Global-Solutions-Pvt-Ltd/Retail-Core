@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FileText } from "lucide-react";
+import { FileText, X } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -12,7 +12,6 @@ import {
   FormSection,
   KeyValueList,
   SelectField,
-  StatusBadge,
   TextAreaField,
   TextField,
   TwoColumn,
@@ -21,13 +20,42 @@ import {
 import { formatCurrency, formatDate } from "@/lib/utils";
 import {
   EXPENSE_PAYMENT_METHODS,
-  EXPENSE_STATUSES,
   todayLocal,
   type ExpenseCategory,
   type ExpenseRecord,
 } from "@/lib/expenses";
 
 const NEW_CATEGORY = "__new";
+
+function formatSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+type AttachmentKind = "Receipt" | "Document";
+interface PickedFile {
+  file: File;
+  kind: AttachmentKind;
+}
+
+const fileKey = (f: File) => `${f.name}|${f.size}|${f.lastModified}`;
+
+/**
+ * Add newly picked files to the list, skipping any already in it.
+ * The first file is tagged "Receipt" when the expense has none yet; the rest "Document". The user can change each tag.
+ */
+function addFiles(prev: PickedFile[], picked: File[], hasReceipt: boolean): PickedFile[] {
+  const have = new Set(prev.map((p) => fileKey(p.file)));
+  let receiptTaken = hasReceipt || prev.some((p) => p.kind === "Receipt");
+  const added = picked
+    .filter((f) => !have.has(fileKey(f)))
+    .map((file): PickedFile => {
+      const kind: AttachmentKind = receiptTaken ? "Document" : "Receipt";
+      receiptTaken = true;
+      return { file, kind };
+    });
+  return [...prev, ...added];
+}
 
 type FieldErrors = Record<string, string>;
 
@@ -51,12 +79,10 @@ interface ExpenseFormProps {
 export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
   const isEdit = expense !== undefined;
   const router = useRouter();
-  const { user, businesses, shops, businessId: topBusiness, shopId: topShop, can } = useApp();
+  const { user, shops, shopId: topShop } = useApp();
   const today = useSyncExternalStore(noSubscribe, todayLocal, serverToday);
-  const isManager = can("approve_expenses");
 
-  // Start from the expense being edited, or from the business/shop picked in the top bar
-  const [businessId, setBusinessId] = useState(expense?.businessId ?? (topBusiness !== "all" ? topBusiness : ""));
+  // Start from the expense being edited, or from the shop picked in the top bar
   const [shopId, setShopId] = useState(expense?.shopId ?? (topShop !== "all" ? topShop : ""));
   const [categoryList, setCategoryList] = useState(() => {
     const active = categories.filter((c) => c.active).map((c) => c.name);
@@ -66,17 +92,17 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
   const [category, setCategory] = useState(expense?.category ?? "");
   const [newCategory, setNewCategory] = useState("");
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
-  const [status, setStatus] = useState(expense?.status ?? "Pending");
-  const [receipt, setReceipt] = useState<File[]>([]);
-  const [documents, setDocuments] = useState<File[]>([]);
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  // Names of already-saved attachments the user removed while editing
+  const [removed, setRemoved] = useState<string[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
-  const shopOptions = shops.filter((s) => s.businessId === businessId);
-  const existingReceipts = expense?.attachments.filter((a) => a.kind === "Receipt") ?? [];
-  const existingDocs = expense?.attachments.filter((a) => a.kind === "Document") ?? [];
+  // The business is not picked any more: it comes from the chosen shop.
+  const businessId = shops.find((s) => s.id === shopId)?.businessId ?? expense?.businessId ?? "";
+  const kept = expense?.attachments.filter((a) => !removed.includes(a.name)) ?? [];
 
   useEffect(() => {
     if (!dirty) return;
@@ -109,7 +135,6 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
     const found: FieldErrors = {};
     const value = Number(amount);
 
-    if (!businessId) found.business = "Select the business.";
     if (!shopId) found.shop = "Select the shop.";
     if (!data.date) found.date = "Enter the expense date.";
     else if (today && data.date > today) found.date = "The expense date can't be in the future.";
@@ -119,9 +144,6 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
     else if (value > 100_000_000) found.amount = "That amount looks too large. Please check it.";
     if (!data.payment_method) found.payment_method = "Select how it was paid.";
     if (!data.paid_to?.trim()) found.paid_to = "Enter who was paid.";
-    if (isEdit && isManager && status === "Rejected" && !data.manager_comments?.trim()) {
-      found.manager_comments = "Explain why the expense is rejected so the staff member can fix it.";
-    }
     return found;
   }
 
@@ -150,15 +172,14 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
         shop: shopId,
         category,
         amount: Number(amount),
-        status: isEdit ? status : "Pending",
+        removed_attachments: removed,
       };
       // TODO: send as multipart/form-data with the files, e.g.
       // const body = new FormData();
       // Object.entries(payload).forEach(([k, v]) => body.append(k, String(v)));
-      // receipt.forEach((f) => body.append("receipt", f));
-      // documents.forEach((f) => body.append("documents", f));
+      // files.forEach(({ file, kind }) => body.append(kind === "Receipt" ? "receipt" : "documents", file));
       // await fetch(`${API_URL}/expenses/${isEdit ? `${expense.id}/` : ""}`, { method: isEdit ? "PUT" : "POST", body });
-      console.log(isEdit ? "Update expense" : "Create expense", payload, [...receipt, ...documents].map((f) => f.name));
+      console.log(isEdit ? "Update expense" : "Create expense", payload, files.map(({ file, kind }) => `${kind}: ${file.name}`));
 
       setDirty(false);
       router.push("/expenses");
@@ -190,36 +211,16 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
             </Alert>
           )}
           {saveError && <Alert tone="danger">{saveError}</Alert>}
-          {isEdit && expense.status === "Rejected" && expense.managerComments && (
-            <Alert tone="danger">
-              <span className="font-semibold">Rejected:</span> {expense.managerComments}
-            </Alert>
-          )}
 
           <FormSection title="Where & when" columns={2}>
-            <SelectField
-              label="Business"
-              name="business"
-              required
-              placeholder="Select business"
-              value={businessId}
-              onChange={(e) => {
-                setBusinessId(e.target.value);
-                // Clear the shop if it belongs to another business
-                if (!shops.some((s) => s.id === shopId && s.businessId === e.target.value)) setShopId("");
-              }}
-              options={businesses.map((b) => ({ value: b.id, label: b.name }))}
-              error={errors.business}
-            />
             <SelectField
               label="Shop"
               name="shop"
               required
-              placeholder={businessId ? "Select shop" : "Select a business first"}
-              disabled={!businessId}
+              placeholder="Select shop"
               value={shopId}
               onChange={(e) => setShopId(e.target.value)}
-              options={shopOptions.map((s) => ({ value: s.id, label: s.name }))}
+              options={shops.map((s) => ({ value: s.id, label: s.name }))}
               error={errors.shop}
             />
             <TextField
@@ -320,26 +321,6 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
             />
           </FormSection>
 
-          {isEdit && isManager && (
-            <FormSection title="Manager review" description="Only managers with approval rights see this section." columns={2}>
-              <SelectField
-                label="Status"
-                name="status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as typeof status)}
-                options={EXPENSE_STATUSES}
-              />
-              <TextAreaField
-                label="Manager comments"
-                name="manager_comments"
-                placeholder={status === "Rejected" ? "Why is it rejected? What should be fixed?" : "Optional"}
-                required={status === "Rejected"}
-                defaultValue={expense.managerComments}
-                error={errors.manager_comments}
-              />
-            </FormSection>
-          )}
-
           <FormSection title="Notes">
             <TextAreaField label="Notes" name="notes" placeholder="Anything else to know (optional)" defaultValue={expense?.notes} />
           </FormSection>
@@ -364,31 +345,51 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
               { label: "Expense ID", value: expense?.id ?? "Generated on save" },
               { label: "Submitted by", value: expense?.submittedBy ?? user.fullName },
               { label: "Submitted date", value: expense ? formatDate(expense.submittedAt.slice(0, 10)) : "On save" },
-              { label: "Status", value: <StatusBadge status={isEdit ? status : "Pending"} /> },
             ]}
           />
-          {!isEdit && <Alert>New expenses go to a manager for approval. You&apos;ll see the result in the expense list.</Alert>}
 
 
-          <FormSection title="Receipt & documents" description="A photo of the receipt is enough. Expenses without a receipt are often rejected.">
-            {(existingReceipts.length > 0 || existingDocs.length > 0) && (
-              <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
-                {[...existingReceipts, ...existingDocs].map((a) => (
-                  <li key={a.name} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
-                    <Badge tone={a.kind === "Receipt" ? "info" : "neutral"}>{a.kind}</Badge>
-                  </li>
-                ))}
-              </ul>
+          <FormSection title="Receipt & documents" description="A photo of the receipt is enough. Attach it so the expense can be checked later.">
+            {kept.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-ink-2">Already attached</span>
+                <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
+                  {kept.map((a) => (
+                    <li key={a.name} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                      <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
+                      <Badge tone={a.kind === "Receipt" ? "info" : "neutral"}>{a.kind}</Badge>
+                      <RemoveButton
+                        name={a.name}
+                        onClick={() => {
+                          setRemoved((prev) => [...prev, a.name]);
+                          setDirty(true);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             <FileUploadField
-              label={existingReceipts.length > 0 ? "Replace receipt / invoice" : "Receipt / invoice"}
-              accept=".pdf,.jpg,.jpeg,.png"
-              hint="Photo or PDF · up to 10 MB"
-              full={false}
-              onFiles={(f) => {
-                setReceipt(f);
+              label={kept.length > 0 ? "Add more files" : "Receipt & other documents"}
+              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+              hint="Photos, PDF, Word or Excel · up to 10 MB each · pick one or more"
+              multiple
+              showNames={false}
+              onFiles={(picked) => {
+                setFiles((prev) => addFiles(prev, picked, kept.some((a) => a.kind === "Receipt")));
+                setDirty(true);
+              }}
+            />
+            <PickedFiles
+              files={files}
+              onKindChange={(i, kind) => {
+                setFiles((prev) => prev.map((p, j) => (j === i ? { ...p, kind } : p)));
+                setDirty(true);
+              }}
+              onRemove={(i) => {
+                setFiles((prev) => prev.filter((_, j) => j !== i));
                 setDirty(true);
               }}
             />
@@ -400,5 +401,57 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
         
       }
     />
+  );
+}
+
+function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-700"
+      aria-label={`Remove ${name}`}
+      title="Remove"
+    >
+      <X className="size-4" aria-hidden="true" />
+    </button>
+  );
+}
+
+/** Files picked in this visit (not uploaded yet): a Receipt / Document choice and a remove button for each. */
+function PickedFiles({
+  files,
+  onKindChange,
+  onRemove,
+}: {
+  files: PickedFile[];
+  onKindChange: (index: number, kind: AttachmentKind) => void;
+  onRemove: (index: number) => void;
+}) {
+  if (files.length === 0) return null;
+  return (
+    <ul className="-mt-2 flex flex-col divide-y divide-line rounded-lg border border-line">
+      {files.map(({ file, kind }, i) => (
+        <li key={fileKey(file)} className="flex items-center gap-2.5 px-3 py-2 text-sm">
+          <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium" title={file.name}>
+              {file.name}
+            </span>
+            <span className="text-xs text-muted">{formatSize(file.size)}</span>
+          </span>
+          <select
+            aria-label={`Type of ${file.name}`}
+            value={kind}
+            onChange={(e) => onKindChange(i, e.target.value as AttachmentKind)}
+            className="h-8 rounded-md border border-line-strong bg-surface px-1.5 text-xs font-medium text-ink"
+          >
+            <option value="Receipt">Receipt</option>
+            <option value="Document">Document</option>
+          </select>
+          <RemoveButton name={file.name} onClick={() => onRemove(i)} />
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -11,8 +11,15 @@ export const metadata: Metadata = { title: "Purchase orders" };
 export default function PurchaseOrdersPage() {
   return (
     <>
-      <SupplierTabs />
-      <Suspense fallback={<PageSkeleton label="Loading purchase orders" />}>
+      {/* The tabs (with the page's main button) are drawn by the list itself; plain tabs while it loads. */}
+      <Suspense
+        fallback={
+          <>
+            <SupplierTabs />
+            <PageSkeleton label="Loading purchase orders" />
+          </>
+        }
+      >
         <PurchaseOrders />
       </Suspense>
     </>

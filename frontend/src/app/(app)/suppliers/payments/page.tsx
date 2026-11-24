@@ -10,8 +10,15 @@ export const metadata: Metadata = { title: "Supplier payments" };
 export default function SupplierPaymentsPage() {
   return (
     <>
-      <SupplierTabs />
-      <Suspense fallback={<PageSkeleton label="Loading payments" />}>
+      {/* The tabs (with the page's main button) are drawn by the list itself; plain tabs while it loads. */}
+      <Suspense
+        fallback={
+          <>
+            <SupplierTabs />
+            <PageSkeleton label="Loading payments" />
+          </>
+        }
+      >
         <SupplierPayments />
       </Suspense>
     </>

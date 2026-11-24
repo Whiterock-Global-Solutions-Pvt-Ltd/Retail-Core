@@ -19,7 +19,6 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   dateFormat: "DD MMM YYYY",
   weekStart: "Monday",
   cashDifferenceLimit: 5000,
-  expenseApprovalLimit: 10000,
   attendanceEditsNeedApproval: true,
   defaultReorderLevel: 10,
   allowNegativeStock: false,
@@ -56,7 +55,6 @@ export const NUMBER_LIMITS: Partial<
   >
 > = {
   cashDifferenceLimit: { min: 0, max: 1_000_000, unit: "LKR" },
-  expenseApprovalLimit: { min: 0, max: 10_000_000, unit: "LKR" },
   defaultReorderLevel: { min: 0, max: 100_000, unit: "units" },
   minPasswordLength: { min: 8, max: 32, unit: "characters" },
   passwordExpiryDays: { min: 0, max: 365, unit: "days" },
@@ -75,7 +73,6 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   dateFormat: "Date format",
   weekStart: "Week starts on",
   cashDifferenceLimit: "Cash difference limit",
-  expenseApprovalLimit: "Expense approval limit",
   attendanceEditsNeedApproval: "Attendance edits need approval",
   defaultReorderLevel: "Default reorder level",
   allowNegativeStock: "Allow negative stock",
@@ -174,7 +171,7 @@ export const SETTINGS_TABS = [
   {
     id: "approvals",
     label: "Approvals",
-    fields: ["attendanceEditsNeedApproval", "cashDifferenceLimit", "expenseApprovalLimit"],
+    fields: ["attendanceEditsNeedApproval", "cashDifferenceLimit"],
   },
   { id: "stock", label: "Stock", fields: ["defaultReorderLevel", "allowNegativeStock"] },
   {

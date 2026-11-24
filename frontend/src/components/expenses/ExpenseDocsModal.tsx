@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileText } from "lucide-react";
-import { Alert, Badge, Button, EmptyState, KeyValueList, Modal, StatusBadge } from "@/components";
+import { Badge, Button, EmptyState, KeyValueList, Modal } from "@/components";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { ExpenseRow } from "@/lib/expenses";
 
@@ -27,7 +27,7 @@ export function ExpenseDocsModal({ expense, onClose }: { expense: ExpenseRow; on
           { label: "Business / Shop", value: expense.shop },
           { label: "Paid to", value: expense.paidTo },
           { label: "Invoice number", value: expense.invoiceNumber ?? "—" },
-          { label: "Status", value: <StatusBadge status={expense.status} /> },
+          { label: "Submitted by", value: expense.submittedBy },
         ]}
       />
 
@@ -52,11 +52,6 @@ export function ExpenseDocsModal({ expense, onClose }: { expense: ExpenseRow; on
         <EmptyState title="No documents attached" message="Edit the expense to upload the receipt or invoice." />
       )}
 
-      {expense.managerComments && (
-        <Alert tone={expense.status === "Rejected" ? "danger" : "info"}>
-          <span className="font-semibold">Manager comment:</span> {expense.managerComments}
-        </Alert>
-      )}
     </Modal>
   );
 }

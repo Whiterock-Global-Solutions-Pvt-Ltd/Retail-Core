@@ -41,7 +41,6 @@ export type Permission =
   | "manage_attendance"
   | "manage_suppliers"
   | "manage_promotions"
-  | "approve_expenses"
   | "review_sales"
   | "approve_attendance"
   | "review_daily_reports"

@@ -257,7 +257,6 @@ export function SettingsForm({
               onChange={(v) => set("attendanceEditsNeedApproval", v)}
             />
             {number("cashDifferenceLimit", "A daily report over this needs a written explanation")}
-            {number("expenseApprovalLimit", "Expenses up to this are approved automatically")}
           </FormSection>
         </div>
 

@@ -9,7 +9,6 @@ export type PermissionKey =
   | "attendance.manage"
   | "suppliers.manage"
   | "promotions.manage"
-  | "expenses.approve"
   | "sales.review"
   | "attendance.approve"
   | "dailyReports.review"

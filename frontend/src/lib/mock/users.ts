@@ -33,7 +33,6 @@ const roles: Role[] = [
       "attendance.manage",
       "suppliers.manage",
       "promotions.manage",
-      "expenses.approve",
       "sales.review",
       "attendance.approve",
       "dailyReports.review",
@@ -61,7 +60,7 @@ const roles: Role[] = [
     name: "Accountant",
     description: "Expenses and financial reports.",
     system: true,
-    permissions: ["dashboard.view", "expenses.manage", "reports.view", "expenses.approve"],
+    permissions: ["dashboard.view", "expenses.manage", "reports.view"],
   },
   {
     id: "role-stock-manager",

@@ -18,8 +18,6 @@ export interface SystemSettings {
   // Approvals
   /** A daily report whose cash difference is above this (LKR) needs a written explanation */
   cashDifferenceLimit: number;
-  /** Expenses above this (LKR) need approval; at or below are approved automatically */
-  expenseApprovalLimit: number;
   attendanceEditsNeedApproval: boolean;
 
   // Stock
