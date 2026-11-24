@@ -1,3 +1,4 @@
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ async function ProfilePageContent() {
     <>
       <PageHeader title="My profile" back={{ href: "/dashboard", label: "Back to dashboard" }} />
 
-      <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5">
+      <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
         <span
           aria-hidden="true"
           className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-lg font-bold text-white"
@@ -156,7 +157,7 @@ async function ProfilePageContent() {
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<DetailPageSkeleton label="Loading" />}>
       <ProfilePageContent />
     </Suspense>
   );

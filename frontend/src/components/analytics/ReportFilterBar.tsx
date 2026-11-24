@@ -39,7 +39,7 @@ export function ReportFilterBar({
   const has = (k: FilterKey) => uses.includes(k);
 
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+    <section className="flex flex-col gap-4 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
       {/* Title on the left, export / print on the right */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

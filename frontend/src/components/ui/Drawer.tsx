@@ -46,7 +46,7 @@ export function Drawer({ open, onClose, title, description, children, footer, wi
         if (!ref.current?.open) onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className={`fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none ${wide ? "w-[min(600px,100%)]" : "w-[min(480px,100%)]"} max-w-none border-0 border-l border-line bg-surface p-0 text-ink shadow-2xl transition-transform duration-200 ease-out backdrop:bg-black/40 starting:open:translate-x-full`}
+      className={`fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none ${wide ? "w-[min(600px,100%)]" : "w-[min(480px,100%)]"} max-w-none border-0 border-l border-line bg-surface p-0 text-ink shadow-2xl transition-transform duration-200 ease-out backdrop:bg-sidebar/50 backdrop:backdrop-blur-sm starting:open:translate-x-full`}
     >
       <div className="flex h-full flex-col">
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">

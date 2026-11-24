@@ -65,11 +65,11 @@ export default function SetupPage() {
           </div>
           <ol aria-label="Setup steps" className="flex flex-col gap-1">
             {STEPS.map((s, i) => (
-              <li key={s.title} aria-current={i === 0 ? "step" : undefined} className={cn("flex items-start gap-3.5 rounded-xl p-3.5", i === 0 && "bg-sidebar-active")}>
+              <li key={s.title} aria-current={i === 0 ? "step" : undefined} className={cn("flex items-start gap-3.5 rounded-xl p-3.5", i === 0 && "bg-white/10 ring-1 ring-inset ring-white/10")}>
                 <span
                   className={cn(
                     "flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold",
-                    i === 0 ? "bg-brand text-white" : "border-[1.5px] border-slate-600 text-sidebar-text",
+                    i === 0 ? "bg-sidebar-accent text-sidebar" : "border-[1.5px] border-white/20 text-sidebar-text",
                   )}
                 >
                   {i + 1}

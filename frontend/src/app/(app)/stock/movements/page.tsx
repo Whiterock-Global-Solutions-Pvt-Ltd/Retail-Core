@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Stock movement history" };
 
 export default function StockMovementsPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <StockMovementsPageContent />
     </Suspense>
   );

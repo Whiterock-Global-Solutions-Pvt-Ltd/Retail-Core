@@ -1,3 +1,4 @@
+import { FormPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -30,7 +31,7 @@ async function CreatePromotionPageContent() {
 
 export default function CreatePromotionPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<FormPageSkeleton label="Loading" />}>
       <CreatePromotionPageContent />
     </Suspense>
   );

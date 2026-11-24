@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/Button";
@@ -32,7 +33,7 @@ async function UsersPageContent({ searchParams }: { searchParams: Promise<{ role
 
 export default function UsersPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <UsersPageContent searchParams={searchParams} />
     </Suspense>
   );

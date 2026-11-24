@@ -13,6 +13,8 @@ export interface Column<T> {
   hideBelow?: "md" | "lg" | "xl" | "2xl";
 }
 
+type Breakpoint = "md" | "lg" | "xl" | "2xl";
+
 interface DataTableProps<T> {
   columns: Column<T>[];
   rows: T[];
@@ -26,11 +28,28 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   /** Table min width before it scrolls sideways. */
   minWidth?: number;
+  /**
+   * Below this screen size the rows are shown as cards instead of a table, so nothing scrolls sideways.
+   * Defaults to a size picked from `minWidth`.
+   */
+  cardsBelow?: Breakpoint;
 }
 
 const alignClass = { left: "text-left", right: "text-right", center: "text-center" };
 // Full class names so Tailwind keeps them
 const hideClass = { md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", "2xl": "hidden 2xl:table-cell" };
+const tableShownFrom: Record<Breakpoint, string> = { md: "hidden md:block", lg: "hidden lg:block", xl: "hidden xl:block", "2xl": "hidden 2xl:block" };
+const cardsHiddenFrom: Record<Breakpoint, string> = { md: "md:hidden", lg: "lg:hidden", xl: "xl:hidden", "2xl": "2xl:hidden" };
+
+/**
+ * Rough width of the content area next to the expanded sidebar:
+ * md (768px, no sidebar) ≈ 700px, xl (1280px) ≈ 940px, 2xl (1536px) ≈ 1200px.
+ */
+function defaultCardsBelow(minWidth: number): Breakpoint {
+  if (minWidth <= 680) return "md";
+  if (minWidth <= 940) return "xl";
+  return "2xl";
+}
 
 export function DataTable<T>({
   columns,
@@ -41,14 +60,27 @@ export function DataTable<T>({
   footer,
   emptyMessage = "No records found.",
   minWidth = 960,
+  cardsBelow,
 }: DataTableProps<T>) {
+  const breakpoint = cardsBelow ?? defaultCardsBelow(minWidth);
+  const render = (c: Column<T>, row: T) =>
+    c.cell ? c.cell(row) : String((row as Record<string, unknown>)[c.key] ?? "");
+
+  // Card layout: columns without a header (e.g. a select checkbox) sit before the title,
+  // the first named column is the title, the rest become label / value rows.
+  const leading = columns.filter((c) => !c.header);
+  const named = columns.filter((c) => c.header);
+  const [titleCol, ...detailCols] = named;
+
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-surface">
+    <section className="flex flex-col rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in">
       {toolbar}
-      <div className="overflow-x-auto">
+
+      {/* Table, on screens wide enough for it */}
+      <div className={cn("overflow-x-auto", tableShownFrom[breakpoint])}>
         <table className="w-full border-collapse text-sm tabular-nums" style={{ minWidth }}>
           <thead>
-            <tr className="bg-gray-50 text-xs uppercase tracking-wide text-muted">
+            <tr className="bg-brand-soft text-xs uppercase tracking-wide text-muted">
               {columns.map((c) => (
                 <th key={c.key} scope="col" className={cn("whitespace-nowrap px-3.5 py-3 font-semibold", alignClass[c.align ?? "left"], c.hideBelow && hideClass[c.hideBelow])}>
                   {c.header}
@@ -70,10 +102,10 @@ export function DataTable<T>({
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={getRowId(row)} className="border-t border-gray-100 hover:bg-gray-50/60">
+                <tr key={getRowId(row)} className="border-t border-line/60 transition-colors hover:bg-brand-soft/50">
                   {columns.map((c) => (
                     <td key={c.key} className={cn("px-3.5 py-3.5", alignClass[c.align ?? "left"], c.className, c.hideBelow && hideClass[c.hideBelow])}>
-                      {c.cell ? c.cell(row) : String((row as Record<string, unknown>)[c.key] ?? "")}
+                      {render(c, row)}
                     </td>
                   ))}
                   {actions && <td className="whitespace-nowrap px-3.5 py-2 text-right">{actions(row)}</td>}
@@ -83,6 +115,44 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {/* Cards, on narrower screens */}
+      <ul className={cn("m-0 flex list-none flex-col p-0", cardsHiddenFrom[breakpoint])}>
+        {rows.length === 0 ? (
+          <li className="px-4 py-12 text-center text-sm text-muted">{emptyMessage}</li>
+        ) : (
+          rows.map((row) => (
+            <li
+              key={getRowId(row)}
+              className="flex flex-col gap-3 border-t border-line/60 px-4 py-3.5 text-sm tabular-nums [overflow-wrap:anywhere] first:border-t-0"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                  {leading.map((c) => (
+                    <div key={c.key} className="pt-0.5">
+                      {render(c, row)}
+                    </div>
+                  ))}
+                  {titleCol && <div className="min-w-0 font-medium">{render(titleCol, row)}</div>}
+                </div>
+                {actions && <div className="flex shrink-0 items-center whitespace-nowrap">{actions(row)}</div>}
+              </div>
+
+              {detailCols.length > 0 && (
+                <dl className="m-0 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                  {detailCols.map((c) => (
+                    <div key={c.key} className="flex items-baseline justify-between gap-3">
+                      <dt className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted">{c.header}</dt>
+                      <dd className="m-0 min-w-0 text-right">{render(c, row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </li>
+          ))
+        )}
+      </ul>
+
       {footer}
     </section>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -149,8 +150,8 @@ export function ProductTable({
         </span>
       </div>
 
-            {/* Related details share one cell (ID + code + barcode, selling + cost, stock + reorder) so the table fits the screen. */}
-      <div className="overflow-x-auto">
+      {/* Wide screens: table. Related details share one cell (ID + code + barcode, selling + cost, stock + reorder) so it fits. */}
+      <div className="hidden overflow-x-auto xl:block">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
             <HeadRow>
@@ -175,41 +176,21 @@ export function ProductTable({
                     className={cn("border-t border-gray-100 tabular-nums hover:bg-gray-50/50", !p.active && "opacity-60")}
                   >
                     <td className="p-3.5">
-                      <p className="m-0 font-medium">{p.name}</p>
-                      <p className="m-0 text-xs text-muted">
-                        <span className="font-semibold text-ink-2">{p.id}</span> · {p.code} · {p.unit}
-                      </p>
-                      {p.barcode && <p className="m-0 font-mono text-[11px] text-muted">{p.barcode}</p>}
+                      <ProductName p={p} />
                     </td>
                     <td className="p-3.5">{p.category}</td>
                     <td className="p-3.5 text-right">
-                      <p className="m-0 font-medium">{formatMoney(p.sellingPrice)}</p>
-                      <p className="m-0 text-xs text-muted">cost {formatMoney(p.purchasePrice)}</p>
+                      <ProductPrice p={p} />
                     </td>
                     <td className="p-3.5 text-right">
-                      <p
-                        className={cn(
-                          "m-0 font-semibold",
-                          status === "Out of stock" && "text-red-700",
-                          status === "Low stock" && "text-amber-700",
-                        )}
-                      >
-                        {formatQty(p.quantity)}
-                      </p>
-                      <p className="m-0 whitespace-nowrap text-xs text-muted">reorder at {formatQty(p.reorderLevel)}</p>
+                      <ProductStock p={p} status={status} />
                     </td>
                     <td className="p-3.5">
                       <p className="m-0">{lookup.shopName(p.shopId)}</p>
                     </td>
                     <td className="p-3.5">{p.active ? <StockStatusBadge status={status} /> : <Pill>Inactive</Pill>}</td>
                     <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                      <IconLink href={`/stock/products/${p.id}`} label={`View ${p.name}`}>
-                        <EyeIcon />
-                      </IconLink>
-                      <IconLink href={`/stock/products/${p.id}/edit`} label={`Edit ${p.name}`}>
-                        <PencilIcon />
-                      </IconLink>
-                      <DeleteProductButton id={p.id} name={p.name} quantity={p.quantity} />
+                      <ProductActions p={p} />
                     </td>
                   </tr>
                 );
@@ -219,7 +200,101 @@ export function ProductTable({
         </table>
       </div>
 
+      {/* Narrower screens: one card per product */}
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">No products match these filters.</li>
+        ) : (
+          slice.map((p) => {
+            const status = stockStatus(p);
+            return (
+              <li
+                key={p.id}
+                className={cn(
+                  "flex flex-col gap-3 border-t border-gray-100 px-5 py-4 tabular-nums first:border-t-0",
+                  !p.active && "opacity-60",
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <ProductName p={p} />
+                  </div>
+                  <div className="shrink-0 whitespace-nowrap">
+                    <ProductActions p={p} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                  <CardField label="Price (LKR)">
+                    <ProductPrice p={p} />
+                  </CardField>
+                  <CardField label="Stock">
+                    <ProductStock p={p} status={status} />
+                  </CardField>
+                  <CardField label="Category">{p.category}</CardField>
+                  <CardField label="Business / Shop">{lookup.shopName(p.shopId)}</CardField>
+                </div>
+                <div>{p.active ? <StockStatusBadge status={status} /> : <Pill>Inactive</Pill>}</div>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
       <Pager page={current} pages={pages} onPage={setPage} summary={summary} />
     </Card>
+  );
+}
+
+/* Pieces shared by the table and the card view */
+
+function ProductName({ p }: { p: Product }) {
+  return (
+    <>
+      <p className="m-0 font-medium">{p.name}</p>
+      <p className="m-0 text-xs text-muted">
+        <span className="font-semibold text-ink-2">{p.id}</span> · {p.code} · {p.unit}
+      </p>
+      {p.barcode && <p className="m-0 font-mono text-[11px] text-muted">{p.barcode}</p>}
+    </>
+  );
+}
+
+function ProductPrice({ p }: { p: Product }) {
+  return (
+    <>
+      <p className="m-0 font-medium">{formatMoney(p.sellingPrice)}</p>
+      <p className="m-0 text-xs text-muted">cost {formatMoney(p.purchasePrice)}</p>
+    </>
+  );
+}
+
+function ProductStock({ p, status }: { p: Product; status: StockStatus }) {
+  return (
+    <>
+      <p
+        className={cn(
+          "m-0 font-semibold",
+          status === "Out of stock" && "text-red-700",
+          status === "Low stock" && "text-amber-700",
+        )}
+      >
+        {formatQty(p.quantity)}
+      </p>
+      <p className="m-0 whitespace-nowrap text-xs text-muted">reorder at {formatQty(p.reorderLevel)}</p>
+    </>
+  );
+}
+
+function ProductActions({ p }: { p: Product }) {
+  return (
+    <>
+      <IconLink href={`/stock/products/${p.id}`} label={`View ${p.name}`}>
+        <EyeIcon />
+      </IconLink>
+      <IconLink href={`/stock/products/${p.id}/edit`} label={`Edit ${p.name}`}>
+        <PencilIcon />
+      </IconLink>
+      <DeleteProductButton id={p.id} name={p.name} quantity={p.quantity} />
+    </>
   );
 }

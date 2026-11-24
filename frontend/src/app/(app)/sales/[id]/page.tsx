@@ -1,3 +1,4 @@
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -19,7 +20,7 @@ type Props = { params: Promise<{ id: string }> };
 
 export default function SalesRecordPage({ params }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading sales record…</p>}>
+    <Suspense fallback={<DetailPageSkeleton label="Loading sales record" />}>
       <SalesRecordView params={params} />
     </Suspense>
   );

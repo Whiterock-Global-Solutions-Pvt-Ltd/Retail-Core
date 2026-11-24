@@ -1,3 +1,4 @@
+import { FormPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ReportNav } from "@/components/reports/ReportNav";
@@ -38,7 +39,7 @@ async function SubmitDailyReportPageContent({ searchParams }: Props) {
 
 export default function SubmitDailyReportPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<FormPageSkeleton label="Loading" />}>
       <SubmitDailyReportPageContent searchParams={searchParams} />
     </Suspense>
   );

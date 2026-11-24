@@ -1,3 +1,4 @@
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -135,7 +136,7 @@ async function AuditEntryPageContent({ params }: Props) {
 
 export default function AuditEntryPage({ params }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<DetailPageSkeleton label="Loading" />}>
       <AuditEntryPageContent params={params} />
     </Suspense>
   );

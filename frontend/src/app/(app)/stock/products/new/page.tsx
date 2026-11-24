@@ -1,3 +1,4 @@
+import { FormPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Add product" };
 
 export default function AddProductPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<FormPageSkeleton label="Loading" />}>
       <AddProductPageContent />
     </Suspense>
   );

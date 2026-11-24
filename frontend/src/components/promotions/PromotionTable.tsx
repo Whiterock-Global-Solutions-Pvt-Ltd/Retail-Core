@@ -1,5 +1,6 @@
 "use client";
 
+import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -138,50 +139,42 @@ export function PromotionTable({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] border-collapse text-sm">
+      {/* Wide screens: compact table, related details stacked in one cell */}
+      <div className="hidden xl:block">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <HeadRow>
-              <Th>Promotion ID</Th>
-              <Th>Name</Th>
-              <Th>Code</Th>
-              <Th>Discount type</Th>
-              <Th right>Value</Th>
+              <Th>Promotion</Th>
+              <Th right>Discount</Th>
               <Th>Applies to</Th>
-              <Th>Start</Th>
-              <Th>End</Th>
+              <Th>Dates</Th>
               <Th>Status</Th>
               <Th right>Actions</Th>
             </HeadRow>
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={10}>No promotions match these filters.</EmptyRow>
+              <EmptyRow colSpan={6}>No promotions match these filters.</EmptyRow>
             ) : (
               slice.map((p) => (
-                <tr key={p.id} className="border-t border-gray-100 tabular-nums hover:bg-gray-50/50">
-                  <td className="whitespace-nowrap p-3.5 font-semibold">{p.id}</td>
-                  <td className="p-3.5">
-                    <p className="m-0 font-medium">{p.name}</p>
-                    <p className="m-0 text-xs text-muted">{productScopeLabel(p)}</p>
+                <tr key={p.id} className="border-t border-gray-100 align-top tabular-nums hover:bg-gray-50/50">
+                  <td className="p-3.5 [overflow-wrap:anywhere]">
+                    <PromotionName p={p} />
                   </td>
-                  <td className="p-3.5 font-mono text-xs">{p.code}</td>
-                  <td className="p-3.5">{p.type}</td>
-                  <td className="whitespace-nowrap p-3.5 text-right font-semibold">{discountValueLabel(p.type, p.value)}</td>
+                  <td className="whitespace-nowrap p-3.5 text-right">
+                    <p className="m-0 font-semibold">{discountValueLabel(p.type, p.value)}</p>
+                    <p className="m-0 text-xs text-muted">{p.type}</p>
+                  </td>
                   <td className="p-3.5">{appliesToLabel(p, shops, lookup)}</td>
-                  <td className="whitespace-nowrap p-3.5">{formatDate(p.startDate)}</td>
-                  <td className="whitespace-nowrap p-3.5">{formatDate(p.endDate)}</td>
+                  <td className="whitespace-nowrap p-3.5">
+                    <p className="m-0">{formatDate(p.startDate)}</p>
+                    <p className="m-0 text-xs text-muted">to {formatDate(p.endDate)}</p>
+                  </td>
                   <td className="p-3.5">
                     <PromotionStatusBadge status={promotionStatus(p, today)} />
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                    <IconLink href={`/promotions/${p.id}`} label={`View ${p.name}`}>
-                      <EyeIcon />
-                    </IconLink>
-                    <IconLink href={`/promotions/${p.id}/edit`} label={`Edit ${p.name}`}>
-                      <PencilIcon />
-                    </IconLink>
-                    <DeletePromotionButton id={p.id} name={p.name} uses={p.stats.uses} />
+                    <PromotionRowActions p={p} />
                   </td>
                 </tr>
               ))
@@ -190,7 +183,67 @@ export function PromotionTable({
         </table>
       </div>
 
+      {/* Narrower screens: one card per promotion */}
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">No promotions match these filters.</li>
+        ) : (
+          slice.map((p) => (
+            <li key={p.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <PromotionName p={p} />
+                </div>
+                <div className="shrink-0 whitespace-nowrap">
+                  <PromotionRowActions p={p} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                <CardField label="Discount">
+                  <span className="font-semibold">{discountValueLabel(p.type, p.value)}</span>
+                  <span className="block text-xs text-muted">{p.type}</span>
+                </CardField>
+                <CardField label="Applies to">{appliesToLabel(p, shops, lookup)}</CardField>
+                <CardField label="Start">{formatDate(p.startDate)}</CardField>
+                <CardField label="End">{formatDate(p.endDate)}</CardField>
+              </div>
+              <div>
+                <PromotionStatusBadge status={promotionStatus(p, today)} />
+              </div>
+            </li>
+          ))
+        )}
+      </ul>
+
       <Pager page={current} pages={pages} onPage={setPage} summary={summary} />
     </Card>
+  );
+}
+
+/* Pieces shared by the table and the card view */
+
+function PromotionName({ p }: { p: Promotion }) {
+  return (
+    <>
+      <p className="m-0 font-medium">{p.name}</p>
+      <p className="m-0 text-xs text-muted">
+        <span className="font-semibold text-ink-2">{p.id}</span> · <span className="font-mono">{p.code}</span>
+      </p>
+      <p className="m-0 text-xs text-muted">{productScopeLabel(p)}</p>
+    </>
+  );
+}
+
+function PromotionRowActions({ p }: { p: Promotion }) {
+  return (
+    <>
+      <IconLink href={`/promotions/${p.id}`} label={`View ${p.name}`}>
+        <EyeIcon />
+      </IconLink>
+      <IconLink href={`/promotions/${p.id}/edit`} label={`Edit ${p.name}`}>
+        <PencilIcon />
+      </IconLink>
+      <DeletePromotionButton id={p.id} name={p.name} uses={p.stats.uses} />
+    </>
   );
 }

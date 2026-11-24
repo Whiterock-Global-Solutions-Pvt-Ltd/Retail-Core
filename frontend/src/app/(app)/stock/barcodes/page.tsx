@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BarcodeManager } from "@/components/stock/BarcodeManager";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Barcode management" };
 
 export default function BarcodesPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <BarcodesPageContent />
     </Suspense>
   );

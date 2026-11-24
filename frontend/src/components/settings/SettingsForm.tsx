@@ -29,7 +29,7 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-5">
+    <section className="rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
       <header className="mb-4">
         <h2 className="m-0 text-base font-semibold text-gray-900">{title}</h2>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}

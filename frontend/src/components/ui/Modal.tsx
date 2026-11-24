@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
         if (!ref.current?.open) onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(520px,calc(100%-32px))] rounded-2xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[min(520px,calc(100%-32px))] rounded-2xl border border-line/70 bg-surface p-0 text-ink shadow-xl backdrop:bg-sidebar/50 backdrop:backdrop-blur-sm"
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-start justify-between gap-4">

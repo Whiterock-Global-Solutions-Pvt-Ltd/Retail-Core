@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Button } from "@/components/ui/Button";
@@ -36,7 +37,7 @@ async function PromotionsPageContent() {
 
 export default function PromotionsPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <PromotionsPageContent />
     </Suspense>
   );

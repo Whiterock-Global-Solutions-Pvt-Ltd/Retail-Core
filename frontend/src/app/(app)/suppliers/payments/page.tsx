@@ -1,6 +1,6 @@
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PageSkeleton } from "@/components";
 import { getAllPurchases, getAllSupplierPayments, getSuppliers } from "@/lib/suppliers/data";
 import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 import { PaymentsView } from "@/components/suppliers/PaymentsView";
@@ -15,7 +15,7 @@ export default function SupplierPaymentsPage() {
         fallback={
           <>
             <SupplierTabs />
-            <PageSkeleton label="Loading payments" />
+            <TableSkeleton />
           </>
         }
       >

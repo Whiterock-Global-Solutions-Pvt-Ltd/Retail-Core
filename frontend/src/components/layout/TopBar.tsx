@@ -19,12 +19,12 @@ export function TopBar({ onMenuClick }: TopBarProps) {
     useApp();
 
   return (
-    <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center gap-x-4 gap-y-3 border-b border-line bg-surface px-4 py-2.5 sm:px-8">
+    <header className="sticky top-2 z-20 mx-2 mt-2 flex min-h-16 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line/70 bg-surface/85 px-4 py-2.5 shadow-card backdrop-blur-md sm:px-5">
       <button
         type="button"
         onClick={onMenuClick}
         aria-label="Open menu"
-        className="flex size-10 items-center justify-center rounded-lg border border-line text-ink-2 lg:hidden"
+        className="flex size-10 items-center justify-center rounded-xl border border-line/70 text-ink-2 hover:bg-brand-soft lg:hidden"
       >
         <Menu className="size-5" />
       </button>
@@ -84,7 +84,7 @@ function StockWarning({ notifications }: { notifications: AppNotification[] }) {
       title={`${parts}. Open the products that need restocking.`}
       aria-label={`Stock warning: ${parts}`}
       className={cn(
-        "flex h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold no-underline",
+        "flex h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold no-underline",
         out
           ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
           : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
@@ -117,7 +117,7 @@ function NotificationMenu({ notifications }: { notifications: AppNotification[] 
         aria-expanded={open}
         aria-label={`Notifications${total ? `, ${total} need attention` : ""}`}
         onClick={() => setOpen((v) => !v)}
-        className="relative flex size-11 items-center justify-center rounded-lg border border-line text-ink-2 hover:bg-gray-50"
+        className="relative flex size-11 items-center justify-center rounded-xl border border-line/70 text-ink-2 transition-colors hover:bg-brand-soft hover:text-brand"
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {total > 0 && (
@@ -128,7 +128,7 @@ function NotificationMenu({ notifications }: { notifications: AppNotification[] 
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-30 w-80 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+        <div role="menu" className="absolute right-0 top-12 z-30 w-80 rounded-2xl border border-line/70 bg-surface p-1.5 shadow-card-hover">
           <p className="m-0 px-3 pb-1 pt-2 text-sm font-semibold">Notifications</p>
           {notifications.length === 0 ? (
             <p className="m-0 px-3 py-2.5 text-sm text-muted">You&apos;re all caught up.</p>
@@ -139,14 +139,14 @@ function NotificationMenu({ notifications }: { notifications: AppNotification[] 
                 role="menuitem"
                 href={n.href}
                 onClick={() => setOpen(false)}
-                className="flex items-start gap-3 rounded-lg px-3 py-2.5 no-underline hover:bg-gray-50"
+                className="flex items-start gap-3 rounded-lg px-3 py-2.5 no-underline hover:bg-brand-soft"
               >
                 <span className={`mt-1.5 size-2 shrink-0 rounded-full ${TONE_DOT[n.tone]}`} aria-hidden="true" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="text-sm font-medium text-ink">{n.title}</span>
                   <span className="text-xs text-muted">{n.detail}</span>
                 </span>
-                <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-ink-2">{n.count}</span>
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">{n.count}</span>
               </Link>
             ))
           )}
@@ -160,7 +160,7 @@ function NotificationMenu({ notifications }: { notifications: AppNotification[] 
                   setOpen(false);
                   showAttentionDialog();
                 }}
-                className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-brand hover:bg-gray-50"
+                className="w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-brand hover:bg-brand-soft"
               >
                 Show today&apos;s summary
               </button>
@@ -184,7 +184,7 @@ function ScopeSelect({
   options: { value: string; label: string }[];
 }) {
   return (
-    <label className="flex h-10 items-center gap-2 rounded-lg border border-line-strong pl-3 pr-1 text-xs font-medium text-muted">
+    <label className="flex h-10 items-center gap-2 rounded-xl border border-line-strong pl-3 pr-1 text-xs font-medium text-muted">
       {label}
       <select
         value={value}
@@ -213,9 +213,9 @@ function UserMenu({ name, role }: { name: string; role: string }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-11 items-center gap-2.5 rounded-lg border border-line pl-1 pr-2.5 hover:bg-gray-50"
+        className="flex h-11 items-center gap-2.5 rounded-full border border-line/70 pl-1 pr-3 transition-colors hover:bg-brand-soft"
       >
-        <span className="flex size-[34px] items-center justify-center rounded-full bg-brand text-[13px] font-bold text-white">
+        <span className="flex size-[34px] items-center justify-center rounded-full bg-gradient-to-br from-brand to-sidebar-2 text-[13px] font-bold text-white ring-2 ring-sidebar-accent/70 ring-offset-1">
           {initials(name)}
         </span>
         <span className="hidden flex-col items-start leading-tight sm:flex">
@@ -226,7 +226,7 @@ function UserMenu({ name, role }: { name: string; role: string }) {
       </button>
 
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-30 w-52 rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+        <div role="menu" className="absolute right-0 top-12 z-30 w-52 rounded-2xl border border-line/70 bg-surface p-1.5 shadow-card-hover">
           <MenuLink href="/profile" icon={<User className="size-4" />} onClick={() => setOpen(false)}>
             My profile
           </MenuLink>
@@ -255,7 +255,7 @@ function MenuLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link role="menuitem" href={href} onClick={onClick} className="flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm text-ink-2 hover:bg-gray-50">
+    <Link role="menuitem" href={href} onClick={onClick} className="flex h-10 items-center gap-2.5 rounded-lg px-3 text-sm text-ink-2 hover:bg-brand-soft">
       {icon}
       {children}
     </Link>

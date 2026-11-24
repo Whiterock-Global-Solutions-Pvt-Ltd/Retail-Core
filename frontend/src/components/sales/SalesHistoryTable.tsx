@@ -1,5 +1,6 @@
 "use client";
 
+import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState, type ReactNode } from "react";
 import { useToday } from "@/lib/utils/use-today";
 import { deleteSalesRecord } from "@/lib/sales/actions";
@@ -184,8 +185,8 @@ export function SalesHistoryTable({
           </button>
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
+        {/* Wide screens: table */}
+        <div className="hidden overflow-x-auto xl:block">
           <table className="w-full min-w-[820px] border-collapse text-sm">
             <thead>
               <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
@@ -200,28 +201,12 @@ export function SalesHistoryTable({
                 </td></tr>
               ) : (
                 pageRows.map((r) => {
-                  const notes = r.thread?.length ?? 0;
                   const isVoid = r.status === "Void";
                   const strike = isVoid ? "line-through decoration-gray-300" : "";
                   return (
                     <tr key={r.id} className={`border-t border-gray-100 tabular-nums hover:bg-gray-50/50 ${isVoid ? "text-muted" : ""}`}>
                       <td className="px-3 py-3">
-                        <p className={`font-semibold ${strike}`}>{r.id}</p>
-                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                          <span className="whitespace-nowrap">{formatDate(r.date)}</span>
-                          {notes > 0 && (
-                            <span className="inline-flex items-center gap-0.5" title={`${notes} note${notes === 1 ? "" : "s"}`}>
-                              <MessageSquare aria-hidden className="h-3 w-3" />
-                              {notes}
-                              <span className="sr-only"> notes</span>
-                            </span>
-                          )}
-                          {waitingOn(r, user.id) && (
-                            <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-800" title="Someone mentioned you">
-                              @you
-                            </span>
-                          )}
-                        </p>
+                        <BillHeading r={r} strike={strike} mentioned={waitingOn(r, user.id)} />
                       </td>
                       <td className="px-3 py-3">
                         <p className="font-medium">{r.shop}</p>
@@ -233,19 +218,11 @@ export function SalesHistoryTable({
                       <td className="px-3 py-3">{r.by}</td>
                       <td className="px-3 py-3">
                         <div className="flex flex-col items-start gap-1">
-                          <StatusBadge status={r.status} />
-                          {r.status === "Saved" && <StatusBadge status={reviewOf(r)} />}
+                          <BillStatus r={r} />
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right">
-                        <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
-                        {r.status === "Draft" && (
-                          <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => handleDelete(r)}
-                            disabled={deleting === r.id}
-                            className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
-                            <TrashIcon />
-                          </button>
-                        )}
+                        <BillActions r={r} deleting={deleting === r.id} onDelete={handleDelete} />
                       </td>
                     </tr>
                   );
@@ -254,6 +231,46 @@ export function SalesHistoryTable({
             </tbody>
           </table>
         </div>
+
+        {/* Narrower screens: one card per bill */}
+        <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+          {pageRows.length === 0 ? (
+            <li className="p-10 text-center text-sm text-muted">
+              {records.length === 0 ? "No bills yet. Use New sale to enter one." : "No bills match these filters."}
+            </li>
+          ) : (
+            pageRows.map((r) => {
+              const isVoid = r.status === "Void";
+              const strike = isVoid ? "line-through decoration-gray-300" : "";
+              return (
+                <li
+                  key={r.id}
+                  className={`flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0 ${isVoid ? "text-muted" : ""}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <BillHeading r={r} strike={strike} mentioned={waitingOn(r, user.id)} />
+                    </div>
+                    <p className={`m-0 shrink-0 text-base font-bold ${strike}`}>{formatLKR(salesTotal(r))}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                    <CardField label="Business / Shop">{r.shop}</CardField>
+                    <CardField label="Paid by">{r.method ?? "–"}</CardField>
+                    <CardField label="Entered by">{r.by}</CardField>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <BillStatus r={r} />
+                    </div>
+                    <div className="shrink-0 whitespace-nowrap">
+                      <BillActions r={r} deleting={deleting === r.id} onDelete={handleDelete} />
+                    </div>
+                  </div>
+                </li>
+              );
+            })
+          )}
+        </ul>
 
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-3.5 text-[13px] text-muted">
@@ -272,6 +289,55 @@ export function SalesHistoryTable({
 }
 
 /* ---------- Small local building blocks ---------- */
+
+/** Bill ID with date, note count and an "@you" flag. Shared by the table and the card view. */
+function BillHeading({ r, strike, mentioned }: { r: SalesRecord; strike: string; mentioned: boolean }) {
+  const notes = r.thread?.length ?? 0;
+  return (
+    <>
+      <p className={`font-semibold ${strike}`}>{r.id}</p>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+        <span className="whitespace-nowrap">{formatDate(r.date)}</span>
+        {notes > 0 && (
+          <span className="inline-flex items-center gap-0.5" title={`${notes} note${notes === 1 ? "" : "s"}`}>
+            <MessageSquare aria-hidden className="h-3 w-3" />
+            {notes}
+            <span className="sr-only"> notes</span>
+          </span>
+        )}
+        {mentioned && (
+          <span className="rounded-full bg-amber-100 px-1.5 py-px text-[11px] font-semibold text-amber-800" title="Someone mentioned you">
+            @you
+          </span>
+        )}
+      </p>
+    </>
+  );
+}
+
+function BillStatus({ r }: { r: SalesRecord }) {
+  return (
+    <>
+      <StatusBadge status={r.status} />
+      {r.status === "Saved" && <StatusBadge status={reviewOf(r)} />}
+    </>
+  );
+}
+
+function BillActions({ r, deleting, onDelete }: { r: SalesRecord; deleting: boolean; onDelete: (r: SalesRecord) => void }) {
+  return (
+    <>
+      <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
+      {r.status === "Draft" && (
+        <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => onDelete(r)}
+          disabled={deleting}
+          className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+          <TrashIcon />
+        </button>
+      )}
+    </>
+  );
+}
 
 function FilterSelect({ label, value, onChange, options }: {
   label: string;

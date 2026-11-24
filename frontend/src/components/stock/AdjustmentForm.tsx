@@ -108,7 +108,7 @@ export function AdjustmentForm({
         className={cn(
           "m-0 flex min-w-0 flex-col gap-3.5",
           plain && "flex-1",
-          plain ? "border-0 p-0" : "rounded-xl border border-line bg-surface p-5",
+          plain ? "border-0 p-0" : "rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5",
         )}
       >
         <h2 id="new-adjustment-title" className={plain ? "sr-only" : "m-0 text-base font-semibold"}>

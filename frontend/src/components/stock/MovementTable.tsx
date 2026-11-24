@@ -156,53 +156,96 @@ export function MovementTable({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] border-collapse text-sm">
+      {/* Wide screens: compact table, related details stacked in one cell */}
+      <div className="hidden xl:block">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <HeadRow>
-              <Th>Movement ID</Th>
-              <Th>Product</Th>
-              <Th>Business / Shop</Th>
+              <Th>Product / Shop</Th>
               <Th>Type</Th>
-              <Th right>Previous</Th>
-              <Th right>Changed</Th>
-              <Th right>New</Th>
+              <Th right>Stock change</Th>
               <Th>Reference</Th>
-              <Th>Updated by</Th>
-              <Th>Date &amp; time</Th>
+              <Th>When</Th>
             </HeadRow>
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={10}>No stock movements match these filters.</EmptyRow>
+              <EmptyRow colSpan={5}>No stock movements match these filters.</EmptyRow>
             ) : (
               slice.map((m) => (
-                <tr key={m.id} className="border-t border-gray-100 tabular-nums">
-                  <td className="whitespace-nowrap p-3.5 font-semibold">{m.id}</td>
+                <tr key={m.id} className="border-t border-gray-100 align-top tabular-nums hover:bg-gray-50/50">
                   <td className="p-3.5">
-                    <Link href={`/stock/products/${m.productId}`} className="text-gray-900 no-underline hover:underline">
-                      {productName(m.productId)}
-                    </Link>
+                    <ProductLink id={m.productId} name={productName(m.productId)} />
+                    <span className="text-xs text-muted">{lookup.shopName(m.shopId)}</span>
                   </td>
-                  <td className="p-3.5">{lookup.shopName(m.shopId)}</td>
                   <td className="p-3.5">
                     <Pill tone={TYPE_TONE[m.type]}>{m.type}</Pill>
                   </td>
-                  <td className="p-3.5 text-right">{m.previous}</td>
-                  <td className={cn("p-3.5 text-right font-semibold", m.change > 0 ? "text-green-700" : "text-red-700")}>
-                    {formatChange(m.change)}
+                  <td className="whitespace-nowrap p-3.5 text-right">
+                    <StockChange previous={m.previous} change={m.change} next={m.newQuantity} />
                   </td>
-                  <td className="p-3.5 text-right font-semibold">{m.newQuantity}</td>
-                  <td className="p-3.5 font-mono text-xs">{m.reference}</td>
-                  <td className="p-3.5">{m.by}</td>
-                  <td className="whitespace-nowrap p-3.5">{formatDateTime(m.at)}</td>
+                  <td className="p-3.5">
+                    <p className="m-0 font-mono text-xs [overflow-wrap:anywhere]">{m.reference}</p>
+                    <p className="m-0 text-xs text-muted">by {m.by}</p>
+                  </td>
+                  <td className="whitespace-nowrap p-3.5">
+                    <p className="m-0">{formatDateTime(m.at)}</p>
+                    <p className="m-0 text-xs text-muted">{m.id}</p>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {/* Narrower screens: one card per movement */}
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">No stock movements match these filters.</li>
+        ) : (
+          slice.map((m) => (
+            <li key={m.id} className="flex flex-col gap-2.5 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <ProductLink id={m.productId} name={productName(m.productId)} />
+                  <span className="text-xs text-muted">{lookup.shopName(m.shopId)}</span>
+                </div>
+                <Pill tone={TYPE_TONE[m.type]}>{m.type}</Pill>
+              </div>
+              <StockChange previous={m.previous} change={m.change} next={m.newQuantity} />
+              <p className="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted [overflow-wrap:anywhere]">
+                <span className="font-mono">{m.reference}</span>
+                <span>by {m.by}</span>
+                <span>{formatDateTime(m.at)}</span>
+                <span>{m.id}</span>
+              </p>
+            </li>
+          ))
+        )}
+      </ul>
       <Pager page={current} pages={pages} onPage={setPage} summary={summary} />
     </Card>
+  );
+}
+
+function ProductLink({ id, name }: { id: string; name: string }) {
+  return (
+    <Link href={`/stock/products/${id}`} className="block font-medium text-gray-900 no-underline hover:underline">
+      {name}
+    </Link>
+  );
+}
+
+/** "12 → 15 (+3)", with the change in green or red. */
+function StockChange({ previous, change, next }: { previous: number; change: number; next: number }) {
+  return (
+    <span>
+      <span className="text-muted">{previous} → </span>
+      <span className="font-semibold">{next}</span>
+      <span className={cn("ml-1.5 text-xs font-semibold", change > 0 ? "text-green-700" : "text-red-700")}>
+        ({formatChange(change)})
+      </span>
+    </span>
   );
 }

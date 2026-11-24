@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Shops" };
 /** Server component: loads the shops (in the top-bar scope), then hands them to the client table. */
 export default function ShopsPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <ShopsPageContent />
     </Suspense>
   );

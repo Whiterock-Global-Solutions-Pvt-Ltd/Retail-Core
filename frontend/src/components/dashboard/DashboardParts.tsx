@@ -30,7 +30,7 @@ export function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("flex min-h-0 flex-col rounded-xl border border-line bg-surface", className)}>
+    <section className={cn("flex min-h-0 flex-col rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in", className)}>
       <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3">
         <h2 className="text-[15px] font-semibold">
           {title}

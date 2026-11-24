@@ -1,3 +1,4 @@
+import { FormPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,7 +46,7 @@ async function SettingsPageContent({ searchParams }: { searchParams: Promise<{ t
 
 export default function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<FormPageSkeleton label="Loading" />}>
       <SettingsPageContent searchParams={searchParams} />
     </Suspense>
   );

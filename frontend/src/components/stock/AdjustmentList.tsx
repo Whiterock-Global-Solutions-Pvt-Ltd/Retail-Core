@@ -69,7 +69,8 @@ export function AdjustmentList({
           </Button>
         }
       />
-      <div className="overflow-x-auto">
+      {/* Wide screens: table */}
+      <div className="hidden overflow-x-auto xl:block">
         <table className="w-full min-w-[760px] border-collapse text-sm">
           <thead>
             <HeadRow>
@@ -119,6 +120,45 @@ export function AdjustmentList({
           </tbody>
         </table>
       </div>
+
+      {/* Narrower screens: one card per adjustment */}
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">No adjustments yet.</li>
+        ) : (
+          slice.map((a) => (
+            <li key={a.id} className="flex flex-col gap-2.5 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <Link href={`/stock/products/${a.productId}`} className="block font-medium text-gray-900 no-underline hover:underline">
+                    {productName(a.productId)}
+                  </Link>
+                  <span className="text-xs text-muted">{lookup.shopName(a.shopId)}</span>
+                </div>
+                <Pill tone={TYPE_TONE[a.type]}>{a.type}</Pill>
+              </div>
+              <span>
+                <span className="text-muted">{a.previous} → </span>
+                <span className="font-semibold">{a.newQuantity}</span>
+                <span className={cn("ml-1.5 text-xs font-semibold", a.change > 0 ? "text-green-700" : "text-red-700")}>
+                  ({formatChange(a.change)})
+                </span>
+              </span>
+              <div className="[overflow-wrap:anywhere]">
+                <p className="m-0">{a.reason}</p>
+                {(a.reference || a.notes) && (
+                  <p className="m-0 text-xs text-muted">{[a.reference, a.notes].filter(Boolean).join(" · ")}</p>
+                )}
+              </div>
+              <p className="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
+                <span>by {a.by}</span>
+                <span>{formatDateTime(a.at)}</span>
+                <span>{a.id}</span>
+              </p>
+            </li>
+          ))
+        )}
+      </ul>
       <Pager page={current} pages={pages} onPage={setPage} summary={summary} />
     </Card>
   );

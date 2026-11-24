@@ -1,3 +1,4 @@
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -164,7 +165,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 
 export default function DailyReportPage({ params }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<DetailPageSkeleton label="Loading" />}>
       <DailyReportPageContent params={params} />
     </Suspense>
   );

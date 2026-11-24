@@ -1,3 +1,5 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
+import { CardField } from "@/components/ui/CardField";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -87,14 +89,13 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
 
       <Card>
         <CardHeader title={`Shops on ${formatDate(date)}`} />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse text-sm">
+        {/* Wide screens: compact table */}
+        <div className="hidden xl:block">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <HeadRow>
                 <Th>Business / Shop</Th>
-                <Th>Report</Th>
                 <Th>Status</Th>
-                <Th>Prepared by</Th>
                 <Th right>Total sales</Th>
                 <Th right>Expenses</Th>
                 <Th right>Cash difference</Th>
@@ -103,42 +104,68 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
             </thead>
             <tbody>
               {rows.map(({ shop, report, figures }) => (
-                <tr key={shop.id} className="border-t border-gray-100 tabular-nums">
+                <tr key={shop.id} className="border-t border-gray-100 align-top tabular-nums">
                   <td className="p-3.5">
                     <p className="m-0 font-medium">{shop.name}</p>
+                    {report && (
+                      <p className="m-0 text-xs text-muted">
+                        {report.id} · by {report.preparedBy}
+                      </p>
+                    )}
                   </td>
-                  <td className="p-3.5 font-semibold">{report?.id ?? <span className="font-normal text-muted">—</span>}</td>
                   <td className="p-3.5">
                     <ReportStatusBadge status={report?.status ?? "Not submitted"} />
                   </td>
-                  <td className="p-3.5">{report?.preparedBy ?? <span className="text-muted">—</span>}</td>
-                  <td className="p-3.5 text-right">
-                    {figures ? (
-                      <span className={report?.status === "Draft" ? "text-muted" : undefined}>{formatLKR(figures.totalSales)}</span>
-                    ) : (
-                      <span className="text-muted">No report</span>
-                    )}
+                  <td className="whitespace-nowrap p-3.5 text-right">
+                    <SalesFigure report={report} total={figures?.totalSales} />
                   </td>
-                  <td className="p-3.5 text-right">{report ? formatLKR(report.expenses) : <span className="text-muted">—</span>}</td>
-                  <td className="p-3.5 text-right">
+                  <td className="whitespace-nowrap p-3.5 text-right">
+                    {report ? formatLKR(report.expenses) : <span className="text-muted">—</span>}
+                  </td>
+                  <td className="whitespace-nowrap p-3.5 text-right">
                     {figures ? <CashDifference value={figures.difference} /> : <span className="text-muted">—</span>}
                   </td>
                   <td className="whitespace-nowrap p-3.5 text-right">
-                    {report ? (
-                      <Link href={`/sales/daily-reports/${report.id}`} className="font-medium text-brand">
-                        View
-                      </Link>
-                    ) : (
-                      <Link href={`/sales/daily-reports/new?shop=${shop.id}&date=${date}`} className="font-medium text-brand">
-                        Submit report
-                      </Link>
-                    )}
+                    <ShopAction shopId={shop.id} reportId={report?.id} date={date} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+
+        {/* Narrower screens: one card per shop */}
+        <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+          {rows.map(({ shop, report, figures }) => (
+            <li key={shop.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <p className="m-0 font-medium">{shop.name}</p>
+                  {report && (
+                    <p className="m-0 text-xs text-muted">
+                      {report.id} · by {report.preparedBy}
+                    </p>
+                  )}
+                </div>
+                <ReportStatusBadge status={report?.status ?? "Not submitted"} />
+              </div>
+              {report && (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                  <CardField label="Total sales">
+                    <SalesFigure report={report} total={figures?.totalSales} />
+                  </CardField>
+                  <CardField label="Expenses">{formatLKR(report.expenses)}</CardField>
+                  <CardField label="Cash diff.">
+                    {figures ? <CashDifference value={figures.difference} /> : "—"}
+                  </CardField>
+                </div>
+              )}
+              <div>
+                <ShopAction shopId={shop.id} reportId={report?.id} date={date} />
+              </div>
+            </li>
+          ))}
+        </ul>
         <p className="m-0 border-t border-line pt-3.5 text-[13px] text-muted">
           Grey sales figures are from a draft report and aren&apos;t counted in the totals until it&apos;s submitted.
         </p>
@@ -147,9 +174,27 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
   );
 }
 
+/** Total sales, grey when it's from a draft that isn't counted yet. */
+function SalesFigure({ report, total }: { report?: { status: string }; total?: number }) {
+  if (total === undefined) return <span className="text-muted">No report</span>;
+  return <span className={report?.status === "Draft" ? "text-muted" : undefined}>{formatLKR(total)}</span>;
+}
+
+function ShopAction({ shopId, reportId, date }: { shopId: string; reportId?: string; date: string }) {
+  return reportId ? (
+    <Link href={`/sales/daily-reports/${reportId}`} className="font-medium text-brand">
+      View
+    </Link>
+  ) : (
+    <Link href={`/sales/daily-reports/new?shop=${shopId}&date=${date}`} className="font-medium text-brand">
+      Submit report
+    </Link>
+  );
+}
+
 export default function BranchSummaryPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <BranchSummaryPageContent searchParams={searchParams} />
     </Suspense>
   );

@@ -1,3 +1,5 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
+import { CardField } from "@/components/ui/CardField";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,14 +54,13 @@ async function ManagerReviewPageContent() {
               : "Nothing to review — all caught up"
           }
         />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-sm">
+        {/* Wide screens: compact table */}
+        <div className="hidden xl:block">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <HeadRow>
-                <Th>Report</Th>
-                <Th>Date</Th>
+                <Th>Report / date</Th>
                 <Th>Business / Shop</Th>
-                <Th>Prepared by</Th>
                 <Th right>Total sales</Th>
                 <Th right>Cash difference</Th>
                 <Th>Submitted</Th>
@@ -68,33 +69,32 @@ async function ManagerReviewPageContent() {
             </thead>
             <tbody>
               {waiting.length === 0 ? (
-                <EmptyRow colSpan={8}>No reports are waiting for review.</EmptyRow>
+                <EmptyRow colSpan={6}>No reports are waiting for review.</EmptyRow>
               ) : (
                 waiting.map((r) => {
                   const f = reportFigures(r);
                   return (
-                    <tr key={r.id} className="border-t border-gray-100 tabular-nums">
-                      <td className="whitespace-nowrap p-3.5 font-semibold">
-                        {r.id}
-                        {r.review?.decision === "Rejected" && (
-                          <span className="ml-2 text-xs font-normal text-muted">resubmitted</span>
-                        )}
+                    <tr key={r.id} className="border-t border-gray-100 align-top tabular-nums">
+                      <td className="whitespace-nowrap p-3.5">
+                        <p className="m-0 font-semibold">
+                          {r.id}
+                          {r.review?.decision === "Rejected" && (
+                            <span className="ml-2 text-xs font-normal text-muted">resubmitted</span>
+                          )}
+                        </p>
+                        <p className="m-0 text-xs text-muted">{formatDate(r.date)}</p>
                       </td>
-                      <td className="whitespace-nowrap p-3.5">{formatDate(r.date)}</td>
-                      <td className="p-3.5">{lookup.shopLabel(r.shopId)}</td>
-                      <td className="p-3.5">{r.preparedBy}</td>
-                      <td className="p-3.5 text-right">{formatLKR(f.totalSales)}</td>
-                      <td className="p-3.5 text-right">
+                      <td className="p-3.5">
+                        <p className="m-0">{lookup.shopLabel(r.shopId)}</p>
+                        <p className="m-0 text-xs text-muted">by {r.preparedBy}</p>
+                      </td>
+                      <td className="whitespace-nowrap p-3.5 text-right">{formatLKR(f.totalSales)}</td>
+                      <td className="whitespace-nowrap p-3.5 text-right">
                         <CashDifference value={f.difference} />
                       </td>
                       <td className="whitespace-nowrap p-3.5">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</td>
                       <td className="p-3.5 text-right">
-                        <Link
-                          href={`/sales/daily-reports/${r.id}`}
-                          className="inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-[13px] font-semibold text-white no-underline hover:opacity-90"
-                        >
-                          Review
-                        </Link>
+                        <ReviewLink id={r.id} />
                       </td>
                     </tr>
                   );
@@ -103,6 +103,38 @@ async function ManagerReviewPageContent() {
             </tbody>
           </table>
         </div>
+
+        {/* Narrower screens: one card per report */}
+        <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+          {waiting.length === 0 ? (
+            <li className="p-10 text-center text-sm text-muted">No reports are waiting for review.</li>
+          ) : (
+            waiting.map((r) => {
+              const f = reportFigures(r);
+              return (
+                <li key={r.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                      <p className="m-0 font-semibold">{lookup.shopLabel(r.shopId)}</p>
+                      <p className="m-0 text-xs text-muted">
+                        {r.id} · {formatDate(r.date)} · by {r.preparedBy}
+                        {r.review?.decision === "Rejected" && " · resubmitted"}
+                      </p>
+                    </div>
+                    <ReviewLink id={r.id} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                    <CardField label="Total sales">{formatLKR(f.totalSales)}</CardField>
+                    <CardField label="Cash diff.">
+                      <CashDifference value={f.difference} />
+                    </CardField>
+                    <CardField label="Submitted">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</CardField>
+                  </div>
+                </li>
+              );
+            })
+          )}
+        </ul>
       </Card>
 
       <Card>
@@ -134,9 +166,20 @@ async function ManagerReviewPageContent() {
   );
 }
 
+function ReviewLink({ id }: { id: string }) {
+  return (
+    <Link
+      href={`/sales/daily-reports/${id}`}
+      className="inline-flex h-9 shrink-0 items-center rounded-lg bg-brand px-3.5 text-[13px] font-semibold text-white no-underline hover:opacity-90"
+    >
+      Review
+    </Link>
+  );
+}
+
 export default function ManagerReviewPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <ManagerReviewPageContent />
     </Suspense>
   );

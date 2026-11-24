@@ -124,6 +124,71 @@ export function BarcodeManager({
 
   const allSelected = barcodes.length > 0 && selected.size === barcodes.length;
 
+  /* Pieces shared by the table and the card view */
+  const selectAll = (
+    <input
+      type="checkbox"
+      aria-label="Select all"
+      checked={allSelected}
+      onChange={() => setSelected(allSelected ? new Set() : new Set(barcodes.map((b) => b.id)))}
+    />
+  );
+  const selectOne = (b: ProductBarcode) => (
+    <input type="checkbox" aria-label={`Select ${b.value}`} checked={selected.has(b.id)} onChange={() => toggle(b.id)} />
+  );
+  const productCell = (productId: string) => {
+    const p = byId.get(productId);
+    return p ? (
+      <Link href={`/stock/products/${p.id}`} className="text-gray-900 no-underline hover:underline">
+        <span className="block">{p.name}</span>
+        <span className="block text-xs text-muted">
+          {p.id} · {lookup.shopName(p.shopId)}
+        </span>
+      </Link>
+    ) : (
+      <span className="text-muted">{productId}</span>
+    );
+  };
+  const statusPills = (b: ProductBarcode) => (
+    <>
+      {b.primary ? <Pill tone="green">Primary</Pill> : <Pill>Secondary</Pill>}
+      {b.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}
+    </>
+  );
+  const rowActions = (b: ProductBarcode) => (
+    <>
+      <button
+        type="button"
+        aria-label={`Print ${b.value}`}
+        title="Print label"
+        onClick={() => print([label(byId.get(b.productId), b.value, b.format)])}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-gray-700 hover:bg-gray-50"
+      >
+        <PrintIcon />
+      </button>
+      {!b.primary && b.active && (
+        <SmallButton disabled={pending} onClick={() => run(() => setPrimaryBarcode(b.id), `${b.value} is now the primary barcode.`)}>
+          Make primary
+        </SmallButton>
+      )}
+      <SmallButton
+        disabled={pending}
+        onClick={() => run(() => setBarcodeActive(b.id, !b.active), `${b.value} ${b.active ? "deactivated" : "activated"}.`)}
+      >
+        {b.active ? "Deactivate" : "Activate"}
+      </SmallButton>
+      <SmallButton
+        danger
+        disabled={pending}
+        onClick={() => {
+          if (window.confirm(`Delete barcode ${b.value}?`)) run(() => deleteBarcode(b.id), `${b.value} deleted.`);
+        }}
+      >
+        Delete
+      </SmallButton>
+    </>
+  );
+
   return (
     <>
       {message && (
@@ -347,96 +412,41 @@ export function BarcodeManager({
             </Button>
           }
         />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] border-collapse text-sm">
+        {/* Wide screens: compact table, related details stacked in one cell */}
+        <div className="hidden xl:block">
+          <table className="w-full border-collapse text-sm">
             <thead>
               <HeadRow>
-                <Th>
-                  <input
-                    type="checkbox"
-                    aria-label="Select all"
-                    checked={allSelected}
-                    onChange={() => setSelected(allSelected ? new Set() : new Set(barcodes.map((b) => b.id)))}
-                  />
-                </Th>
-                <Th>Barcode ID</Th>
+                <Th>{selectAll}</Th>
                 <Th>Barcode</Th>
                 <Th>Product</Th>
-                <Th>Type</Th>
-                <Th>Source</Th>
-                <Th>Primary</Th>
+                <Th>Type / source</Th>
                 <Th>Status</Th>
                 <Th right>Actions</Th>
               </HeadRow>
             </thead>
             <tbody>
               {barcodes.length === 0 ? (
-                <EmptyRow colSpan={9}>No barcodes registered yet.</EmptyRow>
+                <EmptyRow colSpan={6}>No barcodes registered yet.</EmptyRow>
               ) : (
                 barcodes.map((b) => {
-                  const p = byId.get(b.productId);
                   return (
-                    <tr key={b.id} className={cn("border-t border-gray-100", !b.active && "opacity-60")}>
-                      <td className="px-3.5 py-3">
-                        <input type="checkbox" aria-label={`Select ${b.value}`} checked={selected.has(b.id)} onChange={() => toggle(b.id)} />
-                      </td>
-                      <td className="whitespace-nowrap p-3.5 font-semibold">{b.id}</td>
-                      <td className="p-3.5 font-mono text-xs">{b.value}</td>
+                    <tr key={b.id} className={cn("border-t border-gray-100 align-top", !b.active && "opacity-60")}>
+                      <td className="px-3.5 py-3.5">{selectOne(b)}</td>
                       <td className="p-3.5">
-                        {p ? (
-                          <Link href={`/stock/products/${p.id}`} className="text-gray-900 no-underline hover:underline">
-                            <span className="block">{p.name}</span>
-                            <span className="block text-xs text-muted">
-                              {p.id} · {lookup.shopName(p.shopId)}
-                            </span>
-                          </Link>
-                        ) : (
-                          <span className="text-muted">{b.productId}</span>
-                        )}
+                        <p className="m-0 font-mono text-xs [overflow-wrap:anywhere]">{b.value}</p>
+                        <p className="m-0 text-xs font-semibold text-muted">{b.id}</p>
                       </td>
-                      <td className="p-3.5">{b.format}</td>
+                      <td className="p-3.5">{productCell(b.productId)}</td>
                       <td className="p-3.5">
+                        <p className="m-0 mb-1">{b.format}</p>
                         <Pill tone={b.source === "Generated" ? "blue" : "gray"}>{b.source}</Pill>
                       </td>
-                      <td className="p-3.5">{b.primary ? <Pill tone="green">Primary</Pill> : <Pill>Secondary</Pill>}</td>
-                      <td className="p-3.5">{b.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}</td>
-                      <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            aria-label={`Print ${b.value}`}
-                            title="Print label"
-                            onClick={() => print([label(p, b.value, b.format)])}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-gray-700 hover:bg-gray-50"
-                          >
-                            <PrintIcon />
-                          </button>
-                          {!b.primary && b.active && (
-                            <SmallButton
-                              disabled={pending}
-                              onClick={() => run(() => setPrimaryBarcode(b.id), `${b.value} is now the primary barcode.`)}
-                            >
-                              Make primary
-                            </SmallButton>
-                          )}
-                          <SmallButton
-                            disabled={pending}
-                            onClick={() =>
-                              run(() => setBarcodeActive(b.id, !b.active), `${b.value} ${b.active ? "deactivated" : "activated"}.`)
-                            }
-                          >
-                            {b.active ? "Deactivate" : "Activate"}
-                          </SmallButton>
-                          <SmallButton
-                            danger
-                            disabled={pending}
-                            onClick={() => {
-                              if (window.confirm(`Delete barcode ${b.value}?`)) run(() => deleteBarcode(b.id), `${b.value} deleted.`);
-                            }}
-                          >
-                            Delete
-                          </SmallButton>
-                        </div>
+                      <td className="p-3.5">
+                        <div className="flex flex-col items-start gap-1">{statusPills(b)}</div>
+                      </td>
+                      <td className="px-3.5 py-2">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">{rowActions(b)}</div>
                       </td>
                     </tr>
                   );
@@ -444,6 +454,44 @@ export function BarcodeManager({
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Narrower screens: one card per barcode */}
+        <div className="flex flex-col xl:hidden">
+          {barcodes.length > 0 && (
+            <label className="-mx-5 flex items-center gap-2.5 border-y border-gray-100 bg-gray-50 px-5 py-2.5 text-xs font-medium uppercase tracking-wide text-muted">
+              {selectAll}
+              Select all
+            </label>
+          )}
+          <ul className="-mx-5 my-0 flex list-none flex-col p-0">
+            {barcodes.length === 0 ? (
+              <li className="p-10 text-center text-sm text-muted">No barcodes registered yet.</li>
+            ) : (
+              barcodes.map((b) => (
+                <li
+                  key={b.id}
+                  className={cn("flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm first:border-t-0", !b.active && "opacity-60")}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="pt-0.5">{selectOne(b)}</div>
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <p className="m-0 font-mono text-[13px] font-semibold">{b.value}</p>
+                      <p className="m-0 text-xs text-muted">
+                        {b.id} · {b.format}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="[overflow-wrap:anywhere]">{productCell(b.productId)}</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Pill tone={b.source === "Generated" ? "blue" : "gray"}>{b.source}</Pill>
+                    {statusPills(b)}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">{rowActions(b)}</div>
+                </li>
+              ))
+            )}
+          </ul>
         </div>
       </Card>
     </>

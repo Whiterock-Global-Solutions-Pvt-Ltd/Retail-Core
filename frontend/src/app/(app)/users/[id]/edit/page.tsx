@@ -1,3 +1,4 @@
+import { FormPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -32,7 +33,7 @@ async function EditUserPageContent({ params }: { params: Promise<{ id: string }>
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<FormPageSkeleton label="Loading" />}>
       <EditUserPageContent params={params} />
     </Suspense>
   );

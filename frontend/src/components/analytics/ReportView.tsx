@@ -91,7 +91,7 @@ function Row({ row, columns, total }: { row: ReportRow; columns: ReportColumn[];
 export function ReportView({ report }: { report: Report }) {
   if (report.kind === "statement") {
     return (
-      <section className="rounded-xl border border-line bg-surface p-5">
+      <section className="rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
         <h2 className="m-0 text-lg font-semibold">{report.title}</h2>
         <p className="m-0 mb-3 mt-0.5 text-[13px] text-muted">{report.subtitle}</p>
         <dl className="m-0 max-w-2xl">
@@ -118,7 +118,7 @@ export function ReportView({ report }: { report: Report }) {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
+    <section className="flex flex-col gap-3 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
       <div className="overflow-x-auto print:overflow-visible">
         <table className="w-full min-w-[720px] border-collapse text-sm print:min-w-0 print:text-xs">
           <thead>

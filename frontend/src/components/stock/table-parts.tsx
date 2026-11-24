@@ -76,9 +76,9 @@ export function SearchInput({
   );
 }
 
-export function Th({ children, right }: { children?: React.ReactNode; right?: boolean }) {
+export function Th({ children, right, className }: { children?: React.ReactNode; right?: boolean; className?: string }) {
   return (
-    <th scope="col" className={cn("px-3.5 py-3 font-semibold", right && "text-right")}>
+    <th scope="col" className={cn("px-3.5 py-3 font-semibold", right && "text-right", className)}>
       {children}
     </th>
   );

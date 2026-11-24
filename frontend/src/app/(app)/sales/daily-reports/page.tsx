@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -40,7 +41,7 @@ async function DailyReportsPageContent() {
 
 export default function DailyReportsPage() {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <DailyReportsPageContent />
     </Suspense>
   );

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Card({ children, className, padded = true }: { children: ReactNode; className?: string; padded?: boolean }) {
   return (
-    <section className={cn("flex flex-col gap-3.5 rounded-xl border border-line bg-surface", padded && "p-5", className)}>
+    <section className={cn("flex flex-col gap-3.5 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in", padded && "p-5", className)}>
       {children}
     </section>
   );

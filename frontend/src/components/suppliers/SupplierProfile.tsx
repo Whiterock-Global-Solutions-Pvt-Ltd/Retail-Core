@@ -117,7 +117,7 @@ export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProf
   return (
     <>
       {/* Summary and the two main actions */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-line bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in px-5 py-4">
         <div>
           <p className="m-0 text-sm text-muted">
             {supplier.company} · {supplier.id} · {supplier.paymentTerms}

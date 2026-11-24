@@ -15,6 +15,7 @@
   --color-brand-5: #c9972b;      /* zari gold */
 
   --color-sidebar: #2e0d14;      /* deep maroon-brown */
+  --color-sidebar-2: #4a1222;    /* gradient end */
   --color-sidebar-active: #4a1a24;
   --color-sidebar-accent: #e8b84a; /* gold for the active item */
   --color-sidebar-text: #f3e2c0;
@@ -27,6 +28,23 @@
   --color-ink: #2a1215;
   --color-ink-2: #4a2a2e;
   --color-muted: #6b4d4f;
+
+  /* Warm-tinted grey scale. Overrides Tailwind's cool greys so every
+     existing gray-* class (inputs, borders, hovers, text) matches the theme. */
+  --color-gray-50: #fbf7f1;
+  --color-gray-100: #f4ede3;
+  --color-gray-200: #e9dfd2;
+  --color-gray-300: #dccdbd;
+  --color-gray-400: #a8968a;
+  --color-gray-500: #806e66;
+  --color-gray-600: #64524d;
+  --color-gray-700: #4a3a37;
+  --color-gray-800: #33262a;
+  --color-gray-900: #241619;
+
+  /* Soft, warm-tinted elevation for cards */
+  --shadow-card: 0 1px 2px rgb(42 18 21 / 0.04), 0 4px 14px -4px rgb(42 18 21 / 0.08);
+  --shadow-card-hover: 0 2px 4px rgb(42 18 21 / 0.05), 0 14px 28px -8px rgb(42 18 21 / 0.16);
 }
 
 body {
@@ -39,6 +57,12 @@ body {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
+/* Thin, warm scrollbars everywhere (page and inner scroll areas) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gray-300) transparent;
+}
+
 /* Hide scrollbar but keep scrolling */
 .no-scrollbar {
   scrollbar-width: none;      /* Firefox, new Chrome/Edge */
@@ -48,4 +72,42 @@ body {
   display: none;              /* Safari, old Chrome */
   width: 0;
   height: 0;
+}
+
+/* ---------- Loading effects ---------- */
+
+/* Skeleton placeholder: a warm sandalwood block with a light sweeping across it */
+@keyframes skeleton-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -150% 0; }
+}
+.skeleton {
+  background-color: var(--color-gray-100);
+  background-image: linear-gradient(
+    90deg,
+    var(--color-gray-100) 0%,
+    var(--color-gray-200) 40%,
+    var(--color-brand-soft) 50%,
+    var(--color-gray-200) 60%,
+    var(--color-gray-100) 100%
+  );
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Cards fade in when they first appear (opacity only, so hover lifts still work) */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 0.35s ease-out both;
+}
+
+/* Respect "reduce motion": keep the placeholders, drop the movement */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .animate-fade-in {
+    animation: none;
+  }
 }

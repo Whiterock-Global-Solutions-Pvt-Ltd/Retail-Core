@@ -76,7 +76,7 @@ export function PermissionMatrix({
     });
 
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-surface">
+    <section className="flex flex-col rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
         <div>
           <h2 className="m-0 text-base font-semibold">Permission matrix</h2>

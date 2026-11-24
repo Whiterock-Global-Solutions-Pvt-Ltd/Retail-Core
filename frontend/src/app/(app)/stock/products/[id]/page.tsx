@@ -1,3 +1,4 @@
+import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function ProductPage({ params }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<DetailPageSkeleton label="Loading" />}>
       <ProductPageContent params={params} />
     </Suspense>
   );

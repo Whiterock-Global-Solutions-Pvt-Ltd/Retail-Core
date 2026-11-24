@@ -1,6 +1,6 @@
+import { DashboardSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import {
   AttentionList,
   ModuleSummaryList,
@@ -21,7 +21,7 @@ type Props = { searchParams: Promise<{ shop?: string }> };
 /** The shop filter (?shop=) is read per request, so the content streams in (Cache Components). */
 export default function DashboardPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading dashboard" />}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <DashboardContent searchParams={searchParams} />
     </Suspense>
   );
@@ -54,8 +54,9 @@ async function DashboardContent({ searchParams }: Props) {
   const latest = formatDay(d.latestDay);
 
   return (
-    // 120px = top bar (64) + the main area's top padding (28) + what's left of its bottom padding (48 − 24) + 4px spare.
-    <div className="flex flex-col gap-4 xl:-mb-6 xl:h-[calc(100dvh-120px)] xl:min-h-[600px]">
+    // 94px = top bar's top gap (8) + top bar (~66) + the main area's top padding (12)
+    // + what's left of its bottom padding (24 − 24 = 0) + 8px spare.
+    <div className="flex flex-col gap-4 xl:-mb-6 xl:h-[calc(100dvh-94px)] xl:min-h-[600px]">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[13px] text-muted">

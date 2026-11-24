@@ -1,5 +1,6 @@
 "use client";
 
+import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -163,53 +164,47 @@ export function ReportTable({
         </span>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] border-collapse text-sm">
+      {/* Wide screens: compact table, related details stacked in one cell */}
+      <div className="hidden xl:block">
+        <table className="w-full border-collapse text-sm">
           <thead>
             <HeadRow>
-              <Th>Report ID</Th>
-              <Th>Date</Th>
+              <Th>Report / date</Th>
               <Th>Business / Shop</Th>
-              <Th>Prepared by</Th>
               <Th right>Total sales</Th>
               <Th right>Expenses</Th>
               <Th right>Cash difference</Th>
               <Th>Status</Th>
-              <Th>Reviewed by</Th>
               <Th right>Actions</Th>
             </HeadRow>
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={10}>No daily reports match these filters.</EmptyRow>
+              <EmptyRow colSpan={7}>No daily reports match these filters.</EmptyRow>
             ) : (
               slice.map((r) => {
                 const f = reportFigures(r);
                 return (
-                  <tr key={r.id} className="border-t border-gray-100 tabular-nums hover:bg-gray-50/50">
-                    <td className="whitespace-nowrap p-3.5 font-semibold">{r.id}</td>
-                    <td className="whitespace-nowrap p-3.5">{formatDate(r.date)}</td>
-                    <td className="p-3.5">{lookup.shopLabel(r.shopId)}</td>
-                    <td className="p-3.5">{r.preparedBy}</td>
-                    <td className="p-3.5 text-right font-semibold">{formatLKR(f.totalSales)}</td>
-                    <td className="p-3.5 text-right">{formatLKR(r.expenses)}</td>
-                    <td className="p-3.5 text-right">
+                  <tr key={r.id} className="border-t border-gray-100 align-top tabular-nums hover:bg-gray-50/50">
+                    <td className="whitespace-nowrap p-3.5">
+                      <p className="m-0 font-semibold">{r.id}</p>
+                      <p className="m-0 text-xs text-muted">{formatDate(r.date)}</p>
+                    </td>
+                    <td className="p-3.5">
+                      <p className="m-0">{lookup.shopLabel(r.shopId)}</p>
+                      <p className="m-0 text-xs text-muted">by {r.preparedBy}</p>
+                    </td>
+                    <td className="whitespace-nowrap p-3.5 text-right font-semibold">{formatLKR(f.totalSales)}</td>
+                    <td className="whitespace-nowrap p-3.5 text-right">{formatLKR(r.expenses)}</td>
+                    <td className="whitespace-nowrap p-3.5 text-right">
                       <CashDifference value={f.difference} />
                     </td>
                     <td className="p-3.5">
                       <ReportStatusBadge status={r.status} />
+                      {r.review?.by && <p className="m-0 mt-1 text-xs text-muted">by {r.review.by}</p>}
                     </td>
-                    <td className="p-3.5">{r.review?.by ?? <span className="text-muted">—</span>}</td>
                     <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                      <IconLink href={`/sales/daily-reports/${r.id}`} label={`View ${r.id}`}>
-                        <EyeIcon />
-                      </IconLink>
-                      {canEditReport(r) && (
-                        <IconLink href={`/sales/daily-reports/${r.id}/edit`} label={`Edit ${r.id}`}>
-                          <PencilIcon />
-                        </IconLink>
-                      )}
-                      <DeleteReportButton id={r.id} status={r.status} />
+                      <ReportRowActions r={r} />
                     </td>
                   </tr>
                 );
@@ -219,7 +214,62 @@ export function ReportTable({
         </table>
       </div>
 
+      {/* Narrower screens: one card per report */}
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">No daily reports match these filters.</li>
+        ) : (
+          slice.map((r) => {
+            const f = reportFigures(r);
+            return (
+              <li key={r.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 [overflow-wrap:anywhere]">
+                    <p className="m-0 font-semibold">{lookup.shopLabel(r.shopId)}</p>
+                    <p className="m-0 text-xs text-muted">
+                      {r.id} · {formatDate(r.date)} · by {r.preparedBy}
+                    </p>
+                  </div>
+                  <div className="shrink-0 whitespace-nowrap">
+                    <ReportRowActions r={r} />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+                  <CardField label="Total sales">
+                    <span className="font-semibold">{formatLKR(f.totalSales)}</span>
+                  </CardField>
+                  <CardField label="Expenses">{formatLKR(r.expenses)}</CardField>
+                  <CardField label="Cash diff.">
+                    <CashDifference value={f.difference} />
+                  </CardField>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ReportStatusBadge status={r.status} />
+                  {r.review?.by && <span className="text-xs text-muted">Reviewed by {r.review.by}</span>}
+                </div>
+              </li>
+            );
+          })
+        )}
+      </ul>
+
       <Pager page={current} pages={pages} onPage={setPage} summary={summary} />
     </Card>
+  );
+}
+
+function ReportRowActions({ r }: { r: DailyReport }) {
+  return (
+    <>
+      <IconLink href={`/sales/daily-reports/${r.id}`} label={`View ${r.id}`}>
+        <EyeIcon />
+      </IconLink>
+      {canEditReport(r) && (
+        <IconLink href={`/sales/daily-reports/${r.id}/edit`} label={`Edit ${r.id}`}>
+          <PencilIcon />
+        </IconLink>
+      )}
+      <DeleteReportButton id={r.id} status={r.status} />
+    </>
   );
 }

@@ -21,7 +21,7 @@ export function FormSection({
       ? "grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
       : { 1: "grid-cols-1", 2: "grid-cols-1 md:grid-cols-2", 3: "grid-cols-1 md:grid-cols-3" }[columns];
   return (
-    <fieldset className="min-w-0 rounded-xl border border-line bg-surface p-5">
+    <fieldset className="min-w-0 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
       <legend className="px-1.5 text-base font-semibold">{title}</legend>
       {description && <p className="-mt-1 mb-4 text-[13px] text-muted">{description}</p>}
       <div className={cn("grid gap-4", grid)}>{children}</div>

@@ -200,7 +200,7 @@ export function WageReport({ employees, records, initialApprovals, advances }: W
   return (
     <>
       {/* Period, tools and the totals for everyone in the top-bar scope */}
-      <div className="rounded-xl border border-line bg-surface">
+      <div className="rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in">
         <div className="flex flex-wrap items-end gap-3 px-5 pb-4 pt-4">
           <div className="w-52">
             <SelectField

@@ -332,7 +332,7 @@ export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, allow
               id="sale-search-results"
               role="listbox"
               aria-label="Products"
-              className="absolute left-0 right-0 top-full z-20 m-0 mt-1 list-none overflow-hidden rounded-lg border border-line bg-surface p-1 shadow-lg"
+              className="absolute left-0 right-0 top-full z-20 m-0 mt-1 list-none overflow-hidden rounded-xl border border-line/70 bg-surface p-1 shadow-card-hover"
             >
               {results.length === 0 ? (
                 <li className="px-3 py-2 text-[13px] text-muted">No matching products at this shop.</li>

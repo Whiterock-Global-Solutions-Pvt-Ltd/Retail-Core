@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -80,7 +81,7 @@ async function ReportPageContent({ params, searchParams }: Props) {
 
 export default function ReportPage({ params, searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading report…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading report" />}>
       <ReportPageContent params={params} searchParams={searchParams} />
     </Suspense>
   );

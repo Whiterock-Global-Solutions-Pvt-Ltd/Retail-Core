@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/Button";
@@ -18,7 +19,7 @@ type Props = { searchParams: Promise<{ review?: string }> };
 export default function SalesHistoryPage({ searchParams }: Props) {
   return (
     <>
-      <Suspense fallback={<p className="m-0 text-sm text-muted">Loading sales records…</p>}>
+      <Suspense fallback={<ListPageSkeleton label="Loading sales records" />}>
         <SalesRecords searchParams={searchParams} />
       </Suspense>
     </>

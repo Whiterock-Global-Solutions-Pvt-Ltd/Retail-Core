@@ -1,3 +1,4 @@
+import { ListPageSkeleton } from "@/components/ui/Skeleton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdjustmentsView } from "@/components/stock/AdjustmentsView";
@@ -13,7 +14,7 @@ type Props = { searchParams: Promise<{ product?: string }> };
 
 export default function StockAdjustmentsPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className="m-0 text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<ListPageSkeleton label="Loading" />}>
       <StockAdjustmentsPageContent searchParams={searchParams} />
     </Suspense>
   );

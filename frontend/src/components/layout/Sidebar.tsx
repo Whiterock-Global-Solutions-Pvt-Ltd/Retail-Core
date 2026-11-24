@@ -22,20 +22,24 @@ export function Sidebar({ open, onClose, collapsed = false, onToggleCollapsed }:
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={cn("fixed inset-0 z-30 bg-black/40 lg:hidden", open ? "block" : "hidden")}
+        className={cn("fixed inset-0 z-30 bg-sidebar/50 backdrop-blur-sm lg:hidden", open ? "block" : "hidden")}
       />
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col bg-sidebar px-3 py-5 transition-[transform,width] duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col bg-gradient-to-b from-sidebar to-sidebar-2 px-3 py-5 transition-[transform,width] duration-200",
+          // Desktop: a floating, rounded panel with a gap around it.
+          "lg:sticky lg:top-2 lg:m-2 lg:mr-0 lg:h-[calc(100vh-1rem)] lg:translate-x-0 lg:rounded-2xl lg:shadow-card-hover",
+          open ? "translate-x-0 shadow-2xl" : "-translate-x-full",
           collapsed && "lg:w-16 lg:px-2",
         )}
       >
         <div className={cn("flex items-center justify-between px-3 pb-4", collapsed && "lg:flex-col lg:gap-3 lg:px-0")}>
           <Link href="/dashboard" className="flex items-center gap-2.5" title="RetailCore">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand text-[15px] font-bold text-white">R</span>
-            <span className={cn("text-lg font-bold text-white", collapsed && "lg:hidden")}>RetailCore</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sidebar-accent to-brand-5 text-base font-bold text-sidebar shadow-md shadow-black/30">
+              R
+            </span>
+            <span className={cn("text-lg font-bold tracking-tight text-white", collapsed && "lg:hidden")}>RetailCore</span>
           </Link>
           <button
             type="button"
@@ -64,7 +68,14 @@ export function Sidebar({ open, onClose, collapsed = false, onToggleCollapsed }:
           <ActiveNavLinks onClose={onClose} collapsed={collapsed} />
         </Suspense>
 
-        <p className={cn("px-3 pt-3 text-xs text-sidebar-muted", collapsed && "lg:hidden")}>RetailCore v1.0</p>
+        <p
+          className={cn(
+            "mt-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-sidebar-muted",
+            collapsed && "lg:hidden",
+          )}
+        >
+          RetailCore v1.0
+        </p>
       </aside>
     </>
   );
@@ -102,7 +113,7 @@ function NavLinks({ pathname, onClose, collapsed }: { pathname: string; onClose:
               >
                 {group.label}
               </p>
-              {collapsed && <hr className="mx-2 my-2 hidden border-sidebar-active lg:block" aria-hidden="true" />}
+              {collapsed && <hr className="mx-2 my-2 hidden border-white/10 lg:block" aria-hidden="true" />}
             </>
           )}
           {group.items.map((item) => {
@@ -116,14 +127,14 @@ function NavLinks({ pathname, onClose, collapsed }: { pathname: string; onClose:
                 aria-current={active ? "page" : undefined}
                 title={collapsed ? item.label : undefined}
                 className={cn(
-                  "relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors",
+                  "relative flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors",
                   collapsed && "lg:justify-center lg:px-0",
                   active
-                    ? "bg-sidebar-active font-semibold text-sidebar-accent"
-                    : "text-sidebar-text hover:bg-sidebar-active/60 hover:text-white",
+                    ? "bg-white/10 font-semibold text-sidebar-accent ring-1 ring-inset ring-white/10"
+                    : "text-sidebar-text/85 hover:bg-white/5 hover:text-white",
                 )}
               >
-                {active && <span className="absolute -left-1 h-5 w-1 rounded-full bg-brand" aria-hidden="true" />}
+                {active && <span className="absolute -left-1 h-5 w-1 rounded-full bg-sidebar-accent" aria-hidden="true" />}
                 <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span className={cn("truncate", collapsed && "lg:sr-only")}>{item.label}</span>
               </Link>

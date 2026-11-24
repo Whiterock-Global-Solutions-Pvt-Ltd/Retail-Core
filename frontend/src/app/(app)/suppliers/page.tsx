@@ -1,7 +1,7 @@
+import { TableSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
-import { PageSkeleton } from "@/components";
 import { Button } from "@/components/ui/Button";
 import { getSuppliers } from "@/lib/suppliers/data";
 import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
@@ -19,7 +19,7 @@ export default function SuppliersPage() {
           </Button>
         }
       />
-      <Suspense fallback={<PageSkeleton label="Loading suppliers" />}>
+      <Suspense fallback={<TableSkeleton />}>
         <Suppliers />
       </Suspense>
     </>

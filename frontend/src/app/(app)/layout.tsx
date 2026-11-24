@@ -35,9 +35,9 @@ async function ScopedApp({ children }: { children: ReactNode }) {
 function ShellPlaceholder() {
   return (
     <div aria-hidden="true" className="flex min-h-screen">
-      <div className="hidden h-screen w-64 shrink-0 bg-sidebar lg:block" />
+      <div className="m-2 mr-0 hidden h-[calc(100vh-1rem)] w-60 shrink-0 rounded-2xl bg-gradient-to-b from-sidebar to-sidebar-2 lg:block" />
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="min-h-16 border-b border-line bg-surface" />
+        <div className="mx-2 mt-2 min-h-16 rounded-2xl border border-line/70 bg-surface shadow-card animate-fade-in" />
       </div>
     </div>
   );

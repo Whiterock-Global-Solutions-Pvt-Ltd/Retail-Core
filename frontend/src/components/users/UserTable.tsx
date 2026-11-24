@@ -1,5 +1,6 @@
 "use client";
 
+import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { buildLookup, formatDateTime } from "@/lib/stock";
@@ -63,7 +64,7 @@ export function UserTable({
   };
 
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-surface">
+    <section className="flex flex-col rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in">
       <div className="flex flex-wrap items-end gap-3 border-b border-line p-4">
         <SearchInput
           value={query}
@@ -99,16 +100,14 @@ export function UserTable({
         )}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] border-collapse text-sm tabular-nums">
+      {/* Wide screens: compact table. Related details are stacked in one cell so it fits without sideways scrolling. */}
+      <div className="hidden xl:block">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <HeadRow>
-              <Th>User ID</Th>
-              <Th>Name</Th>
-              <Th>Phone</Th>
-              <Th>Username</Th>
-              <Th>Role</Th>
-              <Th>Business / Shop access</Th>
+              <Th>User</Th>
+              <Th>Contact</Th>
+              <Th>Role / access</Th>
               <Th>Status</Th>
               <Th>Last login</Th>
               <Th right>Actions</Th>
@@ -116,44 +115,31 @@ export function UserTable({
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={9}>{filtering ? "No users match these filters." : "No users yet."}</EmptyRow>
+              <EmptyRow colSpan={6}>{filtering ? "No users match these filters." : "No users yet."}</EmptyRow>
             ) : (
               slice.map((u) => (
-                <tr key={u.id} className="border-t border-gray-100">
-                  <td className="whitespace-nowrap px-3.5 py-3">{u.id}</td>
+                <tr key={u.id} className="border-t border-gray-100 align-top transition-colors hover:bg-brand-soft/50">
+                  <td className="px-3.5 py-3 [overflow-wrap:anywhere]">
+                    <UserName u={u} isMe={u.id === actorId} />
+                  </td>
                   <td className="px-3.5 py-3">
-                    <div className="font-medium">
-                      {u.fullName}
-                      {u.id === actorId && <span className="ml-1.5 text-xs font-normal text-muted">(you)</span>}
+                    <div className="whitespace-nowrap">{u.phone}</div>
+                    <div className="text-xs text-muted">@{u.username}</div>
+                  </td>
+                  <td className="px-3.5 py-3">
+                    <div className={cn("whitespace-nowrap", u.roleId === SUPER_ADMIN_ROLE_ID && "font-semibold")}>
+                      {roleName(u.roleId)}
                     </div>
-                    <div className="text-xs text-muted">{u.email}</div>
+                    <div className="text-xs text-muted">{accessLabel(u.access, lookup)}</div>
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-3">{u.phone}</td>
-                  <td className="px-3.5 py-3">{u.username}</td>
-                  <td
-                    className={cn("whitespace-nowrap px-3.5 py-3", u.roleId === SUPER_ADMIN_ROLE_ID && "font-semibold")}
-                  >
-                    {roleName(u.roleId)}
-                  </td>
-                  <td className="px-3.5 py-3">{accessLabel(u.access, lookup)}</td>
                   <td className="px-3.5 py-3">
                     <UserStatusBadge status={u.status} />
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-3 text-gray-700">
-                    {u.lastLogin ? formatDateTime(u.lastLogin) : <span className="text-muted">Never</span>}
+                    <LastLogin u={u} />
                   </td>
                   <td className="whitespace-nowrap px-3.5 py-2 text-right">
-                    <IconLink href={`/users/${u.id}`} label={`View ${u.fullName}`}>
-                      <EyeIcon />
-                    </IconLink>
-                    {canManage && (
-                      <>
-                        <IconLink href={`/users/${u.id}/edit`} label={`Edit ${u.fullName}`}>
-                          <PencilIcon />
-                        </IconLink>
-                        <DeleteUserButton id={u.id} name={u.fullName} blocker={deleteBlocker(u, actorId, users)} />
-                      </>
-                    )}
+                    <UserRowActions u={u} canManage={canManage} blocker={deleteBlocker(u, actorId, users)} />
                   </td>
                 </tr>
               ))
@@ -162,10 +148,81 @@ export function UserTable({
         </table>
       </div>
 
+      {/* Narrower screens: one card per user */}
+      <ul className="m-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">{filtering ? "No users match these filters." : "No users yet."}</li>
+        ) : (
+          slice.map((u) => (
+            <li key={u.id} className="flex flex-col gap-3 border-t border-gray-100 px-4 py-4 text-sm tabular-nums first:border-t-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <UserName u={u} isMe={u.id === actorId} />
+                </div>
+                <div className="shrink-0 whitespace-nowrap">
+                  <UserRowActions u={u} canManage={canManage} blocker={deleteBlocker(u, actorId, users)} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                <CardField label="Role">
+                  <span className={cn(u.roleId === SUPER_ADMIN_ROLE_ID && "font-semibold")}>{roleName(u.roleId)}</span>
+                </CardField>
+                <CardField label="Access">{accessLabel(u.access, lookup)}</CardField>
+                <CardField label="Phone">{u.phone}</CardField>
+                <CardField label="Username">@{u.username}</CardField>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <UserStatusBadge status={u.status} />
+                <span className="text-xs text-muted">
+                  Last login: <LastLogin u={u} />
+                </span>
+              </div>
+            </li>
+          ))
+        )}
+      </ul>
+
       <div className="px-4 pb-3.5">
         <Pager page={current} pages={pages} onPage={setPage} summary={summary} />
         <p className="m-0 mt-2 text-xs text-muted">Passwords are stored securely hashed and are never shown.</p>
       </div>
     </section>
+  );
+}
+
+/* Pieces shared by the table and the card view */
+
+function UserName({ u, isMe }: { u: AppUser; isMe: boolean }) {
+  return (
+    <>
+      <div className="font-medium">
+        {u.fullName}
+        {isMe && <span className="ml-1.5 text-xs font-normal text-muted">(you)</span>}
+      </div>
+      <div className="text-xs text-muted">{u.email}</div>
+      <div className="text-xs text-muted">{u.id}</div>
+    </>
+  );
+}
+
+function LastLogin({ u }: { u: AppUser }) {
+  return u.lastLogin ? <>{formatDateTime(u.lastLogin)}</> : <span className="text-muted">Never</span>;
+}
+
+function UserRowActions({ u, canManage, blocker }: { u: AppUser; canManage: boolean; blocker: ReturnType<typeof deleteBlocker> }) {
+  return (
+    <>
+      <IconLink href={`/users/${u.id}`} label={`View ${u.fullName}`}>
+        <EyeIcon />
+      </IconLink>
+      {canManage && (
+        <>
+          <IconLink href={`/users/${u.id}/edit`} label={`Edit ${u.fullName}`}>
+            <PencilIcon />
+          </IconLink>
+          <DeleteUserButton id={u.id} name={u.fullName} blocker={blocker} />
+        </>
+      )}
+    </>
   );
 }

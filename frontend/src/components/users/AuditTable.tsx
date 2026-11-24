@@ -73,7 +73,7 @@ export function AuditTable({
         : "All";
 
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-surface">
+    <section className="flex flex-col rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in">
       <div className="flex flex-wrap items-end gap-3 border-b border-line p-4">
         <SearchInput value={query} onChange={(v) => reset(() => setQuery(v))} placeholder="Search record or log ID" />
         <FilterSelect
@@ -119,45 +119,49 @@ export function AuditTable({
         )}
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1080px] border-collapse text-sm tabular-nums">
+      {/* Wide screens: a compact table. Related details are stacked in one cell so it fits without sideways scrolling. */}
+      <div className="hidden xl:block">
+        <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <HeadRow>
-              <Th>Log ID</Th>
-              <Th>Date &amp; time</Th>
+              <Th>When</Th>
               <Th>User</Th>
-              <Th>Business / Shop</Th>
-              <Th>Module</Th>
               <Th>Action</Th>
-              <Th>Record ID</Th>
+              <Th>Module / record</Th>
               <Th>Previous → new values</Th>
-              <Th>IP address</Th>
-              <Th right>Actions</Th>
+              <Th className="hidden 2xl:table-cell">IP address</Th>
+              <Th right>
+                <span className="sr-only">View</span>
+              </Th>
             </HeadRow>
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={10}>
+              <EmptyRow colSpan={7}>
                 {filtering ? "No log entries match these filters." : "Nothing logged yet."}
               </EmptyRow>
             ) : (
               slice.map((e) => (
-                <tr key={e.id} className="border-t border-gray-100 align-top">
-                  <td className="whitespace-nowrap px-3.5 py-3">{e.id}</td>
-                  <td className="whitespace-nowrap px-3.5 py-3">{formatDateTime(e.at)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-3">{e.userName}</td>
-                  <td className="px-3.5 py-3">{where(e)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-3">{e.module}</td>
+                <tr key={e.id} className="border-t border-gray-100 align-top transition-colors hover:bg-brand-soft/50">
+                  <td className="whitespace-nowrap px-3.5 py-3">
+                    <span className="block">{formatDateTime(e.at)}</span>
+                    <span className="block text-xs text-muted">{e.id}</span>
+                  </td>
+                  <td className="px-3.5 py-3">
+                    <span className="block whitespace-nowrap font-medium">{e.userName}</span>
+                    <span className="block text-xs text-muted">{where(e)}</span>
+                  </td>
                   <td className="px-3.5 py-3">
                     <AuditActionBadge action={e.action} />
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-3">
-                    {e.recordId ?? <span className="text-muted">—</span>}
+                  <td className="px-3.5 py-3">
+                    <span className="block whitespace-nowrap">{e.module}</span>
+                    <span className="block text-xs text-muted">{e.recordId ?? "—"}</span>
                   </td>
-                  <td className="min-w-[220px] max-w-[320px] px-3.5 py-3">
+                  <td className="w-[34%] px-3.5 py-3 [overflow-wrap:anywhere]">
                     <ChangeSummary entry={e} limit={2} />
                   </td>
-                  <td className="whitespace-nowrap px-3.5 py-3 text-gray-700">{e.ip}</td>
+                  <td className="hidden whitespace-nowrap px-3.5 py-3 text-gray-700 2xl:table-cell">{e.ip}</td>
                   <td className="px-3.5 py-2 text-right">
                     <IconLink href={`/users/audit/${e.id}`} label={`View ${e.id}`}>
                       <EyeIcon />
@@ -169,6 +173,38 @@ export function AuditTable({
           </tbody>
         </table>
       </div>
+
+      {/* Smaller screens: one card per entry. */}
+      <ul className="m-0 flex list-none flex-col p-0 xl:hidden">
+        {slice.length === 0 ? (
+          <li className="p-10 text-center text-sm text-muted">
+            {filtering ? "No log entries match these filters." : "Nothing logged yet."}
+          </li>
+        ) : (
+          slice.map((e) => (
+            <li key={e.id} className="flex flex-col gap-2.5 border-t border-gray-100 px-4 py-3.5 text-sm [overflow-wrap:anywhere] first:border-t-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <AuditActionBadge action={e.action} />
+                  <span className="font-medium">{e.module}</span>
+                  {e.recordId && <span className="text-muted">· {e.recordId}</span>}
+                </div>
+                <IconLink href={`/users/audit/${e.id}`} label={`View ${e.id}`}>
+                  <EyeIcon />
+                </IconLink>
+              </div>
+              <ChangeSummary entry={e} limit={2} />
+              <p className="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
+                <span className="font-medium text-ink-2">{e.userName}</span>
+                <span>{where(e)}</span>
+                <span className="tabular-nums">{formatDateTime(e.at)}</span>
+                <span>{e.id}</span>
+                <span>IP {e.ip}</span>
+              </p>
+            </li>
+          ))
+        )}
+      </ul>
 
       <div className="px-4 pb-3.5">
         <Pager page={current} pages={pages} onPage={setPage} summary={summary} />

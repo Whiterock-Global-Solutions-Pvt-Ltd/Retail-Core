@@ -40,7 +40,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         fallback={
           <div
             aria-hidden="true"
-            className={cn("hidden h-screen shrink-0 bg-sidebar lg:block", collapsed ? "w-16" : "w-64")}
+            className={cn(
+              "sticky top-2 m-2 mr-0 hidden h-[calc(100vh-1rem)] shrink-0 rounded-2xl bg-gradient-to-b from-sidebar to-sidebar-2 lg:block",
+              collapsed ? "w-16" : "w-60",
+            )}
           />
         }
       >
@@ -53,7 +56,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMenuClick={() => setMenuOpen(true)} />
-        <main className="flex flex-1 flex-col gap-5 px-4 pb-12 pt-7 sm:px-8">{children}</main>
+        {/* Same 8px gap as the floating sidebar and top bar, so all edges line up */}
+        <main className="flex flex-1 flex-col gap-4 px-2 pb-6 pt-3">{children}</main>
         <AttentionDialog />
       </div>
     </div>

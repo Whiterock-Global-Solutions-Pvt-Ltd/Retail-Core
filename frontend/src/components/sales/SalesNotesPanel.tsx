@@ -236,7 +236,7 @@ export function SalesNotesPanel({
             role="listbox"
             aria-label="People to mention"
             hidden={!open}
-            className="absolute left-0 right-0 top-full z-20 m-0 mt-1 max-w-sm list-none overflow-hidden rounded-lg border border-line bg-surface p-1 shadow-lg"
+            className="absolute left-0 right-0 top-full z-20 m-0 mt-1 max-w-sm list-none overflow-hidden rounded-xl border border-line/70 bg-surface p-1 shadow-card-hover"
           >
             {suggestions.map((p, i) => (
               <li
