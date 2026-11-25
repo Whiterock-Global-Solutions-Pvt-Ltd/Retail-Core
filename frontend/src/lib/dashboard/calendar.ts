@@ -1,11 +1,11 @@
 /**
  * Events for the dashboard calendar card, gathered from the modules that have dates:
- * leave, licence expiries, waste pick-ups, promotions and supplier payments due.
+ * company holidays, leave, licence expiries, waste pick-ups, promotions and supplier payments due.
  * Each kind only appears if the user may see the sub-tab it comes from, and only for shops in scope.
  */
 import type { CurrentUser, Shop } from "@/types";
 import { hasPermission, type Permission } from "@/lib/access";
-import { getEmployees, getHolidays } from "@/lib/attendance/data";
+import { getCompanyHolidays, getEmployees, getHolidays } from "@/lib/attendance/data";
 import { getPropertyLicences, getWasteCollections } from "@/lib/property/data";
 import { getPromotions } from "@/lib/promotions/data";
 import { getAllPurchases, getSuppliers } from "@/lib/suppliers/data";
@@ -24,6 +24,17 @@ export async function getCalendarEvents(user: CurrentUser, scope: Scope, shops: 
   const shopName = (id?: string) => shops.find((s) => s.id === id)?.name ?? "";
   const inView = (row: { businessId?: string; shopId?: string }) => inScope(scope, row);
   const events: CalendarEvent[] = [];
+
+  if (can("attendance.companyHolidays.view")) {
+    const inScopeIds = new Set(scopeShops(shops, scope).map((s) => s.id));
+    for (const h of await getCompanyHolidays()) {
+      if (!h.allShops && !h.shopIds.some((id) => inScopeIds.has(id))) continue;
+      const where = h.allShops ? "All shops" : h.shopIds.map(shopName).filter(Boolean).join(", ");
+      for (let d = h.startDate, n = 0; d <= h.endDate && n < MAX_LEAVE_DAYS; d = addDays(d, 1), n++) {
+        events.push({ id: `${h.id}-${d}`, date: d, kind: "holiday", title: h.name, detail: `${h.kind} · ${where}`, href: "/attendance/company-holidays" });
+      }
+    }
+  }
 
   if (can("attendance.holidays.view")) {
     const [holidays, employees] = await Promise.all([getHolidays(), getEmployees()]);

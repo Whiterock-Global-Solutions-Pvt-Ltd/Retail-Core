@@ -92,3 +92,25 @@ export interface SalaryAdvance {
   period: string;
   amount: number;
 }
+
+export type CompanyHolidayKind = "Public holiday" | "Shop closure";
+
+/** A day (or days) off for a whole company or some shops: public holidays, stock-take closures… */
+export interface CompanyHoliday {
+  /** e.g. "CH-0003" */
+  id: string;
+  name: string;
+  kind: CompanyHolidayKind;
+  /** yyyy-mm-dd, inclusive */
+  startDate: string;
+  endDate: string;
+  /** true = every shop; otherwise only `shopIds` */
+  allShops: boolean;
+  shopIds: string[];
+  /** Staff are paid for the day */
+  paid: boolean;
+  notes?: string;
+  createdBy: string;
+  /** ISO date-time */
+  createdAt: string;
+}

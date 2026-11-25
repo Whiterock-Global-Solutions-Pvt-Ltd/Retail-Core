@@ -3,6 +3,9 @@
  * The rules and calculations are in @/lib/attendance.
  */
 import { mockAttendance, mockEmployees, mockHolidays, mockRota, mockSalaryAdvances, mockWageApprovals } from "@/lib/mock/data";
+import { connection } from "next/server";
+import { companyHolidayStore } from "@/lib/mock/company-holidays";
+import type { CompanyHoliday } from "@/types/attendance";
 import type { AttendanceRecord, Employee, HolidayRecord, RotaShift, SalaryAdvance, WageApprovalStatus } from "@/types/attendance";
 
 /* ------------------------------------------------------------------ */
@@ -29,4 +32,10 @@ export async function getWageInputs(): Promise<{
   advances: SalaryAdvance[];
 }> {
   return { approvals: mockWageApprovals, advances: mockSalaryAdvances };
+}
+
+// Django: GET /api/company-holidays/
+export async function getCompanyHolidays(): Promise<CompanyHoliday[]> {
+  await connection(); // read at request time (Cache Components)
+  return [...companyHolidayStore].sort((a, b) => a.startDate.localeCompare(b.startDate));
 }

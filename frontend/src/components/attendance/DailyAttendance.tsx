@@ -37,6 +37,7 @@ import { ImportAttendanceDrawer } from "./ImportAttendanceDrawer";
 import { downloadCsv } from "@/lib/utils/csv";
 import { cn } from "@/lib/utils";
 
+import { companyHolidaysOn, type CompanyHoliday } from "@/lib/attendance/company-holidays";
 interface Row {
   employee: Employee;
   record?: AttendanceRecord;
@@ -47,9 +48,11 @@ interface DailyAttendanceProps {
   employees: Employee[];
   initialRecords: AttendanceRecord[];
   rota: RotaShift[];
+  /** Public holidays and shop closures */
+  companyHolidays: CompanyHoliday[];
 }
 
-export function DailyAttendance({ employees, initialRecords, rota }: DailyAttendanceProps) {
+export function DailyAttendance({ employees, initialRecords, rota, companyHolidays }: DailyAttendanceProps) {
   const today = useToday();
   const { businessId, shopId, shops, access } = useApp();
   const allowed = access("attendance.daily");
@@ -319,6 +322,10 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
     );
   }
 
+  // Public holidays / shop closures on this date for the shops in view
+  const scopeShopIds = shops.filter((sh) => (shopId !== "all" ? sh.id === shopId : businessId === "all" || sh.businessId === businessId)).map((sh) => sh.id);
+  const holidaysToday = companyHolidaysOn(companyHolidays, scopeShopIds, date);
+
   return (
     <>
       {tabs}
@@ -350,6 +357,17 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
       </div>
 
       {flash && <Alert tone="success">{flash}</Alert>}
+      {holidaysToday.length > 0 && (
+        <Alert tone="info">
+          {holidaysToday
+            .map(
+              (h) =>
+                `${h.name}: ${h.kind.toLowerCase()} for ${h.allShops ? "all shops" : h.shopIds.map((id) => shops.find((s) => s.id === id)?.name ?? id).join(", ")}${h.paid ? " (paid)" : " (unpaid)"}`,
+            )
+            .join(" · ")}
+          . Staff there aren&apos;t expected to work; record &quot;Holiday&quot; for anyone who doesn&apos;t.
+        </Alert>
+      )}
       {isFuture && <Alert>This date is in the future. You can see who is scheduled, but attendance can only be recorded on the day.</Alert>}
 
       <DataTable

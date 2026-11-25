@@ -13,6 +13,7 @@ const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 /** One colour per kind of event (dot in the grid, bar in the list). */
 const KIND_COLOUR: Record<CalendarKind, string> = {
+  holiday: "bg-rose-600",
   leave: "bg-blue-500",
   licence: "bg-red-500",
   waste: "bg-green-600",

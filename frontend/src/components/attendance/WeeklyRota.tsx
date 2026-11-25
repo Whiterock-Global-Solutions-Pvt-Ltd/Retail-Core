@@ -22,6 +22,7 @@ import { useToday } from "@/lib/utils/use-today";
 import { formatDuration, inScope, spanMinutes, type Employee, type HolidayRecord, type RotaShift, type ShiftStatus } from "@/lib/attendance";
 import { Drawer } from "../ui/Drawer";
 
+import { companyHolidayOn, type CompanyHoliday } from "@/lib/attendance/company-holidays";
 const SHIFT_TONE: Record<ShiftStatus, Tone> = { Scheduled: "info", Completed: "success", Missed: "danger", Cancelled: "neutral" };
 /** Small status dot used when the columns are too narrow for the label. */
 const SHIFT_DOT: Record<ShiftStatus, string> = {
@@ -39,9 +40,11 @@ interface WeeklyRotaProps {
   employees: Employee[];
   initialShifts: RotaShift[];
   holidays: HolidayRecord[];
+  /** Public holidays and shop closures */
+  companyHolidays: CompanyHoliday[];
 }
 
-export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaProps) {
+export function WeeklyRota({ employees, initialShifts, holidays, companyHolidays }: WeeklyRotaProps) {
   const today = useToday();
   const { businessId, shopId, shops, user, access } = useApp();
   const allowed = access("attendance.rota");
@@ -75,7 +78,8 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
       if (!team.some((e) => e.id === s.employeeId)) continue;
       const date = addDays(s.date, 7);
       const exists = shifts.some((x) => x.employeeId === s.employeeId && x.date === date);
-      if (exists || onLeave(s.employeeId, date)) continue;
+      const shopOf = employees.find((e) => e.id === s.employeeId)?.shopId ?? "";
+      if (exists || onLeave(s.employeeId, date) || companyHolidayOn(companyHolidays, shopOf, date)) continue;
       toAdd.push({ ...s, id: `ROT-C${weekStart.replaceAll("-", "")}-${toAdd.length + 1}`, weekStart, date, status: "Scheduled", assignedBy: user.fullName });
     }
     // TODO: POST /api/rota/copy-week/ { from: prevStart, to: weekStart }
@@ -139,6 +143,13 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
       );
     }
     if (leave) return <Badge tone="info">{leave.status === "Pending" ? "Leave asked" : "On leave"}</Badge>;
+    const closed = companyHolidayOn(companyHolidays, e.shopId, day);
+    if (closed)
+      return (
+        <span title={`${closed.name} (${closed.kind.toLowerCase()})`}>
+          <Badge tone="warning">Holiday</Badge>
+        </span>
+      );
     const past = !!today && day < today;
     return past || !allowed.add ? (
       <span className="text-xs text-muted">—</span>
