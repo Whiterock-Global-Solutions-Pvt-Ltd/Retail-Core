@@ -13,6 +13,7 @@ import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopePromotions, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Offers & promotions" };
 
 async function PromotionsPageContent() {
@@ -29,7 +30,13 @@ async function PromotionsPageContent() {
 
   return (
     <> 
-      <PromotionNav actions={<Button href="/promotions/new">Create promotion</Button>} />
+      <PromotionNav
+        actions={
+          <Can area="promotions.list" action="add">
+            <Button href="/promotions/new">Create promotion</Button>
+          </Can>
+        }
+      />
       <PromotionTable promotions={promotions} businesses={businesses} shops={shops} />
     </>
   ); 

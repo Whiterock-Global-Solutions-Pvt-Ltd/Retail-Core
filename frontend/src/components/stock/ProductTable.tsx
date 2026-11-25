@@ -33,6 +33,7 @@ import {
   paginate,
 } from "./table-parts";
 
+import { useApp } from "@/components/providers/AppProvider";
 interface Filters {
   q: string;
   category: string;
@@ -286,15 +287,18 @@ function ProductStock({ p, status }: { p: Product; status: StockStatus }) {
 }
 
 function ProductActions({ p }: { p: Product }) {
+  const allowed = useApp().access("stock.products");
   return (
     <>
       <IconLink href={`/stock/products/${p.id}`} label={`View ${p.name}`}>
         <EyeIcon />
       </IconLink>
-      <IconLink href={`/stock/products/${p.id}/edit`} label={`Edit ${p.name}`}>
-        <PencilIcon />
-      </IconLink>
-      <DeleteProductButton id={p.id} name={p.name} quantity={p.quantity} />
+      {allowed.edit && (
+        <IconLink href={`/stock/products/${p.id}/edit`} label={`Edit ${p.name}`}>
+          <PencilIcon />
+        </IconLink>
+      )}
+      {allowed.delete && <DeleteProductButton id={p.id} name={p.name} quantity={p.quantity} />}
     </>
   );
 }

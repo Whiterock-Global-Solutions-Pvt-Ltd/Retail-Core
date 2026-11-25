@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Edit user" };
 
 async function EditUserPageContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!can(mockUser, "users.manage")) return <NoPermission what="edit users" />;
+  if (!can(mockUser, "users.users.edit")) return <NoPermission what="edit users" />;
   const [user, users, roles] = await Promise.all([getUser(id), getUsers(), getRoles()]);
   if (!user) notFound();
   return (

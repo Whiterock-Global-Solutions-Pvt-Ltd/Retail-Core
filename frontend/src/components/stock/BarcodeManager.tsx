@@ -24,6 +24,7 @@ import { Barcode, ScanLine } from "lucide-react";
 import { Drawer } from "@/components/ui/Drawer";
 import { StockNav } from "./StockNav";
 
+import { useApp } from "@/components/providers/AppProvider";
 const inputCls =
   "h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20";
 
@@ -155,6 +156,7 @@ export function BarcodeManager({
       {b.active ? <Pill tone="green">Active</Pill> : <Pill>Inactive</Pill>}
     </>
   );
+  const allowed = useApp().access("stock.barcodes");
   const rowActions = (b: ProductBarcode) => (
     <>
       <button
@@ -166,26 +168,30 @@ export function BarcodeManager({
       >
         <PrintIcon />
       </button>
-      {!b.primary && b.active && (
+      {allowed.edit && !b.primary && b.active && (
         <SmallButton disabled={pending} onClick={() => run(() => setPrimaryBarcode(b.id), `${b.value} is now the primary barcode.`)}>
           Make primary
         </SmallButton>
       )}
-      <SmallButton
-        disabled={pending}
-        onClick={() => run(() => setBarcodeActive(b.id, !b.active), `${b.value} ${b.active ? "deactivated" : "activated"}.`)}
-      >
-        {b.active ? "Deactivate" : "Activate"}
-      </SmallButton>
-      <SmallButton
-        danger
-        disabled={pending}
-        onClick={() => {
-          if (window.confirm(`Delete barcode ${b.value}?`)) run(() => deleteBarcode(b.id), `${b.value} deleted.`);
-        }}
-      >
-        Delete
-      </SmallButton>
+      {allowed.edit && (
+        <SmallButton
+          disabled={pending}
+          onClick={() => run(() => setBarcodeActive(b.id, !b.active), `${b.value} ${b.active ? "deactivated" : "activated"}.`)}
+        >
+          {b.active ? "Deactivate" : "Activate"}
+        </SmallButton>
+      )}
+      {allowed.delete && (
+        <SmallButton
+          danger
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm(`Delete barcode ${b.value}?`)) run(() => deleteBarcode(b.id), `${b.value} deleted.`);
+          }}
+        >
+          Delete
+        </SmallButton>
+      )}
     </>
   );
 
@@ -205,6 +211,7 @@ export function BarcodeManager({
 
             <StockNav
         actions={
+          allowed.add && (
           <>
             <Button
               variant="secondary"
@@ -217,6 +224,7 @@ export function BarcodeManager({
               Generate barcode
             </Button>
           </>
+          )
         }
       />
 

@@ -25,6 +25,7 @@ import {
   roleIdFromName,
 } from "@/lib/users";
 import { nextId, nowISO } from "@/lib/stock";
+import { normalizePermissions } from "@/lib/access";
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -90,7 +91,7 @@ const roleName = (id: string) => mockRoles.find((r) => r.id === id)?.name ?? id;
 
 export async function createUser(input: UserInput): Promise<ActionResult> {
   // Django: POST /api/users/  (Django hashes the password)
-  if (!can(actor(), "users.manage")) return fail("You don't have permission to manage users.");
+  if (!can(actor(), "users.users.add")) return fail("You don't have permission to add users.");
   const error = firstError(input);
   if (error) return fail(error);
 
@@ -125,7 +126,7 @@ export async function createUser(input: UserInput): Promise<ActionResult> {
 
 export async function updateUser(id: string, input: UserInput): Promise<ActionResult> {
   // Django: PUT /api/users/<id>/
-  if (!can(actor(), "users.manage")) return fail("You don't have permission to manage users.");
+  if (!can(actor(), "users.users.edit")) return fail("You don't have permission to edit users.");
   const user = mockUsers.find((u) => u.id === id);
   if (!user) return fail("This user no longer exists.");
   const error = firstError(input, user);
@@ -160,7 +161,7 @@ export async function updateUser(id: string, input: UserInput): Promise<ActionRe
 
 export async function deleteUser(id: string): Promise<ActionResult> {
   // Django: DELETE /api/users/<id>/
-  if (!can(actor(), "users.manage")) return fail("You don't have permission to manage users.");
+  if (!can(actor(), "users.users.delete")) return fail("You don't have permission to delete users.");
   const index = mockUsers.findIndex((u) => u.id === id);
   if (index < 0) return fail("This user no longer exists.");
   const user = mockUsers[index];
@@ -183,7 +184,7 @@ export async function deleteUser(id: string): Promise<ActionResult> {
 /** Sets a temporary password. The user must choose a new one at next login. */
 export async function resetPassword(id: string, password: string, confirmPassword: string): Promise<ActionResult> {
   // Django: POST /api/users/<id>/reset-password/
-  if (!can(actor(), "users.manage")) return fail("You don't have permission to manage users.");
+  if (!can(actor(), "users.users.edit")) return fail("You don't have permission to reset passwords.");
   const user = mockUsers.find((u) => u.id === id);
   if (!user) return fail("This user no longer exists.");
   const problems = passwordProblems(password, user.username);
@@ -208,7 +209,7 @@ export async function resetPassword(id: string, password: string, confirmPasswor
 /** Saves the permission matrix. `changes` has the new permission list for each role that changed. */
 export async function saveRolePermissions(changes: Record<string, PermissionKey[]>): Promise<ActionResult> {
   // Django: PATCH /api/roles/  [{ id, permissions }]
-  if (!can(actor(), "roles.manage")) return fail("You don't have permission to manage roles.");
+  if (!can(actor(), "users.roles.edit")) return fail("You don't have permission to change roles.");
   const valid = new Set<string>(ALL_PERMISSIONS);
 
   for (const [roleId, permissions] of Object.entries(changes)) {
@@ -222,7 +223,7 @@ export async function saveRolePermissions(changes: Record<string, PermissionKey[
   for (const [roleId, permissions] of Object.entries(changes)) {
     const role = mockRoles.find((r) => r.id === roleId);
     if (!role || role.id === SUPER_ADMIN_ROLE_ID) continue;
-    const next = ALL_PERMISSIONS.filter((p) => permissions.includes(p));
+    const next = normalizePermissions(permissions); // also turns on View wherever Add / Edit / Delete / Approve is on
     const diff: AuditChange[] = ALL_PERMISSIONS.filter((p) => role.permissions.includes(p) !== next.includes(p)).map(
       (p) => ({
         field: permissionLabel(p),
@@ -241,13 +242,13 @@ export async function saveRolePermissions(changes: Record<string, PermissionKey[
 
 export async function createRole(input: RoleInput): Promise<ActionResult> {
   // Django: POST /api/roles/
-  if (!can(actor(), "roles.manage")) return fail("You don't have permission to manage roles.");
+  if (!can(actor(), "users.roles.add")) return fail("You don't have permission to add roles.");
   const error = checkRole(input, mockRoles);
   if (error) return fail(error);
   const id = roleIdFromName(input.name);
   if (mockRoles.some((r) => r.id === id)) return fail("A role with a very similar name already exists.");
 
-  const permissions = ALL_PERMISSIONS.filter((p) => input.permissions.includes(p));
+  const permissions = normalizePermissions(input.permissions);
   mockRoles.push({ id, name: input.name.trim(), description: input.description.trim(), system: false, permissions });
   await log({
     module: "Roles",
@@ -262,7 +263,7 @@ export async function createRole(input: RoleInput): Promise<ActionResult> {
 
 export async function deleteRole(id: string): Promise<ActionResult> {
   // Django: DELETE /api/roles/<id>/
-  if (!can(actor(), "roles.manage")) return fail("You don't have permission to manage roles.");
+  if (!can(actor(), "users.roles.delete")) return fail("You don't have permission to delete roles.");
   const index = mockRoles.findIndex((r) => r.id === id);
   if (index < 0) return fail("This role no longer exists.");
   const role = mockRoles[index];

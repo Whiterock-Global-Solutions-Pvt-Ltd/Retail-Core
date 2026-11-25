@@ -23,34 +23,9 @@ export const USER_PAGE_SIZE = 10;
 export const AUDIT_PAGE_SIZE = 15;
 export const MIN_PASSWORD_LENGTH = 8;
 
-/** In the same order as the permission matrix in the design. */
-export const PERMISSIONS: {
-  key: PermissionKey;
-  label: string;
-  group: "View & manage" | "Approve" | "Administration";
-}[] = [
-  { key: "dashboard.view", label: "View Dashboard", group: "View & manage" },
-  { key: "shops.manage", label: "Manage Businesses / Shops", group: "View & manage" },
-  { key: "sales.manage", label: "Manage Sales", group: "View & manage" },
-  { key: "stock.manage", label: "Manage Stock", group: "View & manage" },
-  { key: "expenses.manage", label: "Manage Expenses", group: "View & manage" },
-  { key: "reports.view", label: "View Reports", group: "View & manage" },
-  { key: "staff.manage", label: "Manage Staff", group: "View & manage" },
-  { key: "attendance.manage", label: "Manage Attendance", group: "View & manage" },
-  { key: "suppliers.manage", label: "Manage Suppliers", group: "View & manage" },
-  { key: "promotions.manage", label: "Manage Promotions", group: "View & manage" },
-  { key: "sales.review", label: "Review Sales", group: "Approve" },
-  { key: "attendance.approve", label: "Approve Attendance", group: "Approve" },
-  { key: "dailyReports.review", label: "Review Daily Reports", group: "Approve" },
-  { key: "users.manage", label: "Manage Users", group: "Administration" },
-  { key: "roles.manage", label: "Manage Roles", group: "Administration" },
-  { key: "audit.view", label: "View Audit Logs", group: "Administration" },
-  { key: "settings.manage", label: "Manage System Settings", group: "Administration" },
-];
-
-export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key);
-
-export const permissionLabel = (key: PermissionKey) => PERMISSIONS.find((p) => p.key === key)?.label ?? key;
+// The permission catalog (modules, sub-tabs, actions) lives in @/lib/access.
+export { ALL_PERMISSIONS, permissionLabel } from "@/lib/access";
+import { ALL_PERMISSIONS } from "@/lib/access";
 
 export const USER_STATUSES: UserStatus[] = ["Active", "Inactive", "Suspended"];
 
@@ -64,12 +39,13 @@ export const AUDIT_MODULES: AuditModule[] = [
   "Attendance",
   "Daily reports",
   "Promotions",
+  "Property",
 ];
 export const AUDIT_ACTIONS: AuditAction[] = ["Login", "Create", "Update", "Delete", "Approve", "Reject", "Void", "Review", "Note"];
 
 /** Does the signed-in user have this permission? "*" means everything (Super Admin). */
 export function can(user: CurrentUser, permission: PermissionKey): boolean {
-  return user.permissions === "*" || user.permissions.includes(permission as (typeof user.permissions)[number]);
+  return user.permissions === "*" || user.permissions.includes(permission);
 }
 
 export const rolePermissions = (role: Role | undefined): PermissionKey[] =>

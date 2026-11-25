@@ -11,7 +11,7 @@ import { mockUser } from "@/lib/mock/data";
 export const metadata: Metadata = { title: "Add role" };
 
 async function NewRolePageContent() {
-  if (!can(mockUser, "roles.manage")) return <NoPermission what="add roles" />;
+  if (!can(mockUser, "users.roles.add")) return <NoPermission what="add roles" />;
   return (
     <>
       <PageHeader eyebrow="Roles & permissions" title="Add role" />

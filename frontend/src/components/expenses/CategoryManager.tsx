@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Plus, Power, Trash2 } from "lucide-react";
 import {
+  useApp,
   Alert,
   Badge,
   Button,
@@ -34,6 +35,7 @@ export function CategoryManager({ initialCategories, usage }: CategoryManagerPro
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const [toDelete, setToDelete] = useState<ExpenseCategory | null>(null);
+  const allowed = useApp().access("expenses.categories");
 
   function handleAdd(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,6 +79,7 @@ export function CategoryManager({ initialCategories, usage }: CategoryManagerPro
 
   return (
     <>
+      {allowed.add && (
       <Card>
         <CardHeader title="Add a category" description="Custom categories appear in the category list on the Add expense form." />
         <form onSubmit={handleAdd} noValidate className="flex flex-wrap items-start gap-3">
@@ -98,6 +101,7 @@ export function CategoryManager({ initialCategories, usage }: CategoryManagerPro
           </Button>
         </form>
       </Card>
+      )}
 
       {flash && <Alert tone="success">{flash}</Alert>}
 
@@ -111,11 +115,14 @@ export function CategoryManager({ initialCategories, usage }: CategoryManagerPro
           const canDelete = !c.isDefault && !used;
           return (
             <div className="inline-flex gap-1.5">
-              <IconButton
-                label={c.active ? `Turn off ${c.name}` : `Turn on ${c.name}`}
-                icon={<Power className="size-4" />}
-                onClick={() => toggle(c)}
-              />
+              {allowed.edit && (
+                <IconButton
+                  label={c.active ? `Turn off ${c.name}` : `Turn on ${c.name}`}
+                  icon={<Power className="size-4" />}
+                  onClick={() => toggle(c)}
+                />
+              )}
+              {allowed.delete && (
               <IconButton
                 label={
                   c.isDefault
@@ -130,6 +137,7 @@ export function CategoryManager({ initialCategories, usage }: CategoryManagerPro
                 className="disabled:cursor-not-allowed disabled:opacity-40"
                 onClick={() => setToDelete(c)}
               />
+              )}
             </div>
           );
         }}

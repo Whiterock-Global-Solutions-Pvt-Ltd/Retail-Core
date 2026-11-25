@@ -5,6 +5,7 @@ import { Badge, Button, EmptyState, KeyValueList, Modal } from "@/components";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { ExpenseRow } from "@/lib/expenses";
 
+import { Can } from "@/components/providers/AppProvider";
 /** "Doc view": the expense's receipt and documents, plus the manager's comment. */
 export function ExpenseDocsModal({ expense, onClose }: { expense: ExpenseRow; onClose: () => void }) {
   return (
@@ -18,7 +19,7 @@ export function ExpenseDocsModal({ expense, onClose }: { expense: ExpenseRow; on
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
-          <Button href={`/expenses/${expense.id}/edit`}>Edit expense</Button>
+          <Can area="expenses.list" action="edit"><Button href={`/expenses/${expense.id}/edit`}>Edit expense</Button></Can>
         </>
       }
     >

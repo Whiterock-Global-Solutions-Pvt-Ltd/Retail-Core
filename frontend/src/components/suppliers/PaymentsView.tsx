@@ -18,6 +18,7 @@ import {
 import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
 import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 
+import { useApp } from "@/components/providers/AppProvider";
 const PAGE_SIZE = 15;
 const EMPTY: Record<string, string> = { supplier: "all", method: "all", month: "all" };
 
@@ -45,6 +46,7 @@ export function PaymentsView({
   const [page, setPage] = useState(1);
   const [paying, setPaying] = useState(false);
   const [flash, setFlash] = useState("");
+  const canPay = useApp().access("suppliers.payments").add;
 
   const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? id;
   const shopOf = (purchaseId: string) => purchases.find((p) => p.id === purchaseId)?.shop ?? "";
@@ -199,6 +201,7 @@ export function PaymentsView({
       {showRecordButton && (
         <SupplierTabs
           actions={
+            canPay && (
             <Button
               icon={<Wallet className="size-4" aria-hidden="true" />}
               disabled={unpaid.length === 0}
@@ -210,6 +213,7 @@ export function PaymentsView({
             >
               Record payment
             </Button>
+            )
           }
         />
       )}

@@ -20,6 +20,8 @@ import { addDays, formatDay, todayLocal } from "@/lib/utils/dates";
 import { buildReport, growthPct, parseFilters, periodLabel, previousPeriod } from "@/lib/analytics";
 import { scopeByShop, scopePromotions, scopeSales, scopeShops, type Scope } from "@/lib/scope";
 import { connection } from "next/server";
+import { getMaintenanceRequests, getPropertyLicences, getWasteCollections } from "@/lib/property/data";
+import { licenceStatus } from "@/lib/property";
 
 export type Tone = "info" | "warning" | "danger";
 
@@ -200,7 +202,7 @@ export async function buildDashboard(
   // ---- Profit: the same numbers as Reports → Profit summary ----
   let profit: number | null = null;
   let profitMargin: number | null = null;
-  if (can("view_reports")) {
+  if (can("reports.view")) {
     const shopIdOf = (s: SalesRecord) =>
       allShops.find((x) => x.name === s.shop && bizName.get(x.businessId) === s.biz)?.id ?? "";
     const statement = buildReport("profit", parseFilters({ from: monthFrom, to: latestDay }, today), {
@@ -297,7 +299,7 @@ export async function buildDashboard(
       href: "/attendance/approvals",
       count: hoursToApprove,
       tone: "info",
-      permission: "approve_attendance",
+      permission: "attendance.approvals.approve",
     },
     {
       id: "leave",
@@ -306,7 +308,7 @@ export async function buildDashboard(
       href: "/attendance/holidays",
       count: leaveRequests,
       tone: "info",
-      permission: "approve_attendance",
+      permission: "attendance.holidays.approve",
     },
     {
       id: "overdue",
@@ -315,7 +317,7 @@ export async function buildDashboard(
       href: "/suppliers",
       count: overdue.length,
       tone: "danger",
-      permission: "manage_suppliers",
+      permission: "suppliers.purchases.view",
     },
     {
       id: "promos",
@@ -324,15 +326,15 @@ export async function buildDashboard(
       href: "/promotions",
       count: endingSoon,
       tone: "info",
-      permission: "manage_promotions",
+      permission: "promotions.list.view",
     },
   ];
   const basePermission: Record<string, Permission> = {
-    reports: "review_daily_reports",
-      sales: "review_sales",
-  "sales-attention": "manage_sales",
-    out: "manage_stock",
-    low: "manage_stock",
+    reports: "sales.review.approve",
+      sales: "sales.records.approve",
+  "sales-attention": "sales.records.view",
+    out: "stock.products.view",
+    low: "stock.products.view",
   };
   // The top-bar notifications have longer wording; the dashboard keeps each item to one line.
   const SHORT: Record<string, (n: number) => Pick<AttentionItem, "title" | "detail">> = {
@@ -358,6 +360,17 @@ export async function buildDashboard(
   const best = shopDetails[0];
   const inactive = shopRows.filter((s) => s.status !== "Active").map((s) => s.name);
   const countBy = (status: string) => users.filter((u) => u.status === status).length;
+
+  // Property Management: open repairs, licences to renew, next waste pick-up (shops in scope only)
+  const [maintenance, licences, waste] = await Promise.all([getMaintenanceRequests(), getPropertyLicences(), getWasteCollections()]);
+  const openRepairs = scopeByShop(maintenance, scope, allShops).filter((m) => m.status === "Pending" || m.status === "In progress");
+  const urgentRepairs = openRepairs.filter((m) => m.priority === "Urgent").length;
+  const licenceStates = scopeByShop(licences, scope, allShops).map((l) => licenceStatus(l, today));
+  const expiredLicences = licenceStates.filter((st) => st === "Expired").length;
+  const expiringLicences = licenceStates.filter((st) => st === "Expiring soon").length;
+  const nextPickup = scopeByShop(waste, scope, allShops)
+    .filter((w) => w.status === "Scheduled" && w.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   const modules: ModuleSummary[] = [
     {
@@ -395,6 +408,18 @@ export async function buildDashboard(
       summary: `${reportedShops.length} of ${activeShops.length} shops reported for ${formatDay(latestDay)}`,
     },
     { href: "/promotions", summary: `${activePromos.length} running · ${upcoming} upcoming` },
+    {
+      href: "/property",
+      summary: [
+        `${plural(openRepairs.length, "open repair")}${urgentRepairs ? ` (${urgentRepairs} urgent)` : ""}`,
+        expiredLicences || expiringLicences
+          ? [expiredLicences && `${plural(expiredLicences, "licence")} expired`, expiringLicences && `${expiringLicences} expiring soon`]
+              .filter(Boolean)
+              .join(", ")
+          : "licences up to date",
+        nextPickup ? `next pick-up ${formatDay(nextPickup.date)}` : "no pick-up booked",
+      ].join(" · "),
+    },
     {
       href: "/reports",
       summary: best?.monthSales

@@ -12,6 +12,7 @@ import { scopeByShop, scopeSales } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 import { mockSettings } from "@/lib/mock/settings";
 
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Sales records" };
 
 type Props = { searchParams: Promise<{ review?: string }> };
@@ -47,10 +48,12 @@ async function SalesRecords({ searchParams }: Props) {
       pendingReviews={scopeByShop(reports, scope, mockShops).filter((r) => r.status === "Submitted").length}
       actions={
         <>
-          <NewSaleButton products={products} barcodes={barcodes} shops={mockShops} paymentMethods={paymentMethods} allowNegativeStock={mockSettings.allowNegativeStock} />
-          <Button variant="secondary" href="/sales/daily-reports/new">
-            Submit daily report
-          </Button>
+          <Can area="sales.records" action="add"><NewSaleButton products={products} barcodes={barcodes} shops={mockShops} paymentMethods={paymentMethods} allowNegativeStock={mockSettings.allowNegativeStock} /></Can>
+          <Can area="sales.dailyReports" action="add">
+            <Button variant="secondary" href="/sales/daily-reports/new">
+              Submit daily report
+            </Button>
+          </Can>
         </>
       }
     />

@@ -20,7 +20,7 @@ export const linesTotal = (lines: Pick<SaleLine, "quantity" | "unitPrice">[] = [
 
 /** Can this user review sales (mark as reviewed / needs attention)? */
 export const canReviewSales = (user: CurrentUser) =>
-  user.permissions === "*" || user.permissions.includes("review_sales");
+  user.permissions === "*" || user.permissions.includes("sales.records.approve");
 
 /**
  * How much stock each product must lose to go from the old lines to the new ones.

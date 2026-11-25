@@ -29,25 +29,9 @@ export type RoleName =
   | "HR Manager"
   | "Employee";
 
-/** Permission keys — keep in sync with the Django backend. The backend is the source of truth. */
-export type Permission =
-  | "view_dashboard"
-  | "manage_shops"
-  | "manage_sales"
-  | "manage_stock"
-  | "manage_expenses"
-  | "view_reports"
-  | "manage_staff"
-  | "manage_attendance"
-  | "manage_suppliers"
-  | "manage_promotions"
-  | "review_sales"
-  | "approve_attendance"
-  | "review_daily_reports"
-  | "manage_users"
-  | "manage_roles"
-  | "view_audit_logs"
-  | "manage_settings";
+/** "<sub-tab>.<action>", e.g. "stock.products.delete". The catalog is in @/lib/access. The backend is the source of truth. */
+export type { Permission } from "@/lib/access";
+import type { Permission } from "@/lib/access";
 
 export interface CurrentUser {
   id: string;

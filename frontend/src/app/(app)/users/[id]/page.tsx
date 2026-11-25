@@ -1,5 +1,7 @@
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
+import { ALL_PERMISSIONS } from "@/lib/access";
+import { AccessSummary } from "@/components/users/AccessSummary";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,7 +11,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { AuditActionBadge, ChangeSummary, Detail, UserStatusBadge } from "@/components/users/UserBits";
 import { DeleteUserButton, ResetPasswordPanel } from "@/components/users/UserActions";
 import { getAuditLog, getRoles, getUser, getUsers } from "@/lib/users/data";
-import { PERMISSIONS, can, deleteBlocker, rolePermissions } from "@/lib/users";
+import { can, deleteBlocker, rolePermissions } from "@/lib/users";
 import { formatDateTime } from "@/lib/stock";
 import { mockUser } from "@/lib/mock/data";
 
@@ -27,7 +29,7 @@ async function UserPageContent({ params }: Props) {
 
   const role = roles.find((r) => r.id === user.roleId);
   const granted = rolePermissions(role);
-  const canManage = can(mockUser, "users.manage");
+  const canManage = can(mockUser, "users.users.edit");
   const activity = log.filter((e) => e.userId === user.id || e.recordId === user.id).slice(0, 10);
   return (
     <>
@@ -35,17 +37,17 @@ async function UserPageContent({ params }: Props) {
         eyebrow={`Users & roles · ${user.id}`}
         title={user.fullName}
         actions={
-          canManage ? (
-            <div className="flex gap-2.5">
+          <div className="flex gap-2.5">
+            {can(mockUser, "users.users.delete") && (
               <DeleteUserButton
                 id={user.id}
                 name={user.fullName}
                 blocker={deleteBlocker(user, mockUser.id, users)}
                 variant="button"
               />
-              <Button href={`/users/${user.id}/edit`}>Edit user</Button>
-            </div>
-          ) : undefined
+            )}
+            {canManage && <Button href={`/users/${user.id}/edit`}>Edit user</Button>}
+          </div>
         }
       />
 
@@ -96,15 +98,9 @@ async function UserPageContent({ params }: Props) {
           </dl>
           <div>
             <p className="m-0 mb-2 text-xs font-medium text-muted">
-              Permissions ({granted.length} of {PERMISSIONS.length})
+              Permissions ({granted.length} of {ALL_PERMISSIONS.length})
             </p>
-            <ul className="m-0 grid list-none gap-x-4 gap-y-1 p-0 text-[13px] sm:grid-cols-2">
-              {PERMISSIONS.map((p) => (
-                <li key={p.key} className={granted.includes(p.key) ? "text-gray-900" : "text-gray-400"}>
-                  {granted.includes(p.key) ? "✓" : "–"} {p.label}
-                </li>
-              ))}
-            </ul>
+            <AccessSummary granted={granted} />
           </div>
         </Card>
 

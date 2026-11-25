@@ -325,10 +325,11 @@ function BillStatus({ r }: { r: SalesRecord }) {
 }
 
 function BillActions({ r, deleting, onDelete }: { r: SalesRecord; deleting: boolean; onDelete: (r: SalesRecord) => void }) {
+  const canDelete = useApp().access("sales.records").delete;
   return (
     <>
       <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
-      {r.status === "Draft" && (
+      {canDelete && r.status === "Draft" && (
         <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => onDelete(r)}
           disabled={deleting}
           className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">

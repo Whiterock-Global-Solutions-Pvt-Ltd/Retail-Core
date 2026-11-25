@@ -12,6 +12,7 @@ import { getReport, getReports } from "@/lib/reports/data";
 import { NOTE_FIELDS, canDeleteReport, canEditReport, reportFigures } from "@/lib/reports";
 import { formatDateTime, formatMoney } from "@/lib/stock";
 
+import { Can } from "@/components/providers/AppProvider";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -46,10 +47,14 @@ async function DailyReportPageContent({ params }: Props) {
         </div>
         <div className="flex flex-wrap gap-2.5">
           {canEditReport(report) && (
-            <Button href={`/sales/daily-reports/${report.id}/edit`}>{report.status === "Rejected" ? "Fix and resubmit" : "Edit"}</Button>
+            <Can area="sales.dailyReports" action="edit">
+              <Button href={`/sales/daily-reports/${report.id}/edit`}>{report.status === "Rejected" ? "Fix and resubmit" : "Edit"}</Button>
+            </Can>
           )}
           {canDeleteReport(report) && (
-            <DeleteReportButton id={report.id} status={report.status} variant="button" redirectTo="/sales/daily-reports" />
+            <Can area="sales.dailyReports" action="delete">
+              <DeleteReportButton id={report.id} status={report.status} variant="button" redirectTo="/sales/daily-reports" />
+            </Can>
           )}
         </div>
       </header>
@@ -91,7 +96,7 @@ async function DailyReportPageContent({ params }: Props) {
                     Resubmitted after rejection: “{report.review.comment}”
                   </p>
                 )}
-                <ReviewPanel id={report.id} />
+                <Can area="sales.review" action="approve"><ReviewPanel id={report.id} /></Can>
               </>
             ) : report.review ? (
               <dl className="m-0 flex flex-col gap-2.5 text-[13px]">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/components/providers/AppProvider";
 
 const LINKS = [
   { href: "/promotions", label: "Promotions" },
@@ -13,13 +14,14 @@ const LINKS = [
 /** The section tabs shown on every Promotions screen, with optional buttons at the right end. */
 export function PromotionNav({ actions }: { actions?: ReactNode }) {
   const pathname = usePathname();
+  const { canOpen } = useApp(); // hide sub-tabs the role can't see
   const isActive = (href: string) =>
     href === "/promotions" ? pathname === "/promotions" || /^\/promotions\/PRM-/.test(pathname) : pathname === href;
 
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line">
       <nav aria-label="Promotion sections" className="flex gap-1 overflow-x-auto">
-        {LINKS.map((l) => {
+        {LINKS.filter((l) => canOpen(l.href)).map((l) => {
           const active = isActive(l.href);
           return (
             <Link

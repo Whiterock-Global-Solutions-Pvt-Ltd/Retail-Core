@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Boxes,
+  Building2,
   CalendarClock,
   LayoutDashboard,
   ReceiptText,
@@ -14,13 +15,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/types";
+import { firstVisibleHref } from "@/lib/access";
 
 export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Hidden from users without this permission. Omit to show to everyone. */
-  permission?: Permission;
+  /**
+   * Where the link goes, when that differs from `href`: the module's first sub-tab the user may open.
+   * Set by filterNav. `href` stays the module's URL so the active link and breadcrumbs still match.
+   */
+  to?: string;
 }
 
 export interface NavGroup {
@@ -32,31 +37,41 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "view_dashboard" },
-      { label: "Shop Management", href: "/shops", icon: Store, permission: "manage_shops" },
-      { label: "Sales Management", href: "/sales", icon: ShoppingCart, permission: "manage_sales" },
-      { label: "Stock Management", href: "/stock", icon: Boxes, permission: "manage_stock" },
-      { label: "Suppliers", href: "/suppliers", icon: Truck, permission: "manage_suppliers" },
-      { label: "Expenses", href: "/expenses", icon: ReceiptText, permission: "manage_expenses" },
-      { label: "Staff", href: "/staff", icon: Users, permission: "manage_staff" },
-      { label: "Staff Attendance", href: "/attendance", icon: CalendarClock, permission: "manage_attendance" },
-      { label: "Offers & Promotions", href: "/promotions", icon: Tag, permission: "manage_promotions" },
-      { label: "Reports", href: "/reports", icon: BarChart3, permission: "view_reports" },
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Shop Management", href: "/shops", icon: Store },
+      { label: "Sales Management", href: "/sales", icon: ShoppingCart },
+      { label: "Stock Management", href: "/stock", icon: Boxes },
+      { label: "Suppliers", href: "/suppliers", icon: Truck },
+      { label: "Expenses", href: "/expenses", icon: ReceiptText },
+      { label: "Staff", href: "/staff", icon: Users },
+      { label: "Staff Attendance", href: "/attendance", icon: CalendarClock },
+      { label: "Offers & Promotions", href: "/promotions", icon: Tag },
+      { label: "Property Management", href: "/property", icon: Building2 },
+      { label: "Reports", href: "/reports", icon: BarChart3 },
     ],
   },
   {
     label: "Administration",
     items: [
-      { label: "Users & Roles", href: "/users", icon: ShieldCheck, permission: "manage_users" },
-      { label: "Audit Log", href: "/users/audit", icon: ScrollText, permission: "view_audit_logs" },
+      { label: "Users & Roles", href: "/users", icon: ShieldCheck },
+      { label: "Audit Log", href: "/users/audit", icon: ScrollText },
     ],
   },
 ];
 
-/** Hide menu items the user isn't allowed to use (the backend must still enforce this). */
+/**
+ * Hide modules the user can't see any sub-tab of (see @/lib/access), and point each link at the
+ * first sub-tab they may open. The backend must still enforce this.
+ */
 export function filterNav(groups: NavGroup[], permissions: Permission[] | "*"): NavGroup[] {
   if (permissions === "*") return groups;
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || permissions.includes(i.permission)) }))
+    .map((g) => ({
+      ...g,
+      items: g.items.flatMap((i) => {
+        const to = firstVisibleHref(permissions, i.href);
+        return to ? [{ ...i, to: to === i.href ? undefined : to }] : [];
+      }),
+    }))
     .filter((g) => g.items.length > 0);
 }

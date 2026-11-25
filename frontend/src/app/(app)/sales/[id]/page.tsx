@@ -14,6 +14,7 @@ import { todayLocal } from "@/lib/utils/dates";
 import { canReviewSales, editBlocker, linesTotal, reviewOf } from "@/lib/sales";
 import { formatCurrency } from "@/lib/utils";
 
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Sales record" };
 
 type Props = { params: Promise<{ id: string }> };
@@ -56,7 +57,11 @@ async function SalesRecordView({ params }: Props) {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          {!blocker && <DeleteSalesButton id={record.id} status={record.status} redirectTo="/sales" />}
+          {!blocker && (
+            <Can area="sales.records" action="delete">
+              <DeleteSalesButton id={record.id} status={record.status} redirectTo="/sales" />
+            </Can>
+          )}
         </div>
       </header>
 

@@ -32,7 +32,8 @@ interface ExpenseListProps {
 export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps) {
   const router = useRouter();
   // Business / shop chosen in the top bar
-  const { businessId, shopId } = useApp();
+  const { businessId, shopId, access } = useApp();
+  const allowed = access("expenses.list");
 
   const [rows, setRows] = useState(initialRows);
   const [search, setSearch] = useState("");
@@ -156,8 +157,12 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
               }
               onClick={() => setDocsFor(r)}
             />
-            <IconButton label={`Edit ${r.id}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/expenses/${r.id}/edit`)} />
-            <IconButton label={`Delete ${r.id}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(r)} />
+            {allowed.edit && (
+              <IconButton label={`Edit ${r.id}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/expenses/${r.id}/edit`)} />
+            )}
+            {allowed.delete && (
+              <IconButton label={`Delete ${r.id}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(r)} />
+            )}
           </div>
         )}
         footer={

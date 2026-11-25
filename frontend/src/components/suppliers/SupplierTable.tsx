@@ -7,12 +7,14 @@ import { Eye, Pencil } from "lucide-react";
 import { CellStack, DataTable, FilterBar, IconButton, Pagination, StatusBadge, type Column, type FilterDef } from "@/components";
 import { PAYMENT_TERMS, SUPPLIER_CATEGORIES, type SupplierRecord } from "@/lib/suppliers";
 
+import { useApp } from "@/components/providers/AppProvider";
 const PAGE_SIZE = 10;
 const EMPTY_FILTERS: Record<string, string> = { category: "all", terms: "all", status: "all" };
 
 const withAll = (values: string[]) => [{ value: "all", label: "All" }, ...values.map((v) => ({ value: v, label: v }))];
 
 export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
+  const canEdit = useApp().access("suppliers.list").edit;
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Record<string, string>>(EMPTY_FILTERS);
@@ -126,7 +128,9 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
       actions={(r) => (
         <div className="inline-flex gap-1.5">
           <IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/suppliers/${r.id}`)} />
-          <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/suppliers/${r.id}/edit`)} />
+          {canEdit && (
+            <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/suppliers/${r.id}/edit`)} />
+          )}
         </div>
       )}
       footer={<Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} noun="suppliers" onPageChange={setPage} />}

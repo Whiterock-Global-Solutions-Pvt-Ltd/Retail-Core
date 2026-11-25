@@ -122,7 +122,7 @@ function NavLinks({ pathname, onClose, collapsed }: { pathname: string; onClose:
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={item.to ?? item.href}
                 onClick={onClose}
                 aria-current={active ? "page" : undefined}
                 title={collapsed ? item.label : undefined}

@@ -43,7 +43,8 @@ interface WeeklyRotaProps {
 
 export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaProps) {
   const today = useToday();
-  const { businessId, shopId, shops, user } = useApp();
+  const { businessId, shopId, shops, user, access } = useApp();
+  const allowed = access("attendance.rota");
   const [pickedWeek, setPickedWeek] = useState("");
   const weekStart = pickedWeek || (today ? mondayOf(today) : "");
   const [shifts, setShifts] = useState(initialShifts);
@@ -108,9 +109,10 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
         <button
           type="button"
           onClick={() => setEditing({ shift })}
+          disabled={!allowed.edit}
           title={`${shift.start}–${shift.end} · ${shift.status}`}
           className={cn(
-            "flex w-full min-w-0 rounded-lg border px-1.5 py-1.5 text-left text-xs hover:border-brand",
+            "flex w-full min-w-0 rounded-lg border px-1.5 py-1.5 text-left text-xs enabled:hover:border-brand",
             wide ? "items-center justify-between gap-2" : "flex-col items-start gap-1",
             shift.status === "Cancelled" ? "border-dashed border-line text-muted line-through" : "border-line bg-surface",
           )}
@@ -138,7 +140,7 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
     }
     if (leave) return <Badge tone="info">{leave.status === "Pending" ? "Leave asked" : "On leave"}</Badge>;
     const past = !!today && day < today;
-    return past ? (
+    return past || !allowed.add ? (
       <span className="text-xs text-muted">—</span>
     ) : (
       <button
@@ -190,9 +192,11 @@ export function WeeklyRota({ employees, initialShifts, holidays }: WeeklyRotaPro
               </option>
             ))}
         </select>
-        <Button variant="secondary" size="sm" icon={<Copy className="size-4" aria-hidden="true" />} onClick={copyPreviousWeek}>
-          Copy previous week
-        </Button>
+        {allowed.add && (
+          <Button variant="secondary" size="sm" icon={<Copy className="size-4" aria-hidden="true" />} onClick={copyPreviousWeek}>
+            Copy previous week
+          </Button>
+        )}
       </div>
       
       {flash && <Alert tone="success">{flash}</Alert>}

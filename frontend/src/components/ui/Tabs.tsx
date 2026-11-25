@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/components/providers/AppProvider";
 
 export interface TabItem {
   label: string;
@@ -13,10 +14,12 @@ export interface TabItem {
 /** Module sub-navigation, e.g. Products | Barcodes. The active tab follows the URL. Optional buttons sit at the right end. */
 export function Tabs({ items, actions }: { items: TabItem[]; actions?: ReactNode }) {
   const pathname = usePathname();
+  // Sub-tabs the user's role can't see are left out
+  const { canOpen } = useApp();
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line">
       <nav aria-label="Section" className="flex flex-wrap gap-1">
-        {items.map((t) => {
+        {items.filter((t) => canOpen(t.href)).map((t) => {
           const active = pathname === t.href;
           return (
             <Link

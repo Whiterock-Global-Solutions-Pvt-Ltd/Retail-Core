@@ -28,6 +28,9 @@ const WORDS: Record<string, string> = {
   purchases: "Purchase orders",
   payments: "Payments",
   "daily-reports": "Daily reports",
+  maintenance: "Maintenance",
+  waste: "Waste collection",
+  licences: "Licences",
 };
 
 /** Pages that open from the user menu, not the sidebar. */

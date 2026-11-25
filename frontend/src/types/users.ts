@@ -1,21 +1,5 @@
-export type PermissionKey =
-  | "dashboard.view"
-  | "shops.manage"
-  | "sales.manage"
-  | "stock.manage"
-  | "expenses.manage"
-  | "reports.view"
-  | "staff.manage"
-  | "attendance.manage"
-  | "suppliers.manage"
-  | "promotions.manage"
-  | "sales.review"
-  | "attendance.approve"
-  | "dailyReports.review"
-  | "users.manage"
-  | "roles.manage"
-  | "audit.view"
-  | "settings.manage";
+/** Same as Permission: "<sub-tab>.<action>" (see @/lib/access). */
+export type PermissionKey = import("@/lib/access").Permission;
 
 export interface Role {
   id: string;
@@ -69,7 +53,7 @@ export interface RoleInput {
 }
 
 export type AuditModule =
-  "Users" | "Roles" |"Settings" | "Sales" | "Stock" | "Expenses" | "Attendance" | "Daily reports" | "Promotions";
+  "Users" | "Roles" |"Settings" | "Sales" | "Stock" | "Expenses" | "Attendance" | "Daily reports" | "Promotions" | "Property";
 
 export type AuditAction = "Login" | "Create" | "Update" | "Delete" | "Approve" | "Reject" | "Void" | "Review" | "Note";
 

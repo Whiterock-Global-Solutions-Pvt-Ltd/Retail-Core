@@ -31,6 +31,7 @@ import type { DiscountType, Promotion, PromotionStatus } from "@/types/index";
 import { PromotionStatusBadge } from "./PromotionBadge";
 import { DeletePromotionButton } from "./PromotionActions";
 
+import { useApp } from "@/components/providers/AppProvider";
 interface Filters {
   q: string;
   shopId: string;
@@ -235,15 +236,18 @@ function PromotionName({ p }: { p: Promotion }) {
 }
 
 function PromotionRowActions({ p }: { p: Promotion }) {
+  const allowed = useApp().access("promotions.list");
   return (
     <>
       <IconLink href={`/promotions/${p.id}`} label={`View ${p.name}`}>
         <EyeIcon />
       </IconLink>
-      <IconLink href={`/promotions/${p.id}/edit`} label={`Edit ${p.name}`}>
-        <PencilIcon />
-      </IconLink>
-      <DeletePromotionButton id={p.id} name={p.name} uses={p.stats.uses} />
+      {allowed.edit && (
+        <IconLink href={`/promotions/${p.id}/edit`} label={`Edit ${p.name}`}>
+          <PencilIcon />
+        </IconLink>
+      )}
+      {allowed.delete && <DeletePromotionButton id={p.id} name={p.name} uses={p.stats.uses} />}
     </>
   );
 }

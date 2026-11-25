@@ -41,7 +41,7 @@ interface WageReportProps {
 
 export function WageReport({ employees, records, initialApprovals, advances }: WageReportProps) {
   const { businessId, shopId, businesses, shops, can } = useApp();
-  const canApprove = can("approve_attendance");
+  const canApprove = can("attendance.wages.approve");
   const periods = [...new Set(records.map((r) => r.date.slice(0, 7)))].sort().reverse();
 
   const [period, setPeriod] = useState(periods[0] ?? "");

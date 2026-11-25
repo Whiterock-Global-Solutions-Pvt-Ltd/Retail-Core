@@ -7,6 +7,7 @@ import { getSupplier, getSupplierProfile, getSuppliers } from "@/lib/suppliers/d
 import { getProducts } from "@/lib/stock/data";
 import { SupplierProfile } from "@/components/suppliers/SupplierProfile";
 
+import { Can } from "@/components/providers/AppProvider";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -33,13 +34,15 @@ async function SupplierProfileContent({ params }: Props) {
       <PageHeader
         title={data.supplier.name}
         actions={
-          <Button
-            href={`/suppliers/${data.supplier.id}/edit`}
-            variant="secondary"
-            icon={<Pencil className="size-4" aria-hidden="true" />}
-          >
-            Edit supplier
-          </Button>
+          <Can area="suppliers.list" action="edit">
+            <Button
+              href={`/suppliers/${data.supplier.id}/edit`}
+              variant="secondary"
+              icon={<Pencil className="size-4" aria-hidden="true" />}
+            >
+              Edit supplier
+            </Button>
+          </Can>
         }
       />
       <SupplierProfile data={data} suppliers={suppliers} stockProducts={stockProducts} />

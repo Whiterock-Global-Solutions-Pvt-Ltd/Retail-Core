@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IfCanOpen } from "@/components/providers/AppProvider";
 import { createElement } from "react";
 import { cn } from "@/lib/utils";
 import { Pill, type BadgeTone } from "@/components/stock/StockBadge";
@@ -15,6 +16,7 @@ export function UsersNav({ current, actions }: { current: "users" | "roles" | "a
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line print:hidden">
       <nav aria-label="Users and roles" className="flex flex-wrap gap-1">
         {tabs.map((t) => (
+          <IfCanOpen key={t.key} href={t.href}>
           <Link
             key={t.key}
             href={t.href}
@@ -28,6 +30,7 @@ export function UsersNav({ current, actions }: { current: "users" | "roles" | "a
           >
             {t.label}
           </Link>
+          </IfCanOpen>
         ))}
       </nav>
       {actions && createElement("div", { className: "flex shrink-0 flex-wrap gap-2.5 pb-2" }, actions)}

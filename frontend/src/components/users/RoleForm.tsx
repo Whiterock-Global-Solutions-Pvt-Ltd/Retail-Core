@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { createRole } from "@/lib/users/actions";
-import { PERMISSIONS, checkRole, rolePermissions } from "@/lib/users";
+import { checkRole, rolePermissions } from "@/lib/users";
+import { ALL_PERMISSIONS } from "@/lib/access";
+import { AccessTable } from "./AccessTable";
 import type { PermissionKey, Role } from "@/types/users";
 
 const inputCls =
@@ -73,9 +74,6 @@ export function RoleForm({ roles }: { roles: Role[] }) {
     setCopyFrom(roleId);
     setPermissions(rolePermissions(roles.find((r) => r.id === roleId)));
   };
-  const toggle = (key: PermissionKey) =>
-    setPermissions((list) => (list.includes(key) ? list.filter((p) => p !== key) : [...list, key]));
-
   const submit = async () => {
     const problem = checkRole({ name }, roles);
     if (problem) return setError(problem);
@@ -101,7 +99,7 @@ export function RoleForm({ roles }: { roles: Role[] }) {
         e.preventDefault();
         submit();
       }}
-      className="flex max-w-4xl flex-col gap-5"
+      className="flex max-w-5xl flex-col gap-5"
     >
       <FormSection title="Role details">
         <label className="flex flex-col gap-1.5 text-[13px] font-medium text-gray-700">
@@ -138,23 +136,15 @@ export function RoleForm({ roles }: { roles: Role[] }) {
         </label>
       </FormSection>
 
-      <FormSection title="Permissions" description={`${permissions.length} of ${PERMISSIONS.length} selected`}>
-        {PERMISSIONS.map((p) => (
-          <label
-            key={p.key}
-            className={cn(
-              "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm",
-              permissions.includes(p.key) ? "border-brand bg-brand-soft" : "border-gray-300 bg-white",
-            )}
-          >
-            <input type="checkbox" checked={permissions.includes(p.key)} onChange={() => toggle(p.key)} />
-            <span>
-              {p.label}
-              <span className="block text-xs text-muted">{p.group}</span>
-            </span>
-          </label>
-        ))}
-      </FormSection>
+      <section className="rounded-xl border border-gray-200 bg-white">
+        <div className="border-b border-gray-200 p-5">
+          <h2 className="m-0 text-base font-semibold text-gray-900">Permissions</h2>
+          <p className="mt-1 text-sm text-muted">
+            {permissions.length} of {ALL_PERMISSIONS.length} ticked. Add, Edit, Delete and Approve also turn View on.
+          </p>
+        </div>
+        <AccessTable value={permissions} onChange={setPermissions} />
+      </section>
 
       {error && (
         <p role="alert" className="m-0 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">

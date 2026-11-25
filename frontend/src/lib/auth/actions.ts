@@ -59,7 +59,7 @@ export async function requestPasswordReset(identifier: string): Promise<ResetReq
   if (value.length > 150) return { ok: false, error: "That's too long for a username or email." };
 
   // TODO Django: POST /api/auth/password-reset-requests/ { identifier }
-  //   - if the account exists and is active, create a request and notify users with "users.manage"
+  //   - if the account exists and is active, create a request and notify users with "users.users.edit"
   //   - rate-limit by IP and identifier
   //   - never reveal whether the account exists
   return { ok: true };

@@ -14,6 +14,7 @@ import { guessFormat } from "@/lib/stock/barcode";
 import { formatChange, formatDateTime, formatMoney, formatQty, marginPct, stockStatus } from "@/lib/stock";
 import { mockShops } from "@/lib/mock/data";
 
+import { Can } from "@/components/providers/AppProvider";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -55,11 +56,17 @@ async function ProductPageContent({ params }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button href={`/stock/adjustments?product=${product.id}`} variant="secondary">
-            Adjust stock
-          </Button>
-          <Button href={`/stock/products/${product.id}/edit`}>Edit</Button>
-          <DeleteProductButton id={product.id} name={product.name} quantity={product.quantity} variant="button" redirectTo="/stock/products" />
+          <Can area="stock.adjustments" action="add">
+            <Button href={`/stock/adjustments?product=${product.id}`} variant="secondary">
+              Adjust stock
+            </Button>
+          </Can>
+          <Can area="stock.products" action="edit">
+            <Button href={`/stock/products/${product.id}/edit`}>Edit</Button>
+          </Can>
+          <Can area="stock.products" action="delete">
+            <DeleteProductButton id={product.id} name={product.name} quantity={product.quantity} variant="button" redirectTo="/stock/products" />
+          </Can>
         </div>
       </header>
 

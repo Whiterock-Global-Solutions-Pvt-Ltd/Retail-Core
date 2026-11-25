@@ -13,6 +13,7 @@ import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Daily reports" };
 
 async function DailyReportsPageContent() {
@@ -33,7 +34,7 @@ async function DailyReportsPageContent() {
 
   return (
     <>
-      <ReportNav pendingReviews={awaiting} actions={<Button href="/sales/daily-reports/new">Submit daily report</Button>} />
+      <ReportNav pendingReviews={awaiting} actions={<Can area="sales.dailyReports" action="add"><Button href="/sales/daily-reports/new">Submit daily report</Button></Can>} />
       <ReportTable reports={reports} businesses={businesses} shops={shops} />
     </>
   );

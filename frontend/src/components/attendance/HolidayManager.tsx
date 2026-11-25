@@ -32,7 +32,9 @@ const EMPTY_FILTERS: Record<string, string> = { shop: "all", type: "all", status
 export function HolidayManager({ employees, initialHolidays }: { employees: Employee[]; initialHolidays: HolidayRecord[] }) {
   const today = useToday();
   const { businessId, shopId, shops, can } = useApp();
-  const canApprove = can("approve_attendance");
+  const canApprove = can("attendance.holidays.approve");
+  const canAdd = can("attendance.holidays.add");
+  const canDelete = can("attendance.holidays.delete");
 
   const [holidays, setHolidays] = useState(initialHolidays);
   const [search, setSearch] = useState("");
@@ -100,16 +102,18 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
     <>
       <AttendanceTabs
         actions={
-        <Button
-          icon={<Plus className="size-4" aria-hidden="true" />}
-          onClick={() => {
-            setFlash("");
-            setAdding(true);
-          }}
-        >
-          Add holiday
-        </Button>
-      }
+          canAdd && (
+            <Button
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => {
+                setFlash("");
+                setAdding(true);
+              }}
+            >
+              Add holiday
+            </Button>
+          )
+        }
       />
 
       {flash && <Alert tone="success">{flash}</Alert>}
@@ -143,7 +147,9 @@ export function HolidayManager({ employees, initialHolidays }: { employees: Empl
                   <IconButton label={`Reject ${h.id}`} tone="danger" icon={<X className="size-4" />} onClick={() => setStatus(h, "Rejected")} />
                 </>
               )}
-              <IconButton label={`Delete ${h.id}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(h)} />
+              {canDelete && (
+                <IconButton label={`Delete ${h.id}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(h)} />
+              )}
             </div>
           ) : null
         }

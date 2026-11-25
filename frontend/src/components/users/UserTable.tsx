@@ -22,6 +22,7 @@ import { DeleteUserButton } from "./UserActions";
 import type { Business, Shop } from "@/types";
 import type { AppUser, Role } from "@/types/users";
 
+import { useApp } from "@/components/providers/AppProvider";
 export function UserTable({
   users,
   roles,
@@ -210,19 +211,18 @@ function LastLogin({ u }: { u: AppUser }) {
 }
 
 function UserRowActions({ u, canManage, blocker }: { u: AppUser; canManage: boolean; blocker: ReturnType<typeof deleteBlocker> }) {
+  const canDelete = useApp().access("users.users").delete;
   return (
     <>
       <IconLink href={`/users/${u.id}`} label={`View ${u.fullName}`}>
         <EyeIcon />
       </IconLink>
       {canManage && (
-        <>
-          <IconLink href={`/users/${u.id}/edit`} label={`Edit ${u.fullName}`}>
-            <PencilIcon />
-          </IconLink>
-          <DeleteUserButton id={u.id} name={u.fullName} blocker={blocker} />
-        </>
+        <IconLink href={`/users/${u.id}/edit`} label={`Edit ${u.fullName}`}>
+          <PencilIcon />
+        </IconLink>
       )}
+      {canDelete && <DeleteUserButton id={u.id} name={u.fullName} blocker={blocker} />}
     </>
   );
 }

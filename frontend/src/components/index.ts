@@ -8,7 +8,7 @@ export { PageHeader } from "./layout/PageHeader";
 export { AuthLayout } from "./layout/AuthLayout";
 export { NAV_GROUPS, filterNav, type NavItem, type NavGroup } from "./layout/navigation";
 
-export { AppProvider, useApp } from "./providers/AppProvider";
+export { AppProvider, useApp, Can, IfCanOpen, type AreaAccess } from "./providers/AppProvider";
 
 export { Button, IconButton, buttonClasses } from "./ui/Button";
 export { Badge, StatusBadge, STATUS_TONE, type Tone } from "./ui/Badge";

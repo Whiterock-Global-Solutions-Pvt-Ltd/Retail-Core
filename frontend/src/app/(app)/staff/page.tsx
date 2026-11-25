@@ -6,6 +6,7 @@ import { getStaff } from "@/lib/staff/data";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { StaffTabs } from "@/components/staff/StaffTabs";
 import { Plus} from "lucide-react";
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Staff" };
 
 export default async function StaffPage() {
@@ -19,9 +20,11 @@ export default async function StaffPage() {
     <>
       <StaffTabs 
         actions={
-          <Button href="/staff/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-            Add employee
-          </Button>
+          <Can area="staff.list" action="add">
+            <Button href="/staff/new" icon={<Plus className="size-4" aria-hidden="true" />}>
+              Add employee
+            </Button>
+          </Can>
         }
       />
       <StaffTable initialRows={staff} attendanceCount={attendanceCount} />

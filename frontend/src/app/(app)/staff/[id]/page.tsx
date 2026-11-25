@@ -7,6 +7,7 @@ import { getAttendance, getHolidays, getRota, getWageInputs } from "@/lib/attend
 import { getBranchAssignments, getEmploymentHistory, getStaffDocuments, getStaffMember } from "@/lib/staff/data";
 import { StaffProfile } from "@/components/staff/StaffProfile";
 
+import { Can } from "@/components/providers/AppProvider";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -45,9 +46,11 @@ async function EmployeeProfile({ params }: Props) {
         title={member.name}
         back={{ href: "/staff", label: "Back to staff" }}
         actions={
-          <Button href={`/staff/${member.id}/edit`} variant="secondary" icon={<Pencil className="size-4" aria-hidden="true" />}>
-            Edit employee
-          </Button>
+          <Can area="staff.list" action="edit">
+            <Button href={`/staff/${member.id}/edit`} variant="secondary" icon={<Pencil className="size-4" aria-hidden="true" />}>
+              Edit employee
+            </Button>
+          </Can>
         }
       />
       <StaffProfile

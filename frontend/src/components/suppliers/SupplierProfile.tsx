@@ -54,7 +54,9 @@ interface SupplierProfileProps {
 
 export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProfileProps) {
   const { supplier, products, purchases, payments } = data;
-  const { user } = useApp();
+  const { user, access } = useApp();
+  const canOrder = access("suppliers.purchases").add;
+  const canPay = access("suppliers.payments").add;
   const router = useRouter();
 
   const [tab, setTab] = useState<TabId>("overview");
@@ -146,7 +148,8 @@ export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProf
           </p>
         </div>
         <div className="ml-auto flex flex-wrap gap-2.5">
-          {recordPaymentButton}
+          {canPay && recordPaymentButton}
+          {canOrder && (
           <Button
             icon={<Plus className="size-4" aria-hidden="true" />}
             disabled={supplier.status !== "Active"}
@@ -158,6 +161,7 @@ export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProf
           >
             New purchase
           </Button>
+          )}
         </div>
       </div>
 

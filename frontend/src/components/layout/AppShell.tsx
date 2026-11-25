@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "./TopBar";
 import { AttentionDialog } from "./AttentionDialog";
+import { PageGuard } from "./PageGuard";
 
 const COLLAPSED_KEY = "rc.sidebarCollapsed";
 
@@ -57,7 +58,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onMenuClick={() => setMenuOpen(true)} />
         {/* Same 8px gap as the floating sidebar and top bar, so all edges line up */}
-        <main className="flex flex-1 flex-col gap-4 px-2 pb-6 pt-3">{children}</main>
+        <main className="flex flex-1 flex-col gap-4 px-2 pb-6 pt-3">
+          {/* The URL is request data (Cache Components), so the permission check sits inside <Suspense> */}
+          <Suspense fallback={null}>
+            <PageGuard>{children}</PageGuard>
+          </Suspense>
+        </main>
         <AttentionDialog />
       </div>
     </div>

@@ -38,7 +38,8 @@ interface StaffTableProps {
 export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
   const router = useRouter();
   const today = useToday();
-  const { businessId, shopId, shops } = useApp();
+  const { businessId, shopId, shops, access } = useApp();
+  const allowed = access("staff.list");
 
   const [rows, setRows] = useState(initialRows);
   const [search, setSearch] = useState("");
@@ -200,16 +201,20 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
         actions={(r) => (
           <div className="inline-flex gap-1.5">
             <IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/staff/${r.id}`)} />
-            <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/staff/${r.id}/edit`)} />
-            <IconButton
-              label={`Delete ${r.name}`}
-              tone="danger"
-              icon={<Trash2 className="size-4" />}
-              onClick={() => {
-                setFlash("");
-                setToRemove(r);
-              }}
-            />
+            {allowed.edit && (
+              <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/staff/${r.id}/edit`)} />
+            )}
+            {allowed.delete && (
+              <IconButton
+                label={`Delete ${r.name}`}
+                tone="danger"
+                icon={<Trash2 className="size-4" />}
+                onClick={() => {
+                  setFlash("");
+                  setToRemove(r);
+                }}
+              />
+            )}
           </div>
         )}
         footer={<Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} noun="employees" onPageChange={setPage} />}

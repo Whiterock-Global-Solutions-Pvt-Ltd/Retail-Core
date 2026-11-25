@@ -20,18 +20,21 @@ export function Panel({
   title,
   subtitle,
   link,
+  action,
   className,
   children,
 }: {
   title: string;
   subtitle?: string;
   link?: { href: string; label: string };
+  /** A button at the right of the title row */
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <section className={cn("flex min-h-0 flex-col rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in", className)}>
-      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-3">
+      <div className={cn("flex justify-between gap-3 px-4 pb-2 pt-3", action ? "items-center" : "items-baseline")}>
         <h2 className="text-[15px] font-semibold">
           {title}
           {subtitle && <span className="ml-2 text-xs font-normal text-muted">{subtitle}</span>}
@@ -41,6 +44,7 @@ export function Panel({
             {link.label}
           </Link>
         )}
+        {action}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">{children}</div>
     </section>
@@ -234,15 +238,18 @@ export function ShopTable({ shops }: { shops: ShopDetail[] }) {
 /** Uses the sidebar's own list, so each row has the same name, icon and permission as its menu item. */
 export function ModuleSummaryList({
   modules,
-  allowed,
+  linkFor,
 }: {
   modules: ModuleSummary[];
-  allowed: (item: NavItem) => boolean;
+  /** Where the row links to (the module's first sub-tab the user may open), or null to hide the row */
+  linkFor: (item: NavItem) => string | null;
 }) {
   const nav = NAV_GROUPS.flatMap((g) => g.items);
-  const rows = modules
-    .map((m) => ({ m, item: nav.find((n) => n.href === m.href) }))
-    .filter((x): x is { m: ModuleSummary; item: NavItem } => !!x.item && allowed(x.item));
+  const rows = modules.flatMap((m) => {
+    const item = nav.find((n) => n.href === m.href);
+    const href = item ? linkFor(item) : null;
+    return item && href ? [{ m, item: { ...item, href } }] : [];
+  });
 
   return (
     <ul className="m-0 flex list-none flex-col p-0">

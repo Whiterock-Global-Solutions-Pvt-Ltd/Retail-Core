@@ -1,5 +1,7 @@
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { Suspense } from "react";
+import { ALL_PERMISSIONS } from "@/lib/access";
+import { AccessSummary } from "@/components/users/AccessSummary";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -8,7 +10,7 @@ import { ProfileDetailsForm, PasswordForm, PreferencesForm } from "@/components/
 import { Detail } from "@/components/users/UserBits";
 import { getCurrentUser, getPreferences, getSettings } from "@/lib/settings/data";
 import { getAuditLog, getRoles } from "@/lib/users/data";
-import { PERMISSIONS, rolePermissions } from "@/lib/users";
+import { rolePermissions } from "@/lib/users";
 import { formatDateTime } from "@/lib/stock";
 import { mockUser } from "@/lib/mock/data";
 
@@ -129,15 +131,9 @@ async function ProfilePageContent() {
             </dl>
             <div>
               <p className="m-0 mb-1.5 text-xs font-medium text-muted">
-                What you can do ({granted.length} of {PERMISSIONS.length})
+                What you can do ({granted.length} of {ALL_PERMISSIONS.length})
               </p>
-              <p className="m-0 text-[13px] text-gray-700">
-                {granted.length
-                  ? PERMISSIONS.filter((p) => granted.includes(p.key))
-                      .map((p) => p.label)
-                      .join(" · ")
-                  : "Sign in only"}
-              </p>
+              <AccessSummary granted={granted} />
             </div>
           </Card>
 

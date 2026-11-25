@@ -13,6 +13,7 @@ import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Products" };
 
 /** Status values a link may open the list with, e.g. ?status=restock from the top-bar stock warning. */
@@ -43,7 +44,13 @@ async function ProductsPageContent({ searchParams }: { searchParams: SearchParam
 
   return (
     <>
-      <StockNav actions={<Button href="/stock/products/new">Add product</Button>} />
+      <StockNav
+        actions={
+          <Can area="stock.products" action="add">
+            <Button href="/stock/products/new">Add product</Button>
+          </Can>
+        }
+      />
       <ProductTable key={initialStatus} products={products} businesses={businesses} shops={shops} initialStatus={initialStatus} />
     </>
   );

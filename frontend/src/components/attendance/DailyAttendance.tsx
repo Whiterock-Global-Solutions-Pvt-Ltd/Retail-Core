@@ -51,7 +51,8 @@ interface DailyAttendanceProps {
 
 export function DailyAttendance({ employees, initialRecords, rota }: DailyAttendanceProps) {
   const today = useToday();
-  const { businessId, shopId, shops } = useApp();
+  const { businessId, shopId, shops, access } = useApp();
+  const allowed = access("attendance.daily");
 
   const [picked, setPicked] = useState("");
   const date = picked || today;
@@ -262,6 +263,7 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
   /** Import / Export / Bulk attendance, shown at the right of the date row. */
   const actionButtons = (
     <>
+      {allowed.add && (
       <Button
         size="sm"
         variant="secondary"
@@ -274,6 +276,7 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
       >
         Import
       </Button>
+      )}
       <Button
         size="sm"
         variant="secondary"
@@ -284,6 +287,7 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
       >
         Export
       </Button>
+      {allowed.add && (
       <Button
         size="sm"
         icon={<Users className="size-4" aria-hidden="true" />}
@@ -302,6 +306,7 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
       >
         Bulk attendance
       </Button>
+      )}
     </>
   );
 
@@ -369,10 +374,12 @@ export function DailyAttendance({ employees, initialRecords, rota }: DailyAttend
         actions={(r) =>
           r.record ? (
             <div className="inline-flex gap-1.5">
-              <IconButton label={`Edit attendance for ${r.employee.name}`} icon={<Pencil className="size-4" />} onClick={() => setEditing({ record: r.record })} />
+              {allowed.edit && (
+                <IconButton label={`Edit attendance for ${r.employee.name}`} icon={<Pencil className="size-4" />} onClick={() => setEditing({ record: r.record })} />
+              )}
               <IconButton label={`Change history for ${r.employee.name}`} icon={<History className="size-4" />} onClick={() => setHistoryFor(r.record!)} />
             </div>
-          ) : (
+          ) : !allowed.add ? null : (
             <Button
               size="sm"
               variant="secondary"

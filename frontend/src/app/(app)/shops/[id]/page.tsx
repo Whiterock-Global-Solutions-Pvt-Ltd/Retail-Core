@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarDays, Clock, Hash, Mail, MapPin, Pencil, Phone, Store, UserRound } from "lucide-react";
-import { Button, Card, CardHeader, KeyValueList, StatusBadge, TwoColumn } from "@/components";
+import { Button, Can, Card, CardHeader, KeyValueList, StatusBadge, TwoColumn } from "@/components";
 import { buttonClasses } from "@/components/ui/Button";
 import { DetailGrid } from "@/components/ui/DetailGrid";
 import { DocumentList } from "@/components/ui/DocumentList";
@@ -83,9 +83,11 @@ async function ShopDetails({ params }: Props) {
                 Email
               </a>
             )}
+            <Can area="shops" action="edit">
             <Button href={`/shops/${shop.id}/edit`} icon={<Pencil className="size-4" aria-hidden="true" />}>
               Edit shop
             </Button>
+            </Can>
           </div>
         </div>
       </section>

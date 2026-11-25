@@ -9,6 +9,7 @@ import type { Product, StockAdjustment } from "@/types/index";
 import { AdjustmentForm } from "./AdjustmentForm";
 import { StockNav } from "./StockNav";
 
+import { useApp } from "@/components/providers/AppProvider";
 /**
  * Stock adjustments page body: the tabs with a "New adjustment" button, the list (passed as children),
  * and the form in a drawer on the right.
@@ -30,13 +31,16 @@ export function AdjustmentsView({
   /** The adjustments list. */
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(!!initialProductId);
+  const canAdd = useApp().access("stock.adjustments").add;
+  // "?product=…" opens the form straight away, for users who may add adjustments
+  const [open, setOpen] = useState(!!initialProductId && canAdd);
   const [message, setMessage] = useState<string | null>(null);
 
   return (
     <>
       <StockNav
         actions={
+          canAdd && (
           <Button
             icon={<Plus className="size-4" aria-hidden="true" />}
             onClick={() => {
@@ -46,6 +50,7 @@ export function AdjustmentsView({
           >
             New adjustment
           </Button>
+          )
         }
       />
 

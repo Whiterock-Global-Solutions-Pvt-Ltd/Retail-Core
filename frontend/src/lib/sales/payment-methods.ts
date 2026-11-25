@@ -17,7 +17,7 @@ const GROUPS: PaymentMethod[] = ["cash", "card", "other"];
 /** "Split" is the split-payment option on the bill, so it can't be a method name */
 const RESERVED = ["split"];
 
-const allowed = () => mockUser.permissions === "*" || mockUser.permissions.includes("manage_settings");
+const allowed = () => mockUser.permissions === "*" || mockUser.permissions.includes("settings.edit");
 
 /** Django: POST /api/payment-methods/ { name, group } */
 export async function addPaymentMethod(name: string, group: PaymentMethod): Promise<PaymentMethodResult> {

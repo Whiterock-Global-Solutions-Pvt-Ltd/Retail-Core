@@ -11,7 +11,7 @@ import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 export const metadata: Metadata = { title: "Add user" };
 
 async function NewUserPageContent() {
-  if (!can(mockUser, "users.manage")) return <NoPermission what="add users" />;
+  if (!can(mockUser, "users.users.add")) return <NoPermission what="add users" />;
   const [users, roles] = await Promise.all([getUsers(), getRoles()]);
   return (
     <>

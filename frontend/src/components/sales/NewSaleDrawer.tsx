@@ -51,7 +51,7 @@ const amountOf = (v: string) => (v.trim() === "" ? 0 : Number(v));
  */
 export function NewSaleDrawer({ products, barcodes, shops, paymentMethods, allowNegativeStock = false, onClose, onSaved }: NewSaleDrawerProps) {
   const { visibleShops, shopId: topShop, can } = useApp();
-  const canManageMethods = can("manage_settings");
+  const canManageMethods = can("settings.edit");
   const shopOptions = useMemo(
     () => shops.filter((s) => visibleShops.some((v) => v.id === s.id)),
     [shops, visibleShops],

@@ -39,7 +39,8 @@ interface BranchAssignmentsProps {
 
 export function BranchAssignments({ staff, initialAssignments }: BranchAssignmentsProps) {
   const today = useToday();
-  const { businessId, shopId, shops, user } = useApp();
+  const { businessId, shopId, shops, user, access } = useApp();
+  const allowed = access("staff.branches");
 
   const [assignments, setAssignments] = useState(initialAssignments);
   const [search, setSearch] = useState("");
@@ -103,15 +104,17 @@ export function BranchAssignments({ staff, initialAssignments }: BranchAssignmen
     <>
       <StaffTabs
         actions={
-          <Button
-            icon={<Plus className="size-4" aria-hidden="true" />}
-            onClick={() => {
-              setFlash("");
-              setAdding(true);
-            }}
-          >
-            Assign to a branch
-          </Button>
+          allowed.add && (
+            <Button
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => {
+                setFlash("");
+                setAdding(true);
+              }}
+            >
+              Assign to a branch
+            </Button>
+          )
         }
       />
       {flash && <Alert tone="success">{flash}</Alert>}
@@ -160,7 +163,7 @@ export function BranchAssignments({ staff, initialAssignments }: BranchAssignmen
           />
         }
         actions={(a) =>
-          !a.isPrimary && statusOf(a) !== "Ended" ? (
+          allowed.edit && !a.isPrimary && statusOf(a) !== "Ended" ? (
             <IconButton label={`End assignment for ${byId.get(a.employeeId)?.name}`} icon={<CalendarX className="size-4" />} onClick={() => setToEnd(a)} />
           ) : null
         }

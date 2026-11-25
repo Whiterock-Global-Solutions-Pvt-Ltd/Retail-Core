@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useApp } from "@/components/providers/AppProvider";
 
 const LINKS = [
   { href: "/sales", label: "Sales records" },
@@ -18,6 +19,7 @@ const LINKS = [
  */
 export function SalesNav({ pendingReviews, actions }: { pendingReviews?: number; actions?: ReactNode }) {
   const pathname = usePathname();
+  const { canOpen } = useApp(); // hide sub-tabs the role can't see
   const isActive = (href: string) => {
     if (href === "/sales") return pathname === "/sales" || /^\/sales\/SR-/.test(pathname);
     if (href === "/sales/daily-reports")
@@ -28,7 +30,7 @@ export function SalesNav({ pendingReviews, actions }: { pendingReviews?: number;
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line">
       <nav aria-label="Sales sections" className="flex gap-1 overflow-x-auto">
-        {LINKS.map((l) => {
+        {LINKS.filter((l) => canOpen(l.href)).map((l) => {
           const active = isActive(l.href);
           return (
             <Link

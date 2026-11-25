@@ -7,7 +7,33 @@
  * (Next.js can bundle this file twice). Changes reset when the server restarts.
  */
 import type { AppUser, AuditEntry, Role } from "@/types/users";
-import { ALL_PERMISSIONS, SUPER_ADMIN_ROLE_ID } from "@/lib/users";
+import { SUPER_ADMIN_ROLE_ID } from "@/lib/users";
+import { ALL_PERMISSIONS, grantAll, normalizePermissions, type Permission } from "@/lib/access";
+
+/**
+ * The built-in roles' starting permissions, written as "what the role does".
+ * Each one expands to the View / Add / Edit / Delete / Approve boxes of the sub-tabs involved.
+ */
+const GRANTS = {
+  dashboard: grantAll("dashboard"),
+  shops: grantAll("shops"),
+  /** Bills and daily reports: everything except approving */
+  sales: grantAll("sales", ["view", "add", "edit", "delete"]),
+  reviewSales: grantAll("sales.records", ["approve"]),
+  reviewDailyReports: grantAll("sales.review"),
+  stock: grantAll("stock"),
+  suppliers: grantAll("suppliers"),
+  expenses: grantAll("expenses"),
+  staff: grantAll("staff"),
+  /** Attendance, rota and leave requests, without approving */
+  attendance: grantAll("attendance", ["view", "add", "edit", "delete"]),
+  approveAttendance: grantAll("attendance", ["view", "approve"]),
+  promotions: grantAll("promotions"),
+  property: grantAll("property"),
+  reports: grantAll("reports"),
+} satisfies Record<string, Permission[]>;
+
+const grant = (...keys: (keyof typeof GRANTS)[]) => normalizePermissions(keys.flatMap((k) => GRANTS[k]));
 
 const roles: Role[] = [
   {
@@ -22,59 +48,41 @@ const roles: Role[] = [
     name: "General Manager",
     description: "Runs all businesses day to day.",
     system: true,
-    permissions: [
-      "dashboard.view",
-      "shops.manage",
-      "sales.manage",
-      "stock.manage",
-      "expenses.manage",
-      "reports.view",
-      "staff.manage",
-      "attendance.manage",
-      "suppliers.manage",
-      "promotions.manage",
-      "sales.review",
-      "attendance.approve",
-      "dailyReports.review",
-    ],
+    permissions: grant(
+      "dashboard", "shops", "sales", "reviewSales", "reviewDailyReports", "stock", "suppliers", "expenses",
+      "staff", "attendance", "approveAttendance", "promotions", "property", "reports",
+    ),
   },
   {
     id: "role-branch-manager",
     name: "Branch Manager",
     description: "Runs one shop: sales, stock, attendance and daily reports.",
     system: true,
-    permissions: [
-      "dashboard.view",
-      "sales.manage",
-      "stock.manage",
-      "expenses.manage",
-      "reports.view",
-      "attendance.manage",
-      "sales.review",
-      "attendance.approve",
-      "dailyReports.review",
-    ],
+    permissions: grant(
+      "dashboard", "sales", "reviewSales", "reviewDailyReports", "stock", "expenses",
+      "attendance", "approveAttendance", "property", "reports",
+    ),
   },
   {
     id: "role-accountant",
     name: "Accountant",
     description: "Expenses and financial reports.",
     system: true,
-    permissions: ["dashboard.view", "expenses.manage", "reports.view"],
+    permissions: grant("dashboard", "expenses", "reports"),
   },
   {
     id: "role-stock-manager",
     name: "Stock Manager",
     description: "Products, stock levels and suppliers.",
     system: true,
-    permissions: ["dashboard.view", "stock.manage", "reports.view", "suppliers.manage"],
+    permissions: grant("dashboard", "stock", "suppliers", "reports"),
   },
   {
     id: "role-hr-manager",
     name: "HR Manager",
     description: "Staff records, attendance and rota.",
     system: true,
-    permissions: ["dashboard.view", "reports.view", "staff.manage", "attendance.manage", "attendance.approve"],
+    permissions: grant("dashboard", "staff", "attendance", "approveAttendance", "reports"),
   },
   {
     id: "role-employee",
@@ -121,6 +129,14 @@ const store = globalThis as typeof globalThis & {
   __retailcoreMockUsers?: AppUser[];
   __retailcoreMockAudit?: AuditEntry[];
 };
+// When the permission catalog changes (keys added or removed), roles kept in memory are replaced with the
+// current defaults, so new boxes start ticked the way the built-in roles intend.
+const catalog = ALL_PERMISSIONS.join("|");
+const meta = globalThis as typeof globalThis & { __retailcoreRolesCatalog?: string };
+if (meta.__retailcoreRolesCatalog !== catalog) {
+  store.__retailcoreMockRoles = undefined;
+  meta.__retailcoreRolesCatalog = catalog;
+}
 export const mockRoles: Role[] = (store.__retailcoreMockRoles ??= roles);
 export const mockUsers: AppUser[] = (store.__retailcoreMockUsers ??= users);
 export const mockAudit: AuditEntry[] = (store.__retailcoreMockAudit ??= audit);

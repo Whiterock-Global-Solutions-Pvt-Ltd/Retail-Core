@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import {
+  useApp,
   Button,
   CellStack,
   ConfirmDialog,
@@ -46,6 +47,7 @@ function useNow(): Date | null {
 // -------------------------------------------------------------------------
 
 export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
+  const allowed = useApp().access("shops");
   const router = useRouter();
   const now = useNow();
   const [rows, setRows] = useState(initialRows);
@@ -185,9 +187,11 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
                 setPage(1);
               }}
               actions={
-              <Button href="/shops/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-                Add new shop
-              </Button>
+              allowed.add && (
+                <Button href="/shops/new" icon={<Plus className="size-4" aria-hidden="true" />}>
+                  Add new shop
+                </Button>
+              )
             }
             />
           </>
@@ -196,13 +200,19 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
           actions={(r) => (
             <div className="inline-flex gap-1.5">
               {/*<IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/shops/${r.id}`)} /> */}
-              <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/shops/${r.id}/edit`)} />
-              <IconButton
-                label={r.status === "Active" ? `Deactivate ${r.name}` : `Activate ${r.name}`}
-                icon={<Power className="size-4" />}
-                onClick={() => setToToggle(r)}
-              />
-              <IconButton label={`Delete ${r.name}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(r)} />
+              {allowed.edit && (
+                <>
+                  <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/shops/${r.id}/edit`)} />
+                  <IconButton
+                    label={r.status === "Active" ? `Deactivate ${r.name}` : `Activate ${r.name}`}
+                    icon={<Power className="size-4" />}
+                    onClick={() => setToToggle(r)}
+                  />
+                </>
+              )}
+              {allowed.delete && (
+                <IconButton label={`Delete ${r.name}`} tone="danger" icon={<Trash2 className="size-4" />} onClick={() => setToDelete(r)} />
+              )}
             </div>
           )}
           footer={<Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} noun="shops" onPageChange={setPage} />}

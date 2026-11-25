@@ -60,6 +60,7 @@ import type { DailyReport, ReportStatus } from "@/types/index";
 import { CashDifference, ReportStatusBadge } from "./ReportBits";
 import { DeleteReportButton } from "./ReportActions";
 
+import { useApp } from "@/components/providers/AppProvider";
 interface Filters {
   shopId: string;
   range: string;
@@ -259,17 +260,18 @@ export function ReportTable({
 }
 
 function ReportRowActions({ r }: { r: DailyReport }) {
+  const allowed = useApp().access("sales.dailyReports");
   return (
     <>
       <IconLink href={`/sales/daily-reports/${r.id}`} label={`View ${r.id}`}>
         <EyeIcon />
       </IconLink>
-      {canEditReport(r) && (
+      {allowed.edit && canEditReport(r) && (
         <IconLink href={`/sales/daily-reports/${r.id}/edit`} label={`Edit ${r.id}`}>
           <PencilIcon />
         </IconLink>
       )}
-      <DeleteReportButton id={r.id} status={r.status} />
+      {allowed.delete && <DeleteReportButton id={r.id} status={r.status} />}
     </>
   );
 }

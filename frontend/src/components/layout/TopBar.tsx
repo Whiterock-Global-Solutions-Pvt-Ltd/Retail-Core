@@ -41,7 +41,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
           <DashboardShopFilter />
         </Suspense>
 
-        {can("manage_stock") && <StockWarning notifications={notifications} />}
+        {can("stock.products.view") && <StockWarning notifications={notifications} />}
 
         <NotificationMenu notifications={notifications} />
 

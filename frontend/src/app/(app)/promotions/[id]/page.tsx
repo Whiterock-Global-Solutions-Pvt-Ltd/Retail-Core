@@ -22,6 +22,7 @@ import {
 import { formatDateTime, formatMoney, formatQty } from "@/lib/stock";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
+import { Can } from "@/components/providers/AppProvider";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -65,9 +66,13 @@ async function PromotionPageContent({ params }: Props) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <PromotionStatusButton id={promotion.id} status={promotion.status} />
-          <Button href={`/promotions/${promotion.id}/edit`}>Edit</Button>
-          <DeletePromotionButton id={promotion.id} name={promotion.name} uses={uses} variant="button" redirectTo="/promotions" />
+          <Can area="promotions.list" action="edit">
+            <PromotionStatusButton id={promotion.id} status={promotion.status} />
+            <Button href={`/promotions/${promotion.id}/edit`}>Edit</Button>
+          </Can>
+          <Can area="promotions.list" action="delete">
+            <DeletePromotionButton id={promotion.id} name={promotion.name} uses={uses} variant="button" redirectTo="/promotions" />
+          </Can>
         </div>
       </header>
       <PromotionNav />

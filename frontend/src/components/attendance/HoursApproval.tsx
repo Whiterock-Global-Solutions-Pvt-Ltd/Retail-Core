@@ -35,7 +35,7 @@ import { AttendanceTabs } from "./AttendanceTabs";
 
 export function HoursApproval({ employees, initialRecords }: { employees: Employee[]; initialRecords: AttendanceRecord[] }) {
   const { businessId, shopId, shops, user, can } = useApp();
-  const canApprove = can("approve_attendance");
+  const canApprove = can("attendance.approvals.approve");
 
   const [records, setRecords] = useState(initialRecords);
   const [filters, setFilters] = useState<Record<string, string>>({ shop: "all", approval: "Pending" });

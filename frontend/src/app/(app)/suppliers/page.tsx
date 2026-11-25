@@ -7,6 +7,7 @@ import { getSuppliers } from "@/lib/suppliers/data";
 import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 import { SupplierTable } from "@/components/suppliers/SupplierTable";
 
+import { Can } from "@/components/providers/AppProvider";
 export const metadata: Metadata = { title: "Suppliers" };
 
 export default function SuppliersPage() {
@@ -14,9 +15,11 @@ export default function SuppliersPage() {
     <>
       <SupplierTabs
         actions={
-          <Button href="/suppliers/new" icon={<Plus className="size-4" aria-hidden="true" />}>
-            Add supplier
-          </Button>
+          <Can area="suppliers.list" action="add">
+            <Button href="/suppliers/new" icon={<Plus className="size-4" aria-hidden="true" />}>
+              Add supplier
+            </Button>
+          </Can>
         }
       />
       <Suspense fallback={<TableSkeleton />}>

@@ -142,21 +142,21 @@ export const NOTIFICATION_OPTIONS: {
     key: "dailyReportSubmitted",
     label: "Daily report submitted",
     hint: "When a shop submits its end-of-day report for review",
-    needs: "dailyReports.review",
+    needs: "sales.review.approve",
   },
   {
     key: "salesToReview",
     label: "Sales to review",
     hint: "When saved sales are waiting for a review, or someone mentions you on a sale",
-    needs: "sales.review",
+    needs: "sales.records.approve",
   },
   {
     key: "largeCashDifference",
     label: "Large cash difference",
     hint: "When a daily report's cash difference is over the limit",
-    needs: "dailyReports.review",
+    needs: "sales.review.approve",
   },
-  { key: "lowStock", label: "Low stock", hint: "When a product falls below its reorder level", needs: "stock.manage" },
+  { key: "lowStock", label: "Low stock", hint: "When a product falls below its reorder level", needs: "stock.products.view" },
   { key: "weeklySummary", label: "Weekly summary", hint: "Sales and expenses for the week, every Monday morning" },
 ];
 

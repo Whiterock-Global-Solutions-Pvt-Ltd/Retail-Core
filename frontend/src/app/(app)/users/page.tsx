@@ -13,11 +13,11 @@ export const metadata: Metadata = { title: "Users & roles" };
 async function UsersPageContent({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const { role } = await searchParams;
   const [users, roles] = await Promise.all([getUsers(), getRoles()]);
-  const canManage = can(mockUser, "users.manage");
+  const canManage = can(mockUser, "users.users.edit");
 
   return (
     <>
-      <UsersNav current="users" actions={canManage ? <Button href="/users/new">+ Add user</Button> : undefined} />
+      <UsersNav current="users" actions={can(mockUser, "users.users.add") ? <Button href="/users/new">+ Add user</Button> : undefined} />
       <UserTable
         users={users}
         roles={roles}

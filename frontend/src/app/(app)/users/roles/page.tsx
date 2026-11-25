@@ -15,15 +15,24 @@ async function RolesPageContent() {
   const [roles, users] = await Promise.all([getRoles(), getUsers()]);
   const userCounts: Record<string, number> = {};
   for (const u of users) userCounts[u.roleId] = (userCounts[u.roleId] ?? 0) + 1;
-  const canManage = can(mockUser, "roles.manage");
+  const canManage = can(mockUser, "users.roles.edit");
 
   return (
     <>
-      <UsersNav current="roles" />
-      {canManage || can(mockUser, "users.manage") ? (
-        <PermissionMatrix roles={roles} userCounts={userCounts} canManage={canManage} />
+      {/* The matrix draws the tabs itself, so its Save / Add buttons can sit on the tab row */}
+      {can(mockUser, "users.roles.view") ? (
+        <PermissionMatrix
+          roles={roles}
+          userCounts={userCounts}
+          canManage={canManage}
+          canAdd={can(mockUser, "users.roles.add")}
+          canDelete={can(mockUser, "users.roles.delete")}
+        />
       ) : (
-        <NoPermission what="see roles" />
+        <>
+          <UsersNav current="roles" />
+          <NoPermission what="see roles" />
+        </>
       )}
     </>
   );

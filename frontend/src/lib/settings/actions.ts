@@ -44,7 +44,7 @@ async function log(entry: Omit<AuditEntry, "id" | "at" | "userId" | "userName" |
 
 export async function saveSettings(input: SystemSettings): Promise<ActionResult> {
   // Django: PUT /api/settings/
-  if (!can(actor(), "settings.manage")) return fail("You don't have permission to change system settings.");
+  if (!can(actor(), "settings.edit")) return fail("You don't have permission to change system settings.");
   const next = cleanSettings(input);
   const errors = checkSettings(next);
   const first = Object.values(errors)[0];

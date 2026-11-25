@@ -25,6 +25,7 @@ import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
 import { PurchaseDrawer } from "@/components/suppliers/PurchaseDrawer";
 import { SupplierTabs } from "@/components/suppliers/SupplierTabs";
 
+import { useApp } from "@/components/providers/AppProvider";
 const PAGE_SIZE = 10;
 const EMPTY: Record<string, string> = { supplier: "all", shop: "all", status: "all", delivery: "all" };
 
@@ -210,20 +211,25 @@ export function PurchasesView({
     router.refresh();
   };
 
+  const { access } = useApp();
+  const allowed = access("suppliers.purchases");
+  const canPay = access("suppliers.payments").add;
   return (
     <>
       {showNewButton && (
         <SupplierTabs
           actions={
-            <Button
-              icon={<Plus className="size-4" aria-hidden="true" />}
-              onClick={() => {
-                setFlash(null);
-                setCreating(true);
-              }}
-            >
-              New purchase
-            </Button>
+            allowed.add && (
+              <Button
+                icon={<Plus className="size-4" aria-hidden="true" />}
+                onClick={() => {
+                  setFlash(null);
+                  setCreating(true);
+                }}
+              >
+                New purchase
+              </Button>
+            )
           }
         />
       )}
@@ -257,14 +263,14 @@ export function PurchasesView({
         }
         actions={(p) => (
           <div className="inline-flex gap-1.5">
-            {!isReceived(p) && (
+            {allowed.edit && !isReceived(p) && (
               <IconButton
                 label={`Mark ${p.id} as received`}
                 icon={<PackageCheck className="size-4" />}
                 onClick={() => setReceiving(p)}
               />
             )}
-            {balanceOf(p) > 0 && (
+            {canPay && balanceOf(p) > 0 && (
               <IconButton
                 label={`Record payment for ${p.id}`}
                 icon={<Wallet className="size-4" />}

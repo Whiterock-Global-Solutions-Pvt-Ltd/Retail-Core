@@ -13,6 +13,12 @@ import { formatDay } from "@/lib/utils/dates";
 import { ALL_SCOPE, type Scope } from "@/lib/scope";
 import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 import type { Permission } from "@/types";
+import { firstVisibleHref } from "@/lib/access";
+import { getCalendarEvents } from "@/lib/dashboard/calendar";
+import { getMyNotes } from "@/lib/dashboard/notes";
+import { CalendarCard } from "@/components/dashboard/CalendarCard";
+import { NotesCard } from "@/components/dashboard/NotesCard";
+import { DashboardGrid, type DashboardCardDef } from "@/components/dashboard/DashboardGrid";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -35,10 +41,9 @@ function greeting() {
 }
 
 /**
- * One-screen dashboard. On desktop (xl and up) it fills the window below the top bar:
- *   row 1: Sales summary | Shops
- *   row 2: Needs attention | Module summary   (these two scroll inside if the window is short)
- * On smaller screens the panels simply stack.
+ * Dashboard: the cards the role may see (Roles & permissions › Dashboard), on a 12-column grid.
+ * Default layout: Sales summary | Shops, My notes | Module summary, Calendar | Needs attention.
+ * Each user can rearrange, resize and hide cards with "Customize" (see DashboardGrid).
  */
 async function DashboardContent({ searchParams }: Props) {
   // TODO: replace mockUser / mockShops / mockBusinesses with the signed-in user and their shops from the API.
@@ -50,49 +55,103 @@ async function DashboardContent({ searchParams }: Props) {
   const d = await buildDashboard(user, scope, mockShops, mockBusinesses);
   const can = (p?: Permission) => !p || user.permissions === "*" || user.permissions.includes(p);
 
+  // Which dashboard cards this role sees (Roles & permissions › Dashboard)
+  const showSales = can("dashboard.sales.view") && can("sales.records.view");
+  const showShops = can("dashboard.shops.view");
+  const showAttention = can("dashboard.attention.view");
+  const showModules = can("dashboard.modules.view");
+  const showCalendar = can("dashboard.calendar.view");
+  const showNotes = can("dashboard.notes.view");
+  const [events, notes] = await Promise.all([
+    showCalendar ? getCalendarEvents(user, scope, mockShops) : [],
+    showNotes ? getMyNotes() : [],
+  ]);
   const shop = picked?.name ?? "All shops";
   const latest = formatDay(d.latestDay);
 
-  return (
-    // 94px = top bar's top gap (8) + top bar (~66) + the main area's top padding (12)
-    // + what's left of its bottom padding (24 − 24 = 0) + 8px spare.
-    <div className="flex flex-col gap-4 xl:-mb-6 xl:h-[calc(100dvh-94px)] xl:min-h-[600px]">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[13px] text-muted">
-            {greeting()}, {user.fullName.split(" ")[0]} · {shop} · figures up to{" "}
-            <strong className="font-semibold text-ink-2">{latest}</strong>, the latest day with sales entered
-          </p>
-        </div>
-      </header>
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {can("manage_sales") && (
-          <Panel
-            title="Sales summary"
-            subtitle="LKR · saved records only"
-            link={{ href: "/reports/daily-sales", label: "Daily sales report" }}
-          >
-            <SalesSummary periods={d.sales} />
-          </Panel>
-        )}
-        <Panel
-          title="Shops"
-          subtitle={`sales this month · report for ${latest}`}
-          link={{ href: "/reports/shop-comparison", label: "Shop comparison" }}
-        >
+  // Each card the role may see, with its default size (Customize lets each user change order, size and visibility)
+  const cards: DashboardCardDef[] = [];
+  if (showSales)
+    cards.push({
+      id: "sales",
+      title: "Sales summary",
+      width: 7,
+      height: "auto",
+      node: (
+        <Panel title="Sales summary" subtitle="LKR · saved records only" link={{ href: "/reports/daily-sales", label: "Daily sales report" }} className="h-full">
+          <SalesSummary periods={d.sales} />
+        </Panel>
+      ),
+    });
+  if (showShops)
+    cards.push({
+      id: "shops",
+      title: "Shops",
+      width: 5,
+      height: "auto",
+      node: (
+        <Panel title="Shops" subtitle={`sales this month · report for ${latest}`} link={{ href: "/reports/shop-comparison", label: "Shop comparison" }} className="h-full">
           <ShopTable shops={d.shops} />
         </Panel>
-      </div>
+      ),
+    });
+  if (showNotes)
+    cards.push({
+      id: "notes",
+      title: "My notes",
+      width: 5,
+      height: "m",
+      node: (
+        // Draws its own panel, with "Add note" in the title row
+        <NotesCard initialNotes={notes} />
+      ),
+    });
+  if (showModules)
+    cards.push({
+      id: "modules",
+      title: "Module summary",
+      width: 7,
+      height: "m",
+      node: (
+        <Panel title="Module summary" className="h-full">
+          <ModuleSummaryList modules={d.modules} linkFor={(item) => firstVisibleHref(user.permissions, item.href)} />
+        </Panel>
+      ),
+    });
+  if (showCalendar)
+    cards.push({
+      id: "calendar",
+      title: "Calendar",
+      width: 7,
+      height: "auto",
+      node: (
+        <Panel title="Calendar" subtitle="leave, licences, pick-ups, promotions, payments" className="h-full">
+          <CalendarCard events={events} />
+        </Panel>
+      ),
+    });
 
-      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Panel title="Needs attention" subtitle={`${d.attention.length} item${d.attention.length === 1 ? "" : "s"}`}>
+  if (showAttention)
+    cards.push({
+      id: "attention",
+      title: "Needs attention",
+      width: 5,
+      height: "m",
+      node: (
+        <Panel title="Needs attention" subtitle={`${d.attention.length} item${d.attention.length === 1 ? "" : "s"}`} className="h-full">
           <AttentionList items={d.attention} />
         </Panel>
-        <Panel title="Module summary">
-          <ModuleSummaryList modules={d.modules} allowed={(item) => can(item.permission)} />
-        </Panel>
-      </div>
-    </div>
+      ),
+    });
+  return (
+    <DashboardGrid
+      cards={cards}
+      intro={
+        <p className="m-0 text-[13px] text-muted">
+          {greeting()}, {user.fullName.split(" ")[0]} · {shop} · figures up to{" "}
+          <strong className="font-semibold text-ink-2">{latest}</strong>, the latest day with sales entered
+        </p>
+      }
+    />
   );
 }
