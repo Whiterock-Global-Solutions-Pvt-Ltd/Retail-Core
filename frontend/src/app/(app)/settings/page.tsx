@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 async function SettingsPageContent({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
-  const initialTab = SETTINGS_TABS.find((t) => t.id === tab)?.id ?? ("business" as SettingsTab);
+  const initialTab = SETTINGS_TABS.find((t) => t.id === tab)?.id ?? ("regional" as SettingsTab);
   const canEdit = can(mockUser, "settings.edit");
   // Admins who manage users may look at the settings, but only "Manage System Settings" can change them.
   if (!canEdit && !can(mockUser, "settings.view")) return <NoPermission what="see system settings" />;

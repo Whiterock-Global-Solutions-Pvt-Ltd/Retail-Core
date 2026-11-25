@@ -1,12 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { LogoMark } from "@/components/ui/Logo";
 /*
  * Shared look for the sign-in pages: full-screen photo, maroon tint, frosted glass card.
- * Background: public/login-bg.jpg (supermarket aisle, Unsplash licence: free to use).
+ * Background: a plain maroon gradient. The login page shows public/login-art.svg (flat illustration drawn for this app).
  * Swap the file for a photo of your own shop to personalise it.
  */
 
@@ -20,6 +20,7 @@ const ASIDE_FROM = {
  * Photo background with the logo bar on top. `aside` sits on the left on wide screens; the card goes on the right.
  * `asideFrom`: screen size where the aside appears (use "xl" when the card is wide).
  * `compact`: fit exactly one screen on laptops and up (no footer, tighter spacing; the card scrolls inside if it must).
+ * `blurredArt`: show the animated shop illustration large and softly blurred behind the page (for screens without the clear one).
  */
 export function AuthPhotoShell({
   aside,
@@ -27,26 +28,36 @@ export function AuthPhotoShell({
   topLink,
   asideFrom = "lg",
   compact = false,
+  blurredArt = false,
 }: {
   aside?: ReactNode;
   children: ReactNode;
   topLink?: ReactNode;
   asideFrom?: "lg" | "xl";
   compact?: boolean;
+  blurredArt?: boolean;
 }) {
   const bp = ASIDE_FROM[asideFrom];
   return (
     <div className={cn("relative isolate flex min-h-screen overflow-hidden bg-sidebar text-white", compact && "lg:h-dvh lg:min-h-0")}>
-      <Image src="/login-bg.jpg" alt="" fill priority sizes="100vw" className="-z-20 object-cover" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-r from-sidebar/95 via-sidebar/80 to-sidebar-2/60" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-sidebar/80 via-transparent to-sidebar/40" />
+      {/* Solid brand background: a smooth maroon gradient with one soft gold glow (the picture sits on the login page itself) */}
+      <div aria-hidden="true" className="absolute inset-0 -z-20 bg-gradient-to-br from-sidebar via-sidebar to-sidebar-2" />
+      <div aria-hidden="true" className="absolute -right-40 -top-40 -z-10 size-[640px] rounded-full bg-brand-2/10 blur-3xl" />
+      {blurredArt && (
+        // The same animated illustration as the login page, large and soft: colour and gentle movement, no detail
+        // eslint-disable-next-line @next/next/no-img-element -- a local animated SVG; next/image adds nothing here
+        <img
+          src="/login-art.svg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -z-10 w-[min(1500px,115vw)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25 blur-3xl"
+        />
+      )}
 
       <div className={cn("mx-auto flex w-full max-w-7xl flex-col px-5 sm:px-10", compact ? "min-h-0 py-4 sm:py-5" : "py-6 sm:py-8")}>
         <header className="flex shrink-0 items-center justify-between">
           <Link href="/login" className="flex items-center gap-2.5 text-white no-underline">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-sidebar-accent to-brand-5 text-lg font-bold text-sidebar shadow-lg shadow-black/30">
-              R
-            </span>
+            <LogoMark className="size-10" />
             <span className="text-xl font-bold tracking-tight">RetailCore</span>
           </Link>
           {topLink}

@@ -134,7 +134,7 @@ export default function SetupPage() {
   /* ---------- Finished ---------- */
   if (createdEmail) {
     return (
-      <AuthPhotoShell>
+      <AuthPhotoShell blurredArt>
         <GlassCard className="max-w-lg text-center">
           <span className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-gradient-to-br from-sidebar-accent to-brand-5 text-sidebar shadow-lg shadow-black/30">
             <PartyPopper className="size-8" aria-hidden="true" />
@@ -169,6 +169,7 @@ export default function SetupPage() {
   /* ---------- Wizard ---------- */
   return (
     <AuthPhotoShell
+      blurredArt
       compact
       asideFrom="xl"
       topLink={<GlassPillLink href="/login">Already set up? Sign in</GlassPillLink>}

@@ -10,11 +10,6 @@ function formatLKR(value: number): string {
 }
 
 export const DEFAULT_SETTINGS: SystemSettings = {
-  companyName: "RetailCore Holdings (Pvt) Ltd",
-  companyEmail: "admin@retailcore.lk",
-  companyPhone: "011 234 5678",
-  companyAddress: "No. 42, Galle Road, Colombo 03",
-  registrationNo: "PV 00123456",
   timeZone: "Asia/Colombo",
   dateFormat: "DD MMM YYYY",
   weekStart: "Monday",
@@ -64,11 +59,6 @@ export const NUMBER_LIMITS: Partial<
 
 /** Labels for the audit log and the form. */
 export const SETTING_LABELS: Record<SettingKey, string> = {
-  companyName: "Company name",
-  companyEmail: "Company email",
-  companyPhone: "Company phone",
-  companyAddress: "Address",
-  registrationNo: "Business registration no.",
   timeZone: "Time zone",
   dateFormat: "Date format",
   weekStart: "Week starts on",
@@ -102,9 +92,6 @@ export type SettingErrors = Partial<Record<SettingKey, string>>;
 
 export function checkSettings(s: SystemSettings): SettingErrors {
   const e: SettingErrors = {};
-  if (s.companyName.trim().length < 2) e.companyName = "Enter the company name.";
-  if (s.companyEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.companyEmail.trim()))
-    e.companyEmail = "Enter a valid email address.";
   if (!TIME_ZONES.includes(s.timeZone)) e.timeZone = "Choose a time zone.";
   if (!DATE_FORMATS.some((f) => f.value === s.dateFormat)) e.dateFormat = "Choose a date format.";
   if (!WEEK_STARTS.includes(s.weekStart)) e.weekStart = "Choose a day.";
@@ -122,11 +109,6 @@ export function checkSettings(s: SystemSettings): SettingErrors {
 export function cleanSettings(s: SystemSettings): SystemSettings {
   return {
     ...s,
-    companyName: s.companyName.trim(),
-    companyEmail: s.companyEmail.trim().toLowerCase(),
-    companyPhone: s.companyPhone.trim(),
-    companyAddress: s.companyAddress.trim(),
-    registrationNo: s.registrationNo.trim(),
     emailSenderName: s.emailSenderName.trim(),
   };
 }
@@ -162,11 +144,6 @@ export const NOTIFICATION_OPTIONS: {
 
 /** The tabs, and which settings live on each (for the unsaved-change dots and error jumps). */
 export const SETTINGS_TABS = [
-  {
-    id: "business",
-    label: "Business",
-    fields: ["companyName", "companyEmail", "companyPhone", "companyAddress", "registrationNo"],
-  },
   { id: "regional", label: "Regional", fields: ["timeZone", "dateFormat", "weekStart"] },
   {
     id: "approvals",

@@ -46,7 +46,7 @@ function FormSection({
 export function SettingsForm({
   settings,
   canEdit,
-  initialTab = "business",
+  initialTab = "regional",
 }: {
   settings: SystemSettings;
   canEdit: boolean;
@@ -86,7 +86,7 @@ export function SettingsForm({
     setMessage(null);
   };
   const text = (
-    key: "companyName" | "companyEmail" | "companyPhone" | "companyAddress" | "registrationNo" | "emailSenderName",
+    key: "emailSenderName",
   ) => ({
     value: form[key],
     disabled: !canEdit,
@@ -180,26 +180,6 @@ export function SettingsForm({
             You can view these settings. Only users with “Manage System Settings” can change them.
           </p>
         )}
-
-        <div id="panel-business" role="tabpanel" aria-labelledby="tab-business" hidden={tab !== "business"}>
-          <FormSection title="Business details" description="Shown on printed reports and in emails.">
-            <Field label={SETTING_LABELS.companyName} error={shown.companyName}>
-              <input {...text("companyName")} />
-            </Field>
-            <Field label={SETTING_LABELS.registrationNo}>
-              <input {...text("registrationNo")} />
-            </Field>
-            <Field label={SETTING_LABELS.companyEmail} error={shown.companyEmail}>
-              <input type="email" {...text("companyEmail")} />
-            </Field>
-            <Field label={SETTING_LABELS.companyPhone}>
-              <input type="tel" {...text("companyPhone")} />
-            </Field>
-            <Field label={SETTING_LABELS.companyAddress} className="col-span-full">
-              <input {...text("companyAddress")} />
-            </Field>
-          </FormSection>
-        </div>
 
         <div id="panel-regional" role="tabpanel" aria-labelledby="tab-regional" hidden={tab !== "regional"}>
           <FormSection title="Regional">

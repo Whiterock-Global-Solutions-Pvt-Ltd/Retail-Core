@@ -4,7 +4,6 @@ import { ALL_PERMISSIONS } from "@/lib/access";
 import { AccessSummary } from "@/components/users/AccessSummary";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { ProfileDetailsForm, PasswordForm, PreferencesForm } from "@/components/settings/ProfileForms";
 import { Detail } from "@/components/users/UserBits";
@@ -41,8 +40,6 @@ async function ProfilePageContent() {
 
   return (
     <>
-      <PageHeader title="My profile" back={{ href: "/dashboard", label: "Back to dashboard" }} />
-
       <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
         <span
           aria-hidden="true"

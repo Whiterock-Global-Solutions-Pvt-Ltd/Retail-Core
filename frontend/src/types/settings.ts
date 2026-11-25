@@ -3,13 +3,6 @@ export type WeekStart = "Monday" | "Sunday";
 
 /** System-wide settings. One copy for the whole organisation. */
 export interface SystemSettings {
-  // Business details (shown on printed reports and emails)
-  companyName: string;
-  companyEmail: string;
-  companyPhone: string;
-  companyAddress: string;
-  registrationNo: string;
-
   // Regional
   timeZone: string;
   dateFormat: DateFormat;

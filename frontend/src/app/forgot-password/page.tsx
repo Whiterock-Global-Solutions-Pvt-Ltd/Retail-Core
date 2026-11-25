@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthPhotoShell>
+    <AuthPhotoShell blurredArt>
       <GlassCard>
         <span className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-sidebar-accent/15 text-sidebar-accent">
           {sent ? <ShieldCheck className="size-6" aria-hidden="true" /> : <KeyRound className="size-6" aria-hidden="true" />}

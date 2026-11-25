@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/components/providers/AppProvider";
 import { NAV_GROUPS, filterNav } from "@/components/layout/navigation";
 
+import { LogoMark } from "@/components/ui/Logo";
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
@@ -36,9 +37,7 @@ export function Sidebar({ open, onClose, collapsed = false, onToggleCollapsed }:
       >
         <div className={cn("flex items-center justify-between px-3 pb-4", collapsed && "lg:flex-col lg:gap-3 lg:px-0")}>
           <Link href="/dashboard" className="flex items-center gap-2.5" title="RetailCore">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sidebar-accent to-brand-5 text-base font-bold text-sidebar shadow-md shadow-black/30">
-              R
-            </span>
+            <LogoMark className="size-9" />
             <span className={cn("text-lg font-bold tracking-tight text-white", collapsed && "lg:hidden")}>RetailCore</span>
           </Link>
           <button

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { BarChart3, Boxes, Eye, EyeOff, Lock, ShieldCheck, ShoppingCart, User, Users } from "lucide-react";
+import { Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
 import { resetAttentionDialog } from "@/components/layout/AttentionDialog";
 import {
   AuthPhotoShell,
@@ -14,13 +14,6 @@ import {
   GoldButton,
   glassInputClass,
 } from "@/components/auth/AuthGlass";
-
-const FEATURES = [
-  { icon: ShoppingCart, label: "Sales" },
-  { icon: Boxes, label: "Stock" },
-  { icon: Users, label: "Staff" },
-  { icon: BarChart3, label: "Reports" },
-];
 
 /** Full-screen photo sign-in. Look and background are shared with Forgot password (components/auth/AuthGlass). */
 export default function LoginPage() {
@@ -49,30 +42,13 @@ export default function LoginPage() {
       topLink={<GlassPillLink href="/setup">First time? Set up</GlassPillLink>}
       aside={
         <>
-          <span className="w-fit rounded-full border border-sidebar-accent/40 bg-sidebar-accent/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-sidebar-accent">
-            Retail management
-          </span>
-          <h1 className="text-5xl font-bold leading-[1.1] tracking-tight xl:text-6xl">
-            Every business,
-            <br />
-            every branch,
-            <br />
+          {/* Flat illustration drawn for RetailCore: an online shop on a laptop. No frame, it sits on the background. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- a local SVG; next/image adds nothing here */}
+          <img src="/login-art.svg" alt="" width={815} height={590} className="h-auto w-full max-w-md" />
+          <h1 className="text-4xl font-bold leading-[1.15] tracking-tight xl:text-5xl">
+            Every Business in,{" "}
             <span className="bg-gradient-to-r from-sidebar-accent via-brand-5 to-brand-2 bg-clip-text text-transparent">one place.</span>
           </h1>
-          <p className="max-w-md text-lg leading-relaxed text-white/75">
-            Sales, stock, expenses, staff and reports across all your shops, with access set by role.
-          </p>
-          <ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">
-            {FEATURES.map(({ icon: Icon, label }) => (
-              <li
-                key={label}
-                className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-sm font-medium backdrop-blur-md"
-              >
-                <Icon className="size-4 text-sidebar-accent" aria-hidden="true" />
-                {label}
-              </li>
-            ))}
-          </ul>
         </>
       }
     >
