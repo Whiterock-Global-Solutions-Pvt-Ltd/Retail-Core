@@ -38,9 +38,13 @@ function buildLookup(businesses: Business[], shops: Shop[]) {
 }
 import {
   DATE_RANGES,
+  EXTRA_FIELDS,
+  EXTRA_GROUPS,
   REPORT_PAGE_SIZE,
   REPORT_STATUSES,
   canEditReport,
+  emptyExtras,
+  formatTime,
   rangeBounds,
   reportFigures,
 } from "@/lib/reports";
@@ -48,11 +52,9 @@ import {
   EmptyRow,
   EyeIcon,
   FilterSelect,
-  HeadRow,
   IconLink,
   Pager,
   PencilIcon,
-  Th,
   paginate,
 } from "@/components/stock/table-parts";
 import type { Business, Shop } from "@/types";
@@ -61,6 +63,34 @@ import { CashDifference, ReportStatusBadge } from "./ReportBits";
 import { DeleteReportButton } from "./ReportActions";
 
 import { useApp } from "@/components/providers/AppProvider";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+
+/** 1333.9 → "1,333.90"; 0 or missing → "" (blank cell, like the daily sheet) */
+const sheetMoney = (n: number | undefined) =>
+  n ? new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) : "";
+const sheetCount = (n: number | undefined) => (n ? String(n) : "");
+
+/** "2026-11-25" → "25.11.2026 WEDNESDAY" */
+function sheetDate(date: string) {
+  const [y, m, d] = date.split("-");
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+  return `${d}.${m}.${y} ${day.toUpperCase()}`;
+}
+
+/** Spreadsheet-style difference: "Short 4.48", "Extra 1.31", "0" */
+function SheetDifference({ value }: { value: number }) {
+  if (value === 0) return <span className="text-muted">0</span>;
+  const amount = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
+  return (
+    <span className={cn("font-semibold", value < 0 ? "text-red-700" : "text-amber-700")}>
+      {value < 0 ? "Short" : "Extra"} {amount}
+    </span>
+  );
+}
+
+const cell = "whitespace-nowrap border-l border-gray-100 px-2 py-1.5 text-right";
+const headCell = "whitespace-nowrap border-l border-gray-200 px-2 py-2 text-right font-semibold";
 interface Filters {
   shopId: string;
   range: string;
@@ -103,7 +133,7 @@ export function ReportTable({
 
   const exportRows = () =>
     downloadCsv(`daily-reports-${today}.csv`, [
-      ["Report ID", "Date", "Business", "Shop", "Prepared by", "Opening cash", "Cash sales", "Card sales", "Other sales", "Total sales", "Expenses", "Expected cash", "Closing cash", "Cash difference", "Status", "Reviewed by", "Review comment"],
+      ["Report ID", "Date", "Business", "Shop", "Prepared by", "Opening cash", "Cash sales", "Card sales", "Other sales", "Total sales", "Expenses", "Expected cash", "Closing cash", "Cash difference", ...EXTRA_FIELDS.map((x) => x.label), "Opening time", "Closing time", "Status", "Reviewed by", "Review comment"],
       ...filtered.map((r) => {
         const f = reportFigures(r);
         return [
@@ -121,6 +151,9 @@ export function ReportTable({
           f.expectedCash,
           r.closingCash,
           f.difference,
+          ...EXTRA_FIELDS.map((x) => (r.extras ?? emptyExtras())[x.key]),
+          r.extras?.openingTime ?? "",
+          r.extras?.closingTime ?? "",
           r.status,
           r.review?.by ?? "",
           r.review?.comment ?? "",
@@ -165,50 +198,79 @@ export function ReportTable({
         </span>
       </div>
 
-      {/* Wide screens: compact table, related details stacked in one cell */}
-      <div className="hidden xl:block">
-        <table className="w-full border-collapse text-sm">
+      {/* Wider screens: the daily sheet — one row per shop, grouped by day */}
+      <div className="-mx-5 hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-[13px] tabular-nums">
           <thead>
-            <HeadRow>
-              <Th>Report / date</Th>
-              <Th>Business / Shop</Th>
-              <Th right>Total sales</Th>
-              <Th right>Expenses</Th>
-              <Th right>Cash difference</Th>
-              <Th>Status</Th>
-              <Th right>Actions</Th>
-            </HeadRow>
+            <tr className="bg-gray-50 text-[11px] uppercase tracking-wide text-muted">
+              <th scope="col" className="sticky left-0 z-10 bg-gray-50 px-3 py-2 text-left font-semibold">
+                Shop
+              </th>
+              <th scope="col" className={headCell}>Sales</th>
+              <th scope="col" className={headCell}>Cash</th>
+              <th scope="col" className={headCell}>Card</th>
+              <th scope="col" className={headCell}>Difference</th>
+              {EXTRA_GROUPS.flatMap((g) => g.fields).map((x) => (
+                <th key={x.key} scope="col" className={headCell}>
+                  {x.label}
+                </th>
+              ))}
+              <th scope="col" className={headCell}>Opening</th>
+              <th scope="col" className={headCell}>Closing</th>
+              <th scope="col" className={cn(headCell, "text-left")}>Status</th>
+              <th scope="col" className={headCell}>
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={7}>No daily reports match these filters.</EmptyRow>
+              <EmptyRow colSpan={EXTRA_FIELDS.length + 9}>No daily reports match these filters.</EmptyRow>
             ) : (
-              slice.map((r) => {
+              slice.map((r, i) => {
                 const f = reportFigures(r);
-                return (
-                  <tr key={r.id} className="border-t border-gray-100 align-top tabular-nums hover:bg-gray-50/50">
-                    <td className="whitespace-nowrap p-3.5">
-                      <p className="m-0 font-semibold">{r.id}</p>
-                      <p className="m-0 text-xs text-muted">{formatDate(r.date)}</p>
+                const x = r.extras ?? emptyExtras();
+                const newDay = i === 0 || slice[i - 1].date !== r.date;
+                return [
+                  newDay && (
+                    <tr key={`day-${r.date}`}>
+                      <th
+                        scope="colgroup"
+                        colSpan={EXTRA_FIELDS.length + 9}
+                        className="sticky left-0 border-t border-gray-200 bg-white px-3 pb-1.5 pt-3 text-left text-[13px] font-bold text-brand"
+                      >
+                        {sheetDate(r.date)}
+                      </th>
+                    </tr>
+                  ),
+                  <tr key={r.id} className="group border-t border-gray-100 hover:bg-gray-50">
+                    <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-semibold group-hover:bg-gray-50">
+                      <Link href={`/sales/daily-reports/${r.id}`} className="text-gray-900 no-underline hover:underline" title={`${r.id} · by ${r.preparedBy}`}>
+                        {lookup.shopLabel(r.shopId)}
+                      </Link>
+                      <span className="block text-[11px] font-normal text-muted">{r.id}</span>
+                    </th>
+                    <td className={cn(cell, "font-semibold")}>{sheetMoney(f.totalSales)}</td>
+                    <td className={cell}>{sheetMoney(r.cashSales)}</td>
+                    <td className={cell}>{sheetMoney(r.cardSales)}</td>
+                    <td className={cell}>
+                      <SheetDifference value={f.difference} />
                     </td>
-                    <td className="p-3.5">
-                      <p className="m-0">{lookup.shopLabel(r.shopId)}</p>
-                      <p className="m-0 text-xs text-muted">by {r.preparedBy}</p>
-                    </td>
-                    <td className="whitespace-nowrap p-3.5 text-right font-semibold">{formatLKR(f.totalSales)}</td>
-                    <td className="whitespace-nowrap p-3.5 text-right">{formatLKR(r.expenses)}</td>
-                    <td className="whitespace-nowrap p-3.5 text-right">
-                      <CashDifference value={f.difference} />
-                    </td>
-                    <td className="p-3.5">
+                    {EXTRA_FIELDS.map((e) => (
+                      <td key={e.key} className={cell}>
+                        {e.kind === "count" ? sheetCount(x[e.key]) : sheetMoney(x[e.key])}
+                      </td>
+                    ))}
+                    <td className={cell}>{x.openingTime ? formatTime(x.openingTime) : ""}</td>
+                    <td className={cell}>{x.closingTime ? formatTime(x.closingTime) : ""}</td>
+                    <td className={cn(cell, "text-left")}>
                       <ReportStatusBadge status={r.status} />
-                      {r.review?.by && <p className="m-0 mt-1 text-xs text-muted">by {r.review.by}</p>}
                     </td>
-                    <td className="whitespace-nowrap px-3.5 py-2 text-right">
+                    <td className={cn(cell, "py-1")}>
                       <ReportRowActions r={r} />
                     </td>
-                  </tr>
-                );
+                  </tr>,
+                ];
               })
             )}
           </tbody>
@@ -216,7 +278,7 @@ export function ReportTable({
       </div>
 
       {/* Narrower screens: one card per report */}
-      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 md:hidden">
         {slice.length === 0 ? (
           <li className="p-10 text-center text-sm text-muted">No daily reports match these filters.</li>
         ) : (
@@ -239,7 +301,8 @@ export function ReportTable({
                   <CardField label="Total sales">
                     <span className="font-semibold">{formatLKR(f.totalSales)}</span>
                   </CardField>
-                  <CardField label="Expenses">{formatLKR(r.expenses)}</CardField>
+                  <CardField label="Cash">{formatLKR(r.cashSales)}</CardField>
+                  <CardField label="Card">{formatLKR(r.cardSales)}</CardField>
                   <CardField label="Cash diff.">
                     <CashDifference value={f.difference} />
                   </CardField>

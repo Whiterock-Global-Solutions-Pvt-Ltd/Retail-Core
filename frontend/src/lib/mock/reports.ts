@@ -5,7 +5,8 @@
  * Kept on globalThis so pages and server actions share ONE copy in memory
  * (Next.js can bundle this file twice). Changes reset when the server restarts.
  */
-import type { DailyReport, ReportNotes } from "@/types/index";
+import type { DailyReport, ReportExtras, ReportNotes } from "@/types/index";
+import { emptyExtras } from "@/lib/reports";
 
 const notes = (n: Partial<ReportNotes> = {}): ReportNotes => ({
   stock: "",
@@ -30,6 +31,18 @@ const seed: DailyReport[] = [
   { id: "DR-2040", date: "2026-11-16", businessId: "b2", shopId: "SHP-COL-003", preparedBy: "Anushka R.", openingCash: 20000, cashSales: 84200, cardSales: 102300, otherSales: 8000, expenses: 12000, closingCash: 91700, notes: notes({ general: "LKR 500 short — refund given in cash, receipt attached.", customer: "Complaint about expired yoghurt, refunded." }), documentNames: ["refund-receipt.jpg"], status: "Reviewed", submittedAt: "2026-11-16T21:12:00+05:30", review: reviewed("2026-11-17T09:10:00+05:30", "Accepted — refund receipt checked."), createdAt: "2026-11-16T20:50:00+05:30" },
   { id: "DR-2041", date: "2026-11-16", businessId: "b1", shopId: "SHP-KAN-001", preparedBy: "Nimal P.", openingCash: 25000, cashSales: 112400, cardSales: 98600, otherSales: 12500, expenses: 48250, closingCash: 89150, notes: notes({ staff: "One cashier on sick leave." }), documentNames: ["z-report-16-11.pdf"], status: "Submitted", submittedAt: "2026-11-16T21:40:00+05:30", createdAt: "2026-11-16T21:10:00+05:30" },
 ];
+
+// Sample daily-sheet figures (hours, voids, bill payments, product sales) for some reports.
+const sampleExtras: Record<string, Partial<ReportExtras>> = {
+  "DR-2041": { openingTime: "05:16", closingTime: "22:01", voidsAmount: 47.55, voidsCount: 11, paypoint: 618.1, payzone: 592.07, sandwich: 25.42, dfs: 70.75 },
+  "DR-2040": { openingTime: "06:01", closingTime: "23:34", voidsAmount: 23.44, voidsCount: 15, paypoint: 195, payzone: 30, sandwich: 44.99, cake: 28.5 },
+  "DR-2039": { openingTime: "07:02", closingTime: "22:01", voidsAmount: 177.6, voidsCount: 14, paypoint: 121, payzone: 90, milk: 5.18, sandwich: 25.42, bestway: 124.75 },
+  "DR-2038": { openingTime: "07:03", closingTime: "19:02", voidsAmount: 17.64, voidsCount: 6, paypoint: 104, milk: 11.51, sandwich: 12.22 },
+  "DR-2037": { openingTime: "07:13", closingTime: "21:59", voidsAmount: 89.65, voidsCount: 10, paypoint: 3.52, milk: 20.73, sandwich: 44.99, bestway: 158.91 },
+};
+for (const r of seed) {
+  if (sampleExtras[r.id]) r.extras = { ...emptyExtras(), ...sampleExtras[r.id] };
+}
 
 const store = globalThis as typeof globalThis & { __retailcoreMockReports?: DailyReport[] };
 export const mockReports: DailyReport[] = (store.__retailcoreMockReports ??= seed);
