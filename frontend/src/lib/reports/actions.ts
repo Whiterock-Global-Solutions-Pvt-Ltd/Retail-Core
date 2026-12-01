@@ -38,6 +38,7 @@ function fields(input: ReportInput) {
     otherSales: input.otherSales ?? 0,
     expenses: input.expenses ?? 0,
     closingCash: input.closingCash ?? 0,
+    extras: { ...input.extras },
     notes: {
       stock: input.notes.stock.trim(),
       staff: input.notes.staff.trim(),

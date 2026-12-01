@@ -9,7 +9,7 @@ import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { DeleteReportButton, ReviewPanel } from "@/components/reports/ReportActions";
 import { getReport, getReports } from "@/lib/reports/data";
-import { NOTE_FIELDS, canDeleteReport, canEditReport, reportFigures } from "@/lib/reports";
+import { EXTRA_GROUPS, NOTE_FIELDS, canDeleteReport, canEditReport, emptyExtras, formatTime, reportFigures } from "@/lib/reports";
 import { formatDateTime, formatMoney } from "@/lib/stock";
 
 import { Can } from "@/components/providers/AppProvider";
@@ -28,6 +28,7 @@ async function DailyReportPageContent({ params }: Props) {
   const f = reportFigures(report);
   const notes = NOTE_FIELDS.filter((n) => report.notes[n.key]);
   const lkr = (n: number) => `LKR ${formatMoney(n)}`;
+  const extras = report.extras ?? emptyExtras();
 
 
   return (
@@ -127,6 +128,25 @@ async function DailyReportPageContent({ params }: Props) {
           </Card>
         </div>
       </div>
+
+      <Card>
+        <CardHeader title="Daily sheet" description="Trading hours, till activity, bill payments and product sales" />
+        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
+          <dl className="m-0 flex flex-col gap-2 text-[13px]">
+            <div className="font-semibold">Trading hours</div>
+            <Detail label="Opening" value={formatTime(extras.openingTime)} />
+            <Detail label="Closing" value={formatTime(extras.closingTime)} />
+          </dl>
+          {EXTRA_GROUPS.map((g) => (
+            <dl key={g.title} className="m-0 flex flex-col gap-2 text-[13px] tabular-nums">
+              <div className="font-semibold">{g.title}</div>
+              {g.fields.map((f) => (
+                <Detail key={f.key} label={f.label} value={f.kind === "count" ? String(extras[f.key]) : lkr(extras[f.key])} />
+              ))}
+            </dl>
+          ))}
+        </div>
+      </Card>
 
       <Card>
         <CardHeader title="Operational notes" />

@@ -355,6 +355,30 @@ export interface ReportReview {
   comment: string;
 }
 
+/**
+ * The extra end-of-day figures from the shops' daily sheet: trading hours, till activity
+ * (voids, no-sale opens), bill-payment services and sales by product line. Blank amounts are 0.
+ */
+export interface ReportExtras {
+  /** "HH:MM" (24h), "" if not entered */
+  openingTime: string;
+  closingTime: string;
+  /** Value of voided items */
+  voidsAmount: number;
+  /** Number of voids */
+  voidsCount: number;
+  /** Times the till was opened with no sale */
+  noSaleCount: number;
+  paypoint: number;
+  payzone: number;
+  milk: number;
+  sandwich: number;
+  bestway: number;
+  bread: number;
+  dfs: number;
+  cake: number;
+}
+
 export interface DailyReport {
   id: string;
   /** YYYY-MM-DD */
@@ -370,6 +394,8 @@ export interface DailyReport {
   /** Cash paid out of the till for expenses that day */
   expenses: number;
   closingCash: number;
+  /** Older reports may not have these */
+  extras?: ReportExtras;
   notes: ReportNotes;
   documentNames: string[];
   status: ReportStatus;
@@ -390,6 +416,7 @@ export interface ReportInput {
   otherSales: number | null;
   expenses: number | null;
   closingCash: number | null;
+  extras: ReportExtras;
   notes: ReportNotes;
   documents?: File[];
   /** true = Submit report, false = Save as draft */

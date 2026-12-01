@@ -1,4 +1,13 @@
-import type { Business, DailyReport, ReportInput, ReportNotes, ReportStatus, SalesRecord, Shop } from "@/types/index";
+import type {
+  Business,
+  DailyReport,
+  ReportExtras,
+  ReportInput,
+  ReportNotes,
+  ReportStatus,
+  SalesRecord,
+  Shop,
+} from "@/types/index";
 import { todayLocal } from "@/lib/stock";
 
 const addDays = (date: string, days: number) => {
@@ -28,6 +37,66 @@ export const NOTE_FIELDS: { key: keyof ReportNotes; label: string; placeholder: 
 ];
 
 export const emptyNotes = (): ReportNotes => ({ stock: "", staff: "", customer: "", maintenance: "", general: "" });
+
+export type ExtraNumberKey = Exclude<keyof ReportExtras, "openingTime" | "closingTime">;
+
+/** The daily sheet's extra columns, grouped as they appear on the form and report page. */
+export const EXTRA_GROUPS: {
+  title: string;
+  fields: { key: ExtraNumberKey; label: string; kind: "money" | "count" }[];
+}[] = [
+  {
+    title: "Till activity",
+    fields: [
+      { key: "voidsAmount", label: "Voids", kind: "money" },
+      { key: "voidsCount", label: "No. of voids", kind: "count" },
+      { key: "noSaleCount", label: "No sale", kind: "count" },
+    ],
+  },
+  {
+    title: "Bill payments",
+    fields: [
+      { key: "paypoint", label: "PayPoint", kind: "money" },
+      { key: "payzone", label: "Payzone", kind: "money" },
+    ],
+  },
+  {
+    title: "Product sales",
+    fields: [
+      { key: "milk", label: "Milk", kind: "money" },
+      { key: "sandwich", label: "Sandwich", kind: "money" },
+      { key: "bestway", label: "Bestway", kind: "money" },
+      { key: "bread", label: "Bread", kind: "money" },
+      { key: "dfs", label: "DFS", kind: "money" },
+      { key: "cake", label: "Cake", kind: "money" },
+    ],
+  },
+];
+
+export const EXTRA_FIELDS = EXTRA_GROUPS.flatMap((g) => g.fields);
+
+export const emptyExtras = (): ReportExtras => ({
+  openingTime: "",
+  closingTime: "",
+  voidsAmount: 0,
+  voidsCount: 0,
+  noSaleCount: 0,
+  paypoint: 0,
+  payzone: 0,
+  milk: 0,
+  sandwich: 0,
+  bestway: 0,
+  bread: 0,
+  dfs: 0,
+  cake: 0,
+});
+
+/** "17:05" → "5:05 PM"; "" → "—" */
+export function formatTime(hhmm: string): string {
+  if (!/^\d{2}:\d{2}$/.test(hhmm)) return "—";
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
 
 export interface ReportFigures {
   totalSales: number;
@@ -169,6 +238,18 @@ export function checkReport(
   else if (input.expenses < 0) add("err", "Expenses can't be negative");
   if (input.closingCash === null) add("err", "Enter the closing cash balance");
   else if (input.closingCash < 0) add("err", "Closing cash can't be negative");
+
+  const extras = input.extras ?? emptyExtras();
+  for (const f of EXTRA_FIELDS) {
+    const v = extras[f.key];
+    if (!Number.isFinite(v) || v < 0) add("err", `${f.label} can't be negative`);
+    else if (f.kind === "count" && !Number.isInteger(v)) add("err", `${f.label} must be a whole number`);
+  }
+  const timeOk = (t: string) => t === "" || /^\d{2}:\d{2}$/.test(t);
+  if (!timeOk(extras.openingTime) || !timeOk(extras.closingTime)) add("err", "Enter opening and closing times as HH:MM");
+  else if (extras.openingTime && extras.closingTime && extras.closingTime <= extras.openingTime) {
+    add("warn", "Closing time is before the opening time");
+  }
 
   if (salesEntered && input.openingCash !== null && input.expenses !== null && input.closingCash !== null) {
     const { difference } = reportFigures({
