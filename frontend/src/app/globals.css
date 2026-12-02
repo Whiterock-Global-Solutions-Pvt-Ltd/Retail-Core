@@ -111,3 +111,10 @@ body {
     animation: none;
   }
 }
+
+/* Wide tables scroll inside their own box, never the whole page */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
