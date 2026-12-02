@@ -36,7 +36,7 @@ async function ProfilePageContent() {
   const role = roles.find((r) => r.id === user.roleId);
   const granted = rolePermissions(role);
   const signIns = log.filter((e) => e.userId === user.id && e.action === "Login").slice(0, 5);
-  const accessDescription = user.access.scope === "all" ? "All businesses and shops" : `${user.access.scope} access`;
+  const accessDescription = user.access.scope === "all" ? "All businesses / shops" : "Selected businesses / shops";
 
   return (
     <>

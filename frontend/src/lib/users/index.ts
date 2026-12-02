@@ -54,22 +54,17 @@ export const rolePermissions = (role: Role | undefined): PermissionKey[] =>
 export function accessLabel(access: UserAccess, lookup: Lookup): string {
   switch (access.scope) {
     case "all":
-      return "All businesses";
-    case "business":
-      return `${lookup.businessName(access.businessId)} (all shops)`;
+      return "All businesses / shops";
     case "shops":
-      return access.shopIds.length === 1 ? lookup.shopLabel(access.shopIds[0]) : `${access.shopIds.length} shops`;
+      return access.shopIds.length === 1
+        ? lookup.shopLabel(access.shopIds[0])
+        : `${access.shopIds.length} businesses / shops`;
   }
 }
 
 /** Every shop label the user can reach, for the profile page. */
 export function accessShopLabels(access: UserAccess, shops: { id: string; businessId: string }[], lookup: Lookup) {
-  const list =
-    access.scope === "all"
-      ? shops
-      : access.scope === "business"
-        ? shops.filter((s) => s.businessId === access.businessId)
-        : shops.filter((s) => access.shopIds.includes(s.id));
+  const list = access.scope === "all" ? shops : shops.filter((s) => access.shopIds.includes(s.id));
   return list.map((s) => lookup.shopLabel(s.id));
 }
 
@@ -131,14 +126,13 @@ export function checkUser(
 
   const access = input.access;
   const shopIds = new Set(ctx.shops.map((s) => s.id));
-  if (access.scope === "business" && !ctx.shops.some((s) => s.businessId === access.businessId))
-    e.access = "Choose a business.";
   if (access.scope === "shops") {
-    if (access.shopIds.length === 0) e.access = "Choose at least one shop.";
-    else if (access.shopIds.some((id) => !shopIds.has(id))) e.access = "One of the chosen shops doesn't exist.";
+    if (access.shopIds.length === 0) e.access = "Choose at least one business / shop.";
+    else if (access.shopIds.some((id) => !shopIds.has(id)))
+      e.access = "One of the chosen businesses / shops doesn't exist.";
   }
   if (role?.id === SUPER_ADMIN_ROLE_ID && input.access.scope !== "all")
-    e.access = "A Super Admin always has access to all businesses.";
+    e.access = "A Super Admin always has access to all businesses / shops.";
 
   if (!USER_STATUSES.includes(input.status)) e.status = "Choose a status.";
 

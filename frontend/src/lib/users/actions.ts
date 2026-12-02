@@ -61,7 +61,6 @@ async function log(entry: Omit<AuditEntry, "id" | "at" | "userId" | "userName" |
 
 /** Business / shop for the audit log line, when the user is limited to one. */
 function scopeOf(access: UserAccess): { businessId?: string; shopId?: string } {
-  if (access.scope === "business") return { businessId: access.businessId };
   if (access.scope === "shops" && access.shopIds.length === 1) {
     const shop = mockShops.find((s) => s.id === access.shopIds[0]);
     return { businessId: shop?.businessId, shopId: shop?.id };

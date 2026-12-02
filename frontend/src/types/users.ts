@@ -14,7 +14,7 @@ export type UserStatus = "Active" | "Inactive" | "Suspended";
 
 /** Which businesses and shops a user can see and work in. */
 export type UserAccess =
-  { scope: "all" } | { scope: "business"; businessId: string } | { scope: "shops"; shopIds: string[] };
+  { scope: "all" } | { scope: "shops"; shopIds: string[] };
 
 export interface AppUser {
   id: string;

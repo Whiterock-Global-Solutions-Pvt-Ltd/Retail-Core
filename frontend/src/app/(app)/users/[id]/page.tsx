@@ -13,7 +13,7 @@ import { DeleteUserButton, ResetPasswordPanel } from "@/components/users/UserAct
 import { getAuditLog, getRoles, getUser, getUsers } from "@/lib/users/data";
 import { can, deleteBlocker, rolePermissions } from "@/lib/users";
 import { formatDateTime } from "@/lib/stock";
-import { mockUser } from "@/lib/mock/data";
+import { mockShops, mockUser } from "@/lib/mock/data";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -52,6 +52,7 @@ async function UserPageContent({ params }: Props) {
       />
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
         <Card>
           <CardHeader title="Account" action={<UserStatusBadge status={user.status} />} />
           <dl className="m-0 grid gap-4 sm:grid-cols-2">
@@ -68,40 +69,6 @@ async function UserPageContent({ params }: Props) {
               )}
             </Detail>
           </dl>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Role & access"
-            action={
-              <Link href="/users/roles" className="text-sm font-medium text-brand">
-                Roles & permissions
-              </Link>
-            }
-          />
-          <dl className="m-0 grid gap-4 sm:grid-cols-2">
-            <Detail label="Role">
-              <span className="font-semibold">{role?.name ?? "—"}</span>
-              {role && <span className="block text-xs text-muted">{role.description}</span>}
-            </Detail>
-            <Detail label="Business / shop access">
-              {user.access.scope === "all" ? "All businesses and shops" : `Selected ${user.access.scope}`}
-              {user.access.scope !== "all" && (
-                <span className="block text-xs text-muted">
-                  {Object.entries(user.access)
-                    .filter(([key]) => key !== "scope")
-                    .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`)
-                    .join(" · ")}
-                </span>
-              )}
-            </Detail>
-          </dl>
-          <div>
-            <p className="m-0 mb-2 text-xs font-medium text-muted">
-              Permissions ({granted.length} of {ALL_PERMISSIONS.length})
-            </p>
-            <AccessSummary granted={granted} />
-          </div>
         </Card>
 
         {canManage && (
@@ -154,6 +121,38 @@ async function UserPageContent({ params }: Props) {
               ))}
             </ul>
           )}
+        </Card>
+        </div>
+
+        <Card>
+          <CardHeader
+            title="Role & access"
+            action={
+              <Link href="/users/roles" className="text-sm font-medium text-brand">
+                Roles & permissions
+              </Link>
+            }
+          />
+          <dl className="m-0 grid gap-4 sm:grid-cols-2">
+            <Detail label="Role">
+              <span className="font-semibold">{role?.name ?? "—"}</span>
+              {role && <span className="block text-xs text-muted">{role.description}</span>}
+            </Detail>
+            <Detail label="Business / shop access">
+              {user.access.scope === "all" ? "All businesses / shops" : "Selected businesses / shops"}
+              {user.access.scope !== "all" && (
+                <span className="block text-xs text-muted">
+                  {user.access.shopIds.map((id) => mockShops.find((s) => s.id === id)?.name ?? id).join(" · ")}
+                </span>
+              )}
+            </Detail>
+          </dl>
+          <div>
+            <p className="m-0 mb-2 text-xs font-medium text-muted">
+              Permissions ({granted.length} of {ALL_PERMISSIONS.length})
+            </p>
+            <AccessSummary granted={granted} />
+          </div>
         </Card>
       </div>
     </>

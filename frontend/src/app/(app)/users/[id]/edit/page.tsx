@@ -7,7 +7,7 @@ import { UserForm } from "@/components/users/UserForm";
 import { NoPermission } from "@/components/users/NoPermission";
 import { getRoles, getUser, getUsers } from "@/lib/users/data";
 import { can } from "@/lib/users";
-import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
+import { mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Edit user" };
 
@@ -23,7 +23,6 @@ async function EditUserPageContent({ params }: { params: Promise<{ id: string }>
         user={user}
         users={users}
         roles={roles}
-        businesses={mockBusinesses}
         shops={mockShops}
         actorId={mockUser.id}
       />
