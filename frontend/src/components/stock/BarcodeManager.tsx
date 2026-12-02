@@ -421,7 +421,7 @@ export function BarcodeManager({
           }
         />
         {/* Wide screens: compact table, related details stacked in one cell */}
-        <div className="hidden xl:block">
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full border-collapse text-sm">
             <thead>
               <HeadRow>
@@ -465,7 +465,7 @@ export function BarcodeManager({
         </div>
 
         {/* Narrower screens: one card per barcode */}
-        <div className="flex flex-col xl:hidden">
+        <div className="flex flex-col lg:hidden">
           {barcodes.length > 0 && (
             <label className="-mx-5 flex items-center gap-2.5 border-y border-gray-100 bg-gray-50 px-5 py-2.5 text-xs font-medium uppercase tracking-wide text-muted">
               {selectAll}

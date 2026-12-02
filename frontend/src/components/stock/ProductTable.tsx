@@ -152,12 +152,12 @@ export function ProductTable({
       </div>
 
       {/* Wide screens: table. Related details share one cell (ID + code + barcode, selling + cost, stock + reorder) so it fits. */}
-      <div className="hidden overflow-x-auto xl:block">
-        <table className="w-full min-w-[860px] border-collapse text-sm">
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full border-collapse 2xl:min-w-[860px] text-sm">
           <thead>
             <HeadRow>
               <Th>Product</Th>
-              <Th>Category</Th>
+              <Th className="hidden xl:table-cell">Category</Th>
               <Th right>Price (LKR)</Th>
               <Th right>Stock</Th>
               <Th>Business / Shop</Th>
@@ -179,7 +179,7 @@ export function ProductTable({
                     <td className="p-3.5">
                       <ProductName p={p} />
                     </td>
-                    <td className="p-3.5">{p.category}</td>
+                    <td className="hidden p-3.5 xl:table-cell">{p.category}</td>
                     <td className="p-3.5 text-right">
                       <ProductPrice p={p} />
                     </td>
@@ -202,7 +202,7 @@ export function ProductTable({
       </div>
 
       {/* Narrower screens: one card per product */}
-      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 lg:hidden">
         {slice.length === 0 ? (
           <li className="p-10 text-center text-sm text-muted">No products match these filters.</li>
         ) : (

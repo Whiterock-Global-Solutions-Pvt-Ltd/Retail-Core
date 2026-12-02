@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export interface Column<T> {
@@ -26,11 +26,14 @@ interface DataTableProps<T> {
   /** Pagination or a note shown under the table. */
   footer?: ReactNode;
   emptyMessage?: string;
-  /** Table min width before it scrolls sideways. */
+  /**
+   * Comfortable table width on wide screens (from 1536px). On smaller desktops the table takes its natural
+   * width instead — hide less important columns there with `hideBelow` — and only scrolls sideways as a last resort.
+   */
   minWidth?: number;
   /**
-   * Below this screen size the rows are shown as cards instead of a table, so nothing scrolls sideways.
-   * Defaults to a size picked from `minWidth`.
+   * Below this screen size the rows are shown as cards instead of a table.
+   * Defaults to `lg` (1024px, where the sidebar appears): phones and tablets get cards, laptops and desktops a table.
    */
   cardsBelow?: Breakpoint;
 }
@@ -40,16 +43,6 @@ const alignClass = { left: "text-left", right: "text-right", center: "text-cente
 const hideClass = { md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell", "2xl": "hidden 2xl:table-cell" };
 const tableShownFrom: Record<Breakpoint, string> = { md: "hidden md:block", lg: "hidden lg:block", xl: "hidden xl:block", "2xl": "hidden 2xl:block" };
 const cardsHiddenFrom: Record<Breakpoint, string> = { md: "md:hidden", lg: "lg:hidden", xl: "xl:hidden", "2xl": "2xl:hidden" };
-
-/**
- * Rough width of the content area next to the expanded sidebar:
- * md (768px, no sidebar) ≈ 700px, xl (1280px) ≈ 940px, 2xl (1536px) ≈ 1200px.
- */
-function defaultCardsBelow(minWidth: number): Breakpoint {
-  if (minWidth <= 680) return "md";
-  if (minWidth <= 940) return "xl";
-  return "2xl";
-}
 
 export function DataTable<T>({
   columns,
@@ -62,7 +55,8 @@ export function DataTable<T>({
   minWidth = 960,
   cardsBelow,
 }: DataTableProps<T>) {
-  const breakpoint = cardsBelow ?? defaultCardsBelow(minWidth);
+  // Small tables fit a tablet too; everything else switches to a table where the sidebar appears.
+  const breakpoint = cardsBelow ?? (minWidth <= 680 ? "md" : "lg");
   const render = (c: Column<T>, row: T) =>
     c.cell ? c.cell(row) : String((row as Record<string, unknown>)[c.key] ?? "");
 
@@ -78,7 +72,10 @@ export function DataTable<T>({
 
       {/* Table, on screens wide enough for it */}
       <div className={cn("overflow-x-auto", tableShownFrom[breakpoint])}>
-        <table className="w-full border-collapse text-sm tabular-nums" style={{ minWidth }}>
+        <table
+          className="w-full border-collapse text-sm tabular-nums 2xl:min-w-(--table-min)"
+          style={{ "--table-min": `${minWidth}px` } as CSSProperties}
+        >
           <thead>
             <tr className="bg-brand-soft text-xs uppercase tracking-wide text-muted">
               {columns.map((c) => (

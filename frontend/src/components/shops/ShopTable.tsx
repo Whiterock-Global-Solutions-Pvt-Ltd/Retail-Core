@@ -121,9 +121,10 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         </a>
       ),
     },
-    { key: "workingDays", header: "Working Days", cell: (r) => <span className="whitespace-nowrap">{formatDays(r.workingDays)}</span> },
-    { key: "openingTime", header: "Opens", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.openingTime)}</span> },
-    { key: "closingTime", header: "Closes", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.closingTime)}</span> },
+    // Less important on smaller desktops: shown from 1280px / 1536px, and always in the shop details
+    { key: "workingDays", header: "Working Days", hideBelow: "2xl", cell: (r) => <span className="whitespace-nowrap">{formatDays(r.workingDays)}</span> },
+    { key: "openingTime", header: "Opens", hideBelow: "xl", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.openingTime)}</span> },
+    { key: "closingTime", header: "Closes", hideBelow: "xl", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.closingTime)}</span> },
     {
       key: "status",
       header: "Status",

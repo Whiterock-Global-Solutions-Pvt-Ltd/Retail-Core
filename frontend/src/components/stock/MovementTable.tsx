@@ -157,7 +157,7 @@ export function MovementTable({
       </div>
 
       {/* Wide screens: compact table, related details stacked in one cell */}
-      <div className="hidden xl:block">
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full border-collapse text-sm">
           <thead>
             <HeadRow>
@@ -200,7 +200,7 @@ export function MovementTable({
       </div>
 
       {/* Narrower screens: one card per movement */}
-      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 lg:hidden">
         {slice.length === 0 ? (
           <li className="p-10 text-center text-sm text-muted">No stock movements match these filters.</li>
         ) : (

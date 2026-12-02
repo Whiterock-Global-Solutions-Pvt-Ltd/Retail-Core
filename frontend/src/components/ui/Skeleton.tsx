@@ -46,7 +46,7 @@ export function TableSkeleton({ rows = 6, filters = 4 }: { rows?: number; filter
       </div>
 
       {/* Wide screens: header + rows */}
-      <div className="hidden flex-col xl:flex">
+      <div className="hidden flex-col lg:flex">
         <Skeleton className="h-10 w-full rounded-lg" />
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-6 border-b border-line/60 py-4 last:border-b-0">
@@ -66,7 +66,7 @@ export function TableSkeleton({ rows = 6, filters = 4 }: { rows?: number; filter
       </div>
 
       {/* Narrower screens: cards */}
-      <div className="flex flex-col xl:hidden">
+      <div className="flex flex-col lg:hidden">
         {Array.from({ length: Math.min(rows, 4) }, (_, i) => (
           <div key={i} className="flex flex-col gap-3 border-b border-line/60 py-4 last:border-b-0">
             <div className="flex items-start justify-between gap-3">

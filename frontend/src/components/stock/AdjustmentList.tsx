@@ -70,8 +70,8 @@ export function AdjustmentList({
         }
       />
       {/* Wide screens: table */}
-      <div className="hidden overflow-x-auto xl:block">
-        <table className="w-full min-w-[760px] border-collapse text-sm">
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full border-collapse 2xl:min-w-[760px] text-sm">
           <thead>
             <HeadRow>
               <Th>ID</Th>
@@ -80,7 +80,7 @@ export function AdjustmentList({
               <Th>Type</Th>
               <Th right>Stock change</Th>
               <Th>Reason</Th>
-              <Th>Updated by</Th>
+              <Th className="hidden xl:table-cell">Updated by</Th>
             </HeadRow>
           </thead>
           <tbody>
@@ -113,7 +113,7 @@ export function AdjustmentList({
                       <p className="m-0 text-xs text-muted">{[a.reference, a.notes].filter(Boolean).join(" · ")}</p>
                     )}
                   </td>
-                  <td className="whitespace-nowrap p-3.5">{a.by}</td>
+                  <td className="hidden whitespace-nowrap p-3.5 xl:table-cell">{a.by}</td>
                 </tr>
               ))
             )}
@@ -122,7 +122,7 @@ export function AdjustmentList({
       </div>
 
       {/* Narrower screens: one card per adjustment */}
-      <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+      <ul className="-mx-5 my-0 flex list-none flex-col p-0 lg:hidden">
         {slice.length === 0 ? (
           <li className="p-10 text-center text-sm text-muted">No adjustments yet.</li>
         ) : (

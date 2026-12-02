@@ -120,7 +120,7 @@ export function AuditTable({
       </div>
 
       {/* Wide screens: a compact table. Related details are stacked in one cell so it fits without sideways scrolling. */}
-      <div className="hidden xl:block">
+      <div className="hidden overflow-x-auto lg:block">
         <table className="w-full border-collapse text-sm tabular-nums">
           <thead>
             <HeadRow>
@@ -175,7 +175,7 @@ export function AuditTable({
       </div>
 
       {/* Smaller screens: one card per entry. */}
-      <ul className="m-0 flex list-none flex-col p-0 xl:hidden">
+      <ul className="m-0 flex list-none flex-col p-0 lg:hidden">
         {slice.length === 0 ? (
           <li className="p-10 text-center text-sm text-muted">
             {filtering ? "No log entries match these filters." : "Nothing logged yet."}

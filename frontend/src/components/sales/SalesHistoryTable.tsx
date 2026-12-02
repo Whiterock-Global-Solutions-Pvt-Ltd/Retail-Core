@@ -186,12 +186,12 @@ export function SalesHistoryTable({
         </div>
 
         {/* Wide screens: table */}
-        <div className="hidden overflow-x-auto xl:block">
-          <table className="w-full min-w-[820px] border-collapse text-sm">
+        <div className="hidden overflow-x-auto lg:block">
+          <table className="w-full border-collapse 2xl:min-w-[820px] text-sm">
             <thead>
               <tr className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
                 <Th>Bill / date</Th><Th>Business / Shop</Th><Th>Paid by</Th><Th right>Total sales</Th>
-                <Th>Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
+                <Th className="hidden xl:table-cell">Entered by</Th><Th>Status / review</Th><Th right>Actions</Th>
               </tr>
             </thead>
             <tbody>
@@ -215,7 +215,7 @@ export function SalesHistoryTable({
                       <td className={`px-3 py-3 text-right ${strike}`}>
                         <p className="font-semibold">{formatLKR(salesTotal(r))}</p>
                       </td>
-                      <td className="px-3 py-3">{r.by}</td>
+                      <td className="hidden px-3 py-3 xl:table-cell">{r.by}</td>
                       <td className="px-3 py-3">
                         <div className="flex flex-col items-start gap-1">
                           <BillStatus r={r} />
@@ -233,7 +233,7 @@ export function SalesHistoryTable({
         </div>
 
         {/* Narrower screens: one card per bill */}
-        <ul className="-mx-5 my-0 flex list-none flex-col p-0 xl:hidden">
+        <ul className="-mx-5 my-0 flex list-none flex-col p-0 lg:hidden">
           {pageRows.length === 0 ? (
             <li className="p-10 text-center text-sm text-muted">
               {records.length === 0 ? "No bills yet. Use New sale to enter one." : "No bills match these filters."}
@@ -357,8 +357,8 @@ function FilterSelect({ label, value, onChange, options }: {
   );
 }
 
-function Th({ children, right }: { children: React.ReactNode; right?: boolean }) {
-  return <th scope="col" className={`px-3.5 py-3 font-semibold ${right ? "text-right" : ""}`}>{children}</th>;
+function Th({ children, right, className = "" }: { children: React.ReactNode; right?: boolean; className?: string }) {
+  return <th scope="col" className={`px-3.5 py-3 font-semibold ${right ? "text-right" : ""} ${className}`}>{children}</th>;
 }
 
 function PagerButton({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
