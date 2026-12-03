@@ -15,12 +15,11 @@ import {
   Pagination,
   StatCard,
   StatGrid,
-  StatusBadge,
   type Column,
   type FilterDef,
 } from "@/components";
-import { cn, formatDate } from "@/lib/utils";
-import { formatDays, formatTime, isOpenAt, type ShopRecord, type ShopStatus } from "@/lib/shops";
+import { formatDate } from "@/lib/utils";
+import { isOpenAt, type ShopRecord, type ShopStatus } from "@/lib/shops";
 
 const PAGE_SIZE = 10;
 const EMPTY_FILTERS: Record<string, string> = { shop: "all" };
@@ -121,28 +120,18 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
         </a>
       ),
     },
-    // Less important on smaller desktops: shown from 1280px / 1536px, and always in the shop details
-    { key: "workingDays", header: "Working Days", hideBelow: "2xl", cell: (r) => <span className="whitespace-nowrap">{formatDays(r.workingDays)}</span> },
-    { key: "openingTime", header: "Opens", hideBelow: "xl", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.openingTime)}</span> },
-    { key: "closingTime", header: "Closes", hideBelow: "xl", cell: (r) => <span className="whitespace-nowrap">{formatTime(r.closingTime)}</span> },
     {
-      key: "status",
-      header: "Status",
-      cell: (r) => {
-        const open = now ? isOpenAt(r, now) : null;
-        return (
-          <div className="flex flex-col items-start gap-1">
-            <StatusBadge status={r.status} />
-            {open !== null && r.status === "Active" && (
-              <span className={cn("whitespace-nowrap text-xs", open ? "text-green-700" : "text-muted")}>
-                {open ? "● Open now" : "Closed now"}
-              </span>
-            )}
-          </div>
-        );
-      },
+      key: "email",
+      header: "Email",
+      cell: (r) =>
+        r.email ? (
+          <a href={`mailto:${r.email}`} className="break-all hover:underline">
+            {r.email}
+          </a>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
     },
-    
   ];
 
   function confirmToggle() {
