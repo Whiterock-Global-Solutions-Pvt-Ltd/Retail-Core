@@ -194,8 +194,14 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
                 <>
                   <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/shops/${r.id}/edit`)} />
                   <IconButton
-                    label={r.status === "Active" ? `Deactivate ${r.name}` : `Activate ${r.name}`}
+                    label={r.status === "Active" ? `Active – click to deactivate ${r.name}` : `Inactive – click to activate ${r.name}`}
                     icon={<Power className="size-4" />}
+                    // Green = active, red = inactive (the list has no Status column, so the button shows it)
+                    className={
+                      r.status === "Active"
+                        ? "border-green-200 bg-green-50 text-green-700 hover:bg-green-100"
+                        : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                    }
                     onClick={() => setToToggle(r)}
                   />
                 </>
