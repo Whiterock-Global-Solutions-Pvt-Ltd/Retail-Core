@@ -10,6 +10,18 @@ export type ShopStatus = ShopRecord["status"];
 
 export const WEEK_DAYS: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+/** Document types offered when uploading a shop document. */
+export const SHOP_DOCUMENT_TYPES = [
+  "Business registration",
+  "Lease agreement",
+  "Trade licence",
+  "Fire safety certificate",
+  "Insurance policy",
+  "Utility bill",
+  "Shop photo",
+  "Other",
+] as const;
+
 /** Extra contact numbers a shop can have, on top of the main one. */
 export const MAX_OTHER_PHONES = 4;
 

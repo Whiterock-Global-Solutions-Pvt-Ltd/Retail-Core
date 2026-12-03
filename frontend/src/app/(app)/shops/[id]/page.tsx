@@ -191,14 +191,14 @@ async function ShopDetails({ params }: Props) {
               <CardHeader
                 title="Documents"
                 action={
-                  shop.documentNames?.length ? (
+                  shop.documents?.length ? (
                     <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
-                      {shop.documentNames.length} file{shop.documentNames.length === 1 ? "" : "s"}
+                      {shop.documents.length} file{shop.documents.length === 1 ? "" : "s"}
                     </span>
                   ) : undefined
                 }
               />
-              <DocumentList documents={shop.documentNames ?? []} addHref={`/shops/${shop.id}/edit`} />
+              <DocumentList documents={shop.documents ?? []} addHref={`/shops/${shop.id}/edit`} />
             </Card>
 
             {shop.notes && (

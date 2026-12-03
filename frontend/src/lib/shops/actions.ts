@@ -6,9 +6,9 @@
  */
 import { revalidatePath } from "next/cache";
 import { mockBusinesses, mockShopRecords, mockShops, mockUser } from "@/lib/mock/data";
-import { MAX_OTHER_PHONES, nextShopId, WEEK_DAYS } from "@/lib/shops";
+import { MAX_OTHER_PHONES, SHOP_DOCUMENT_TYPES, nextShopId, WEEK_DAYS } from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
-import type { ShopRecord } from "@/types/shops";
+import type { ShopDocument, ShopRecord } from "@/types/shops";
 
 export type ShopActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -26,8 +26,8 @@ export interface ShopInput {
   openingDate: string;
   status: ShopRecord["status"];
   notes: string;
-  /** File names only. Django: send the files themselves as multipart/form-data */
-  documentNames: string[];
+  /** Newly added files: name + type. Django: send the files themselves as multipart/form-data */
+  documents: ShopDocument[];
 }
 
 function check(input: ShopInput): string | null {
@@ -44,6 +44,8 @@ function check(input: ShopInput): string | null {
   if (!input.openingTime || !input.closingTime || input.closingTime <= input.openingTime)
     return "Closing time must be later than opening time.";
   if (input.workingDays.length === 0) return "Select at least one working day.";
+  if (input.documents.some((d) => !(SHOP_DOCUMENT_TYPES as readonly string[]).includes(d.type)))
+    return "Choose a document type for each file.";
   return null;
 }
 
@@ -84,7 +86,7 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
     businessId: business.id,
     business: business.name,
     city: "",
-    documentNames: input.documentNames,
+    documents: input.documents,
     createdAt: todayLocal(),
     createdBy: mockUser.fullName,
   };
@@ -103,7 +105,7 @@ export async function updateShop(id: string, input: ShopInput): Promise<ShopActi
 
   // The ID never changes, even if the shop is renamed — sales, stock and staff point to it.
   Object.assign(shop, fields(input));
-  shop.documentNames = [...(shop.documentNames ?? []), ...input.documentNames];
+  shop.documents = [...(shop.documents ?? []), ...input.documents];
   const short = mockShops.find((s) => s.id === id);
   if (short) short.name = shop.name;
   refresh();

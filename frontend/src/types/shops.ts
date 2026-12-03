@@ -1,5 +1,12 @@
 /** Shop Management types. */
 
+export interface ShopDocument {
+  /** File name */
+  name: string;
+  /** One of SHOP_DOCUMENT_TYPES, e.g. "Trade licence" */
+  type: string;
+}
+
 /** Full shop record used by Shop Management (list, details, add/edit). */
 export interface ShopRecord {
   id: string;
@@ -25,8 +32,8 @@ export interface ShopRecord {
   openingDate?: string;
   status: "Active" | "Inactive";
   notes?: string;
-  /** Names of uploaded documents (registration, lease, licence…) */
-  documentNames?: string[];
+  /** Uploaded documents (registration, lease, licence…) */
+  documents?: ShopDocument[];
   /** yyyy-mm-dd or ISO date */
   createdAt: string;
   createdBy: string;

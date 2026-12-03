@@ -16,7 +16,7 @@ import {
 } from "@/components";
 
 import { cn } from "@/lib/utils";
-import { MAX_OTHER_PHONES, WEEK_DAYS, nextShopId, type ShopRecord } from "@/lib/shops";
+import { MAX_OTHER_PHONES, SHOP_DOCUMENT_TYPES, WEEK_DAYS, nextShopId, type ShopRecord } from "@/lib/shops";
 import { createShop, updateShop } from "@/lib/shops/actions";
 
 const DAY_PRESETS = [
@@ -121,7 +121,8 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [documents, setDocuments] = useState<File[]>([]);
+  // Newly chosen files, each with the document type picked from the dropdown ("" = not chosen yet)
+  const [documents, setDocuments] = useState<{ file: File; type: string }[]>([]);
   const [shopName, setShopName] = useState(shop?.name ?? "");
   // Each row has a stable key so removing one doesn't shuffle the others
   const [otherPhones, setOtherPhones] = useState(() =>
@@ -183,6 +184,9 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
 
     const phoneValues = otherPhones.map((p) => p.value);
     const found = validate(data, days, phoneValues);
+    documents.forEach((d, i) => {
+      if (!d.type) found[`document_type_${i}`] = "Choose the document type.";
+    });
     setErrors(found);
 
     const firstInvalid = Object.keys(found)[0];
@@ -210,7 +214,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
         status: data.status === "Inactive" ? ("Inactive" as const) : ("Active" as const),
         notes: data.notes ?? "",
         // Django: send the files themselves as multipart/form-data
-        documentNames: documents.map((f) => f.name),
+        documents: documents.map((d) => ({ name: d.file.name, type: d.type })),
       };
 
       const result = isEdit ? await updateShop(shop.id, input) : await createShop(input);
@@ -383,63 +387,6 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               />
             </div>
           </FormSection>
-
-          {/* DOCUMENTS */}
-          <FormSection
-            title="Documents"
-            description="Business registration, lease agreement, trade licence and similar files."
-          >
-            {documents.length > 0 && (
-              <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
-                {documents.map((file, i) => (
-                  <li
-                    key={`${file.name}-${file.size}-${file.lastModified}`}
-                    className="flex items-center gap-3 px-3 py-2.5 text-sm"
-                  >
-                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate font-medium">{file.name}</span>
-                    <span className="whitespace-nowrap text-xs text-muted">
-                      {formatSize(file.size)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDocuments((prev) => prev.filter((_, j) => j !== i));
-                        setDirty(true);
-                      }}
-                      className="rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-700"
-                      aria-label={`Remove ${file.name}`}
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <FileUploadField
-              label={documents.length > 0 ? "Add more documents" : "Upload documents"}
-              accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
-              multiple
-              showNames={false}
-              hint="Select one or more files · PDF, image, Word or Excel · up to 10 MB each"
-              onFiles={(files) => {
-                setDocuments((prev) => [
-                  ...prev,
-                  ...files.filter(
-                    (f) =>
-                      !prev.some(
-                        (p) =>
-                          p.name === f.name &&
-                          p.size === f.size &&
-                          p.lastModified === f.lastModified
-                      )
-                  ),
-                ]);
-                setDirty(true);
-              }}
-            />
-          </FormSection>
         </div>
 
         {/* RIGHT COLUMN */}
@@ -537,6 +484,99 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
         </div>
       </div>
 
+      {/* DOCUMENTS: full width, so adding many files doesn't stretch one column */}
+      <FormSection
+        title="Documents"
+        description="Business registration, lease agreement, trade licence and similar files."
+        columns={1}
+      >
+        {documents.length > 0 && (
+          <ul className="m-0 grid list-none gap-2 p-0 xl:grid-cols-2">
+            {documents.map(({ file, type }, i) => {
+              const typeError = errors[`document_type_${i}`];
+              return (
+                <li
+                  key={`${file.name}-${file.size}-${file.lastModified}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line px-3 py-2.5 text-sm"
+                >
+                  <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium" title={file.name}>
+                      {file.name}
+                    </span>
+                    <span className="block text-xs text-muted">{formatSize(file.size)}</span>
+                  </span>
+                  <span className="flex w-full flex-col gap-1 sm:w-52">
+                    <select
+                      name={`document_type_${i}`}
+                      aria-label={`Document type for ${file.name}`}
+                      aria-invalid={typeError ? true : undefined}
+                      value={type}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setDocuments((prev) => prev.map((d, j) => (j === i ? { ...d, type: value } : d)));
+                      }}
+                      className={cn(
+                        "h-10 w-full rounded-lg border bg-surface px-2.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20",
+                        type ? "text-ink" : "text-muted",
+                        typeError ? "border-red-400" : "border-line-strong"
+                      )}
+                    >
+                      <option value="">Choose document type</option>
+                      {SHOP_DOCUMENT_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    {typeError && <span className="text-xs text-red-700">{typeError}</span>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDocuments((prev) => prev.filter((_, j) => j !== i));
+                      // Row positions change, so drop the old row errors
+                      setErrors((prev) =>
+                        Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("document_type_")))
+                      );
+                      setDirty(true);
+                    }}
+                    className="rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-700"
+                    aria-label={`Remove ${file.name}`}
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <FileUploadField
+          label={documents.length > 0 ? "Add more documents" : "Upload documents"}
+          accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
+          multiple
+          showNames={false}
+          hint="Select one or more files · PDF, image, Word or Excel · up to 10 MB each"
+          onFiles={(files) => {
+            setDocuments((prev) => [
+              ...prev,
+              ...files
+                .filter(
+                  (f) =>
+                    !prev.some(
+                      ({ file: p }) =>
+                        p.name === f.name &&
+                        p.size === f.size &&
+                        p.lastModified === f.lastModified
+                    )
+                )
+                .map((file) => ({ file, type: "" })),
+            ]);
+            setDirty(true);
+          }}
+        />
+      </FormSection>
       <FormActions
         cancelHref={isEdit ? `/shops/${shop.id}` : "/shops"}
         submitLabel={isEdit ? "Save Changes" : "Save Shop"}

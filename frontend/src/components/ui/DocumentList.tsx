@@ -9,6 +9,8 @@ export interface DocumentItem {
   url?: string;
   /** Size in bytes, if known. */
   size?: number;
+  /** What the document is, e.g. "Trade licence". Shown before the file format. */
+  type?: string;
 }
 
 /** Icon, colour and label for a file, from its extension. */
@@ -75,6 +77,7 @@ export function DocumentList({ documents, addHref }: { documents: (DocumentItem 
                   {d.name}
                 </p>
                 <p className="m-0 text-[11px] leading-tight text-muted">
+                  {d.type && <span className="font-semibold text-ink-2">{d.type} · </span>}
                   {kind.label}
                   {d.size !== undefined && ` · ${formatSize(d.size)}`}
                 </p>
