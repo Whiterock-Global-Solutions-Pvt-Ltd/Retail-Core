@@ -257,7 +257,8 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      {/* Both columns are the same height; the last card in each grows so they end level */}
+      <div className="grid gap-5 lg:grid-cols-2">
         {/* LEFT COLUMN */}
         <div className="flex flex-col gap-5">
           {/* 01 - SHOP INFORMATION */}
@@ -316,6 +317,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
             title="Contact & Location"
             description="Shop contact details and physical address."
             columns={2}
+            fill
           >
             <TextField
               label="Contact Number"
@@ -478,20 +480,17 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
           <FormSection
             title="Additional Information"
             description="Optional notes about this branch."
+            fill
           >
             <TextAreaField
               label="Notes"
               name="notes"
               placeholder="Enter any additional information about this shop..."
               rows={3}
+              className="lg:flex-1"
               defaultValue={shop?.notes}
             />
           </FormSection>
-
-          <Alert>
-            Staff can access this shop once they are assigned through Staff ›
-            Branch Assignments.
-          </Alert>
         </div>
       </div>
 
