@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, X } from "lucide-react";
+import { FileText, Plus, X } from "lucide-react";
 
 import {
   Alert,
@@ -16,7 +16,7 @@ import {
 } from "@/components";
 
 import { cn } from "@/lib/utils";
-import { WEEK_DAYS, nextShopId, type ShopRecord } from "@/lib/shops";
+import { MAX_OTHER_PHONES, WEEK_DAYS, nextShopId, type ShopRecord } from "@/lib/shops";
 import { createShop, updateShop } from "@/lib/shops/actions";
 
 const DAY_PRESETS = [
@@ -48,10 +48,26 @@ function withoutKey(errors: FieldErrors, key: string): FieldErrors {
   return copy;
 }
 
-function validate(data: Record<string, string>, days: string[]): FieldErrors {
+const digitsOf = (p: string) => p.replace(/[\s-]/g, "");
+
+function validate(data: Record<string, string>, days: string[], otherPhones: string[]): FieldErrors {
   const errors: FieldErrors = {};
 
-  const phone = (data.phone ?? "").replace(/[\s-]/g, "");
+  const phone = digitsOf(data.phone ?? "");
+
+  // Other numbers are optional: empty rows are ignored when saving
+  const seen = new Set([phone]);
+  otherPhones.forEach((raw, i) => {
+    const p = digitsOf(raw);
+    if (!p) return;
+    if (!/^0\d{9}$/.test(p)) errors[`other_phone_${i}`] = "Enter 10 digits starting with 0.";
+    else if (seen.has(p)) errors[`other_phone_${i}`] = "This number is already added.";
+    seen.add(p);
+  });
+
+  if (data.postal_code?.trim() && !/^\d{5}$/.test(data.postal_code.trim())) {
+    errors.postal_code = "Enter the 5-digit postal code, e.g. 20000.";
+  }
 
   if (!data.name?.trim()) {
     errors.name = "Enter the shop or branch name.";
@@ -107,6 +123,26 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
   const [dirty, setDirty] = useState(false);
   const [documents, setDocuments] = useState<File[]>([]);
   const [shopName, setShopName] = useState(shop?.name ?? "");
+  // Each row has a stable key so removing one doesn't shuffle the others
+  const [otherPhones, setOtherPhones] = useState(() =>
+    (shop?.otherPhones ?? []).map((value, i) => ({ key: i, value }))
+  );
+  const [nextPhoneKey, setNextPhoneKey] = useState(shop?.otherPhones?.length ?? 0);
+
+  function addPhone() {
+    setOtherPhones((prev) => [...prev, { key: nextPhoneKey, value: "" }]);
+    setNextPhoneKey((k) => k + 1);
+    setDirty(true);
+  }
+
+  function removePhone(key: number) {
+    setOtherPhones((prev) => prev.filter((p) => p.key !== key));
+    // Row positions change, so drop the old row errors
+    setErrors((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("other_phone_")))
+    );
+    setDirty(true);
+  }
 
   // New shop: SHP-<first 3 letters of the name>-<next number>. Existing shops keep their ID.
   const shopId =
@@ -145,7 +181,8 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
       string
     >;
 
-    const found = validate(data, days);
+    const phoneValues = otherPhones.map((p) => p.value);
+    const found = validate(data, days, phoneValues);
     setErrors(found);
 
     const firstInvalid = Object.keys(found)[0];
@@ -162,8 +199,10 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
         name: data.name ?? "",
         manager: data.manager ?? "",
         phone: data.phone ?? "",
+        otherPhones: phoneValues.filter((p) => p.trim()),
         email: data.email ?? "",
         address: data.address ?? "",
+        postalCode: data.postal_code ?? "",
         openingTime: data.opening_time ?? "",
         closingTime: data.closing_time ?? "",
         workingDays: WEEK_DAYS.filter((d) => days.includes(d)),
@@ -247,6 +286,14 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               defaultValue={shop?.manager}
               error={errors.manager}
             />
+
+            <SelectField
+              label="Shop Status"
+              name="status"
+              defaultValue={shop?.status ?? "Active"}
+              options={["Active", "Inactive"]}
+              hint="Inactive shops are hidden from sales entry"
+            />
           </FormSection>
 
           {/* 02 - CONTACT AND LOCATION */}
@@ -275,13 +322,66 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               error={errors.email}
             />
 
-            <TextField
-              label="Address"
-              name="address"
-              full
-              placeholder="Enter street address"
-              defaultValue={shop?.address}
-            />
+            {otherPhones.map((p, i) => (
+              <div key={p.key} className="flex min-w-0 items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <TextField
+                    label={`Other number ${i + 1}`}
+                    name={`other_phone_${i}`}
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="011 234 5678"
+                    value={p.value}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setOtherPhones((prev) => prev.map((x) => (x.key === p.key ? { ...x, value } : x)));
+                    }}
+                    error={errors[`other_phone_${i}`]}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removePhone(p.key)}
+                  aria-label={`Remove other number ${i + 1}`}
+                  className="mt-[26px] flex size-11 shrink-0 items-center justify-center rounded-lg border border-line-strong text-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+
+            {otherPhones.length < MAX_OTHER_PHONES && (
+              <div className="col-span-full -mt-1">
+                <button
+                  type="button"
+                  onClick={addPhone}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:text-brand-hover"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                  Add another number
+                </button>
+              </div>
+            )}
+
+            {/* Street address and postal code share one row */}
+            <div className="col-span-full grid gap-4 sm:grid-cols-[minmax(0,1fr)_150px]">
+              <TextField
+                label="Address"
+                name="address"
+                placeholder="Enter street address"
+                defaultValue={shop?.address}
+              />
+
+              <TextField
+                label="Postal Code"
+                name="postal_code"
+                inputMode="numeric"
+                maxLength={5}
+                placeholder="e.g. 20000"
+                defaultValue={shop?.postalCode}
+                error={errors.postal_code}
+              />
+            </div>
           </FormSection>
 
           {/* DOCUMENTS */}
@@ -348,27 +448,39 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
           <FormSection
             title="Operating Details"
             description="Configure the shop's opening hours and working schedule."
-            columns={2}
+            columns={1}
           >
-            <TextField
-              label="Opening Time"
-              name="opening_time"
-              type="time"
-              required
-              value={openingTime}
-              onChange={(e) => setOpeningTime(e.target.value)}
-              error={errors.opening_time}
-            />
+            {/* Opening date + hours on one row when the card is wide enough (container query, not screen size) */}
+            <div className="@container">
+              <div className="grid gap-4 @sm:grid-cols-2 @xl:grid-cols-3">
+                <TextField
+                  label="Opening Time"
+                  name="opening_time"
+                  type="time"
+                  required
+                  value={openingTime}
+                  onChange={(e) => setOpeningTime(e.target.value)}
+                  error={errors.opening_time}
+                />
 
-            <TextField
-              label="Closing Time"
-              name="closing_time"
-              type="time"
-              required
-              value={closingTime}
-              onChange={(e) => setClosingTime(e.target.value)}
-              error={errors.closing_time}
-            />
+                <TextField
+                  label="Closing Time"
+                  name="closing_time"
+                  type="time"
+                  required
+                  value={closingTime}
+                  onChange={(e) => setClosingTime(e.target.value)}
+                  error={errors.closing_time}
+                />
+
+                <TextField
+                  label="Shop Opening Date"
+                  name="opening_date"
+                  type="date"
+                  defaultValue={shop?.openingDate}
+                />
+              </div>
+            </div>
 
             <div className="col-span-full flex flex-col gap-3">
               <CheckboxChips
@@ -402,21 +514,6 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
                 <p className="text-xs text-red-700">{errors.working_days}</p>
               )}
             </div>
-
-            <TextField
-              label="Shop Opening Date"
-              name="opening_date"
-              type="date"
-              defaultValue={shop?.openingDate}
-            />
-
-            <SelectField
-              label="Shop Status"
-              name="status"
-              defaultValue={shop?.status ?? "Active"}
-              options={["Active", "Inactive"]}
-              hint="Inactive shops are hidden from sales entry"
-            />
           </FormSection>
 
           {/* 04 - ADDITIONAL INFORMATION */}

@@ -6,7 +6,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { mockBusinesses, mockShopRecords, mockShops, mockUser } from "@/lib/mock/data";
-import { nextShopId, WEEK_DAYS } from "@/lib/shops";
+import { MAX_OTHER_PHONES, nextShopId, WEEK_DAYS } from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
 import type { ShopRecord } from "@/types/shops";
 
@@ -16,8 +16,10 @@ export interface ShopInput {
   name: string;
   manager: string;
   phone: string;
+  otherPhones: string[];
   email: string;
   address: string;
+  postalCode: string;
   openingTime: string;
   closingTime: string;
   workingDays: string[];
@@ -31,7 +33,14 @@ export interface ShopInput {
 function check(input: ShopInput): string | null {
   if (!input.name.trim()) return "Enter the shop or branch name.";
   if (!input.manager.trim()) return "Enter the branch manager's name.";
-  if (!/^0\d{9}$/.test(input.phone.replace(/[\s-]/g, ""))) return "Enter a 10-digit contact number starting with 0.";
+  const digits = (p: string) => p.replace(/[\s-]/g, "");
+  if (!/^0\d{9}$/.test(digits(input.phone))) return "Enter a 10-digit contact number starting with 0.";
+  const others = input.otherPhones.map(digits).filter(Boolean);
+  if (others.length > MAX_OTHER_PHONES) return `Add up to ${MAX_OTHER_PHONES} other numbers.`;
+  if (others.some((p) => !/^0\d{9}$/.test(p))) return "Each other number must be 10 digits starting with 0.";
+  const all = [digits(input.phone), ...others];
+  if (new Set(all).size !== all.length) return "The same contact number is added twice.";
+  if (input.postalCode.trim() && !/^\d{5}$/.test(input.postalCode.trim())) return "Postal code must be 5 digits.";
   if (!input.openingTime || !input.closingTime || input.closingTime <= input.openingTime)
     return "Closing time must be later than opening time.";
   if (input.workingDays.length === 0) return "Select at least one working day.";
@@ -43,8 +52,10 @@ function fields(input: ShopInput) {
     name: input.name.trim(),
     manager: input.manager.trim(),
     phone: input.phone.trim(),
+    otherPhones: input.otherPhones.map((p) => p.trim()).filter(Boolean),
     email: input.email.trim() || undefined,
     address: input.address.trim() || undefined,
+    postalCode: input.postalCode.trim() || undefined,
     openingTime: input.openingTime,
     closingTime: input.closingTime,
     workingDays: WEEK_DAYS.filter((d) => input.workingDays.includes(d)),

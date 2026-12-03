@@ -7,9 +7,14 @@ export interface ShopRecord {
   businessId: string;
   business: string;
   manager: string;
+  /** Main contact number */
   phone: string;
+  /** Extra contact numbers (landline, second mobile…) */
+  otherPhones?: string[];
   email?: string;
   address?: string;
+  /** 5-digit Sri Lankan postal code */
+  postalCode?: string;
   city: string;
   /** 24h "HH:mm" */
   openingTime: string;

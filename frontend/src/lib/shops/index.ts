@@ -10,6 +10,9 @@ export type ShopStatus = ShopRecord["status"];
 
 export const WEEK_DAYS: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+/** Extra contact numbers a shop can have, on top of the main one. */
+export const MAX_OTHER_PHONES = 4;
+
 export const DAY_NAMES: Record<string, string> = {
   Mon: "Monday",
   Tue: "Tuesday",

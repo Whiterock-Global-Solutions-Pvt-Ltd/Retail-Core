@@ -38,6 +38,7 @@ async function ShopDetails({ params }: Props) {
 
   const hours = `${formatTime(shop.openingTime)} – ${formatTime(shop.closingTime)}`;
   const tel = `tel:${shop.phone.replace(/\s/g, "")}`;
+  const fullAddress = [shop.address, shop.postalCode].filter(Boolean).join(", ");
 
   return (
     <>
@@ -58,10 +59,10 @@ async function ShopDetails({ params }: Props) {
                 <Hash className="size-3.5" aria-hidden="true" />
                 {shop.id}
               </span>
-              {shop.address && (
+              {fullAddress && (
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="size-3.5" aria-hidden="true" />
-                  {shop.address}
+                  {fullAddress}
                 </span>
               )}
               {shop.openingDate && (
@@ -101,11 +102,15 @@ async function ShopDetails({ params }: Props) {
                 items={[
                   { label: "Branch manager", value: shop.manager || "—", icon: <UserRound className="size-4" /> },
                   {
-                    label: "Contact number",
+                    label: shop.otherPhones?.length ? "Contact numbers" : "Contact number",
                     value: (
-                      <a href={tel} className="text-brand hover:underline">
-                        {shop.phone}
-                      </a>
+                      <span className="flex flex-col gap-0.5">
+                        {[shop.phone, ...(shop.otherPhones ?? [])].map((p) => (
+                          <a key={p} href={`tel:${p.replace(/\s/g, "")}`} className="text-brand hover:underline">
+                            {p}
+                          </a>
+                        ))}
+                      </span>
                     ),
                     icon: <Phone className="size-4" />,
                   },
@@ -127,7 +132,7 @@ async function ShopDetails({ params }: Props) {
                   },
                   {
                     label: "Address",
-                    value: shop.address || <span className="text-muted">—</span>,
+                    value: fullAddress || <span className="text-muted">—</span>,
                     icon: <MapPin className="size-4" />,
                     wide: true,
                   },

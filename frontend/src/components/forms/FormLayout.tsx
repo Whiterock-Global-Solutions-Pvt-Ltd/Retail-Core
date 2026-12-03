@@ -22,9 +22,10 @@ export function FormSection({
       : { 1: "grid-cols-1", 2: "grid-cols-1 md:grid-cols-2", 3: "grid-cols-1 md:grid-cols-3" }[columns];
   return (
     <fieldset className="min-w-0 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5">
-      <legend className="px-1.5 text-base font-semibold">{title}</legend>
-      {description && <p className="-mt-1 mb-4 text-[13px] text-muted">{description}</p>}
-      <div className={cn("grid gap-4", grid)}>{children}</div>
+      {/* Floated so the title sits inside the card, not on its top border */}
+      <legend className="float-left w-full p-0 text-base font-semibold leading-6">{title}</legend>
+      {description && <p className="clear-both m-0 mt-0.5 text-[13px] text-muted">{description}</p>}
+      <div className={cn("clear-both mt-4 grid gap-4", grid)}>{children}</div>
     </fieldset>
   );
 }
