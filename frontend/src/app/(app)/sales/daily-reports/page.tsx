@@ -7,7 +7,7 @@ import { StatCard, StatGrid } from "@/components/ui/StatCard";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { ReportTable } from "@/components/reports/ReportTable";
 import { getReports } from "@/lib/reports/data";
-import { formatSignedLKR, rangeBounds, reportFigures } from "@/lib/reports";
+import { rangeBounds, reportFigures } from "@/lib/reports";
 import { todayLocal } from "@/lib/stock";
 import { getScope } from "@/lib/scope/server";
 import { scopeBusinesses, scopeByShop, scopeShops } from "@/lib/scope";

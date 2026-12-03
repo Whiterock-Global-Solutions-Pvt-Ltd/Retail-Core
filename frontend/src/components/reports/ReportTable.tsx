@@ -5,15 +5,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { downloadCsv, todayLocal } from "@/lib/stock";
-
-function formatLKR(amount: number) {
-  return new Intl.NumberFormat("en-LK", {
-    style: "currency",
-    currency: "LKR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(amount ?? 0));
-}
+import { currencyOf, formatCurrency } from "@/lib/currency";
 
 function formatDate(value: string | Date) {
   const date = typeof value === "string" ? new Date(`${value}T00:00:00`) : value;
@@ -39,13 +31,14 @@ function buildLookup(businesses: Business[], shops: Shop[]) {
 import {
   DATE_RANGES,
   EXTRA_FIELDS,
-  EXTRA_GROUPS,
+  OTHER_EXPENSE,
   REPORT_PAGE_SIZE,
   REPORT_STATUSES,
   canEditReport,
   emptyExtras,
   formatTime,
   rangeBounds,
+  reportExpenseLines,
   reportFigures,
 } from "@/lib/reports";
 import {
@@ -126,6 +119,17 @@ export function ReportTable({
 
   const { slice, pages, current, summary } = paginate(filtered, page, REPORT_PAGE_SIZE, "reports");
 
+  // One column per expense category used in the shown reports, A–Z with "Other" last.
+  const expenseCols = useMemo(() => {
+    const names = [...new Set(filtered.flatMap(reportExpenseLines).map((l) => l.name))];
+    return names.sort((a, b) => (a === OTHER_EXPENSE ? 1 : b === OTHER_EXPENSE ? -1 : a.localeCompare(b)));
+  }, [filtered]);
+  const expenseAmount = (r: DailyReport, name: string) =>
+    reportExpenseLines(r)
+      .filter((l) => l.name === name)
+      .reduce((sum, l) => sum + l.amount, 0);
+  const columnCount = EXTRA_FIELDS.length + expenseCols.length + 10;
+
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
@@ -133,7 +137,7 @@ export function ReportTable({
 
   const exportRows = () =>
     downloadCsv(`daily-reports-${today}.csv`, [
-      ["Report ID", "Date", "Business", "Shop", "Prepared by", "Opening cash", "Cash sales", "Card sales", "Other sales", "Total sales", "Expenses", "Expected cash", "Closing cash", "Cash difference", ...EXTRA_FIELDS.map((x) => x.label), "Opening time", "Closing time", "Status", "Reviewed by", "Review comment"],
+      ["Report ID", "Date", "Business", "Shop", "Prepared by", "Opening cash", "Cash sales", "Card sales", "Other sales", "Total sales", "Expenses", "Expected cash", "Closing cash", "Cash difference", ...EXTRA_FIELDS.map((x) => x.label), ...expenseCols.map((n) => `Expense: ${n}`), "Opening time", "Closing time", "Status", "Reviewed by", "Review comment"],
       ...filtered.map((r) => {
         const f = reportFigures(r);
         return [
@@ -152,6 +156,7 @@ export function ReportTable({
           r.closingCash,
           f.difference,
           ...EXTRA_FIELDS.map((x) => (r.extras ?? emptyExtras())[x.key]),
+          ...expenseCols.map((n) => expenseAmount(r, n)),
           r.extras?.openingTime ?? "",
           r.extras?.closingTime ?? "",
           r.status,
@@ -210,9 +215,15 @@ export function ReportTable({
               <th scope="col" className={headCell}>Cash</th>
               <th scope="col" className={headCell}>Card</th>
               <th scope="col" className={headCell}>Difference</th>
-              {EXTRA_GROUPS.flatMap((g) => g.fields).map((x) => (
+              {EXTRA_FIELDS.map((x) => (
                 <th key={x.key} scope="col" className={headCell}>
                   {x.label}
+                </th>
+              ))}
+              <th scope="col" className={headCell}>Expenses</th>
+              {expenseCols.map((n) => (
+                <th key={`exp-${n}`} scope="col" className={headCell} title={`Cash expense: ${n}`}>
+                  {n}
                 </th>
               ))}
               <th scope="col" className={headCell}>Opening</th>
@@ -225,7 +236,7 @@ export function ReportTable({
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={EXTRA_FIELDS.length + 9}>No daily reports match these filters.</EmptyRow>
+              <EmptyRow colSpan={columnCount}>No daily reports match these filters.</EmptyRow>
             ) : (
               slice.map((r, i) => {
                 const f = reportFigures(r);
@@ -236,7 +247,7 @@ export function ReportTable({
                     <tr key={`day-${r.date}`}>
                       <th
                         scope="colgroup"
-                        colSpan={EXTRA_FIELDS.length + 9}
+                        colSpan={columnCount}
                         className="sticky left-0 border-t border-gray-200 bg-white px-3 pb-1.5 pt-3 text-left text-[13px] font-bold text-brand"
                       >
                         {sheetDate(r.date)}
@@ -259,6 +270,12 @@ export function ReportTable({
                     {EXTRA_FIELDS.map((e) => (
                       <td key={e.key} className={cell}>
                         {e.kind === "count" ? sheetCount(x[e.key]) : sheetMoney(x[e.key])}
+                      </td>
+                    ))}
+                    <td className={cn(cell, "font-semibold")}>{sheetMoney(r.expenses)}</td>
+                    {expenseCols.map((n) => (
+                      <td key={`exp-${n}`} className={cell}>
+                        {sheetMoney(expenseAmount(r, n))}
                       </td>
                     ))}
                     <td className={cell}>{x.openingTime ? formatTime(x.openingTime) : ""}</td>
@@ -284,6 +301,8 @@ export function ReportTable({
         ) : (
           slice.map((r) => {
             const f = reportFigures(r);
+            const currency = currencyOf(shops.find((s) => s.id === r.shopId));
+            const money = (n: number) => formatCurrency(n, currency);
             return (
               <li key={r.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
                 <div className="flex items-start justify-between gap-3">
@@ -299,12 +318,12 @@ export function ReportTable({
                 </div>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                   <CardField label="Total sales">
-                    <span className="font-semibold">{formatLKR(f.totalSales)}</span>
+                    <span className="font-semibold">{money(f.totalSales)}</span>
                   </CardField>
-                  <CardField label="Cash">{formatLKR(r.cashSales)}</CardField>
-                  <CardField label="Card">{formatLKR(r.cardSales)}</CardField>
+                  <CardField label="Cash">{money(r.cashSales)}</CardField>
+                  <CardField label="Card">{money(r.cardSales)}</CardField>
                   <CardField label="Cash diff.">
-                    <CashDifference value={f.difference} />
+                    <CashDifference value={f.difference} currency={currency} />
                   </CardField>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { ReportForm } from "@/components/reports/ReportForm";
-import { getReports } from "@/lib/reports/data";
+import { getExpenseCategories, getReports } from "@/lib/reports/data";
 import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
 export const metadata: Metadata = { title: "Submit daily report" };
@@ -12,7 +12,7 @@ type Props = { searchParams: Promise<{ shop?: string; date?: string }> };
 
 async function SubmitDailyReportPageContent({ searchParams }: Props) {
   const { shop, date } = await searchParams;
-  const reports = await getReports();
+  const [reports, expenseCategories] = await Promise.all([getReports(), getExpenseCategories()]);
   // Replace with fetches to /api/businesses/, /api/shops/, /api/me/
   const [businesses, shops, user] = [mockBusinesses, mockShops, mockUser];
 
@@ -29,6 +29,7 @@ async function SubmitDailyReportPageContent({ searchParams }: Props) {
         businesses={businesses}
         shops={shops}
         reports={reports}
+        expenseCategories={expenseCategories}
         currentUser={user}
         initialShopId={shop}
         initialDate={date}

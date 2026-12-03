@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { mockBusinesses, mockShopRecords, mockShops, mockUser } from "@/lib/mock/data";
 import { MAX_OTHER_PHONES, SHOP_DOCUMENT_TYPES, nextShopId, WEEK_DAYS } from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
+import { isCurrency } from "@/lib/currency";
 import type { ShopDocument, ShopRecord } from "@/types/shops";
 
 export type ShopActionResult = { ok: true; id: string } | { ok: false; error: string };
@@ -25,6 +26,8 @@ export interface ShopInput {
   workingDays: string[];
   openingDate: string;
   status: ShopRecord["status"];
+  /** ISO code, e.g. "GBP" */
+  currency: string;
   notes: string;
   /** Newly added files: name + type. Django: send the files themselves as multipart/form-data */
   documents: ShopDocument[];
@@ -43,6 +46,7 @@ function check(input: ShopInput): string | null {
   if (input.postalCode.trim() && !/^\d{5}$/.test(input.postalCode.trim())) return "Postal code must be 5 digits.";
   if (!input.openingTime || !input.closingTime || input.closingTime <= input.openingTime)
     return "Closing time must be later than opening time.";
+  if (!isCurrency(input.currency)) return "Choose the shop's currency.";
   if (input.workingDays.length === 0) return "Select at least one working day.";
   if (input.documents.some((d) => !(SHOP_DOCUMENT_TYPES as readonly string[]).includes(d.type)))
     return "Choose a document type for each file.";
@@ -63,12 +67,15 @@ function fields(input: ShopInput) {
     workingDays: WEEK_DAYS.filter((d) => input.workingDays.includes(d)),
     openingDate: input.openingDate || undefined,
     status: input.status,
+    currency: input.currency,
     notes: input.notes.trim() || undefined,
   };
 }
 
 function refresh() {
   revalidatePath("/shops", "layout");
+  // Daily reports show money in the shop's currency
+  revalidatePath("/sales/daily-reports", "layout");
 }
 
 export async function createShop(input: ShopInput): Promise<ShopActionResult> {
@@ -91,7 +98,7 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
     createdBy: mockUser.fullName,
   };
   mockShopRecords.push(shop);
-  mockShops.push({ id, businessId: business.id, name: shop.name });
+  mockShops.push({ id, businessId: business.id, name: shop.name, currency: shop.currency });
   refresh();
   return { ok: true, id };
 }
@@ -107,7 +114,10 @@ export async function updateShop(id: string, input: ShopInput): Promise<ShopActi
   Object.assign(shop, fields(input));
   shop.documents = [...(shop.documents ?? []), ...input.documents];
   const short = mockShops.find((s) => s.id === id);
-  if (short) short.name = shop.name;
+  if (short) {
+    short.name = shop.name;
+    short.currency = shop.currency;
+  }
   refresh();
   return { ok: true, id };
 }

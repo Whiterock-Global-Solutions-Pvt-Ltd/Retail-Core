@@ -50,6 +50,8 @@ export interface Shop {
   id: string;
   businessId: string;
   name: string;
+  /** ISO code, e.g. "GBP". Missing = the default (GBP). */
+  currency?: string;
 }
 
 /** Every status value used by badges across the system. */
@@ -355,9 +357,15 @@ export interface ReportReview {
   comment: string;
 }
 
+/** One cash expense paid from the till, e.g. { name: "Milk", amount: 1250 }. */
+export interface ReportExpenseLine {
+  name: string;
+  amount: number;
+}
+
 /**
  * The extra end-of-day figures from the shops' daily sheet: trading hours, till activity
- * (voids, no-sale opens), bill-payment services and sales by product line. Blank amounts are 0.
+ * (voids, no-sale opens) and bill-payment services. Blank amounts are 0.
  */
 export interface ReportExtras {
   /** "HH:MM" (24h), "" if not entered */
@@ -371,12 +379,11 @@ export interface ReportExtras {
   noSaleCount: number;
   paypoint: number;
   payzone: number;
-  milk: number;
-  sandwich: number;
-  bestway: number;
-  bread: number;
-  dfs: number;
-  cake: number;
+  /**
+   * The cash expenses one by one (category and amount). They add up to the
+   * report's `expenses`. Older reports may have none.
+   */
+  expenseLines?: ReportExpenseLine[];
 }
 
 export interface DailyReport {

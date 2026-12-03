@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ReportNav } from "@/components/reports/ReportNav";
 import { ReportForm } from "@/components/reports/ReportForm";
-import { getReport, getReports } from "@/lib/reports/data";
+import { getExpenseCategories, getReport, getReports } from "@/lib/reports/data";
 import { canEditReport } from "@/lib/reports";
 import { mockBusinesses, mockShops, mockUser } from "@/lib/mock/data";
 
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 async function EditDailyReportPageContent({ params }: Props) {
   const { id } = await params;
-  const [report, reports] = await Promise.all([getReport(id), getReports()]);
+  const [report, reports, expenseCategories] = await Promise.all([getReport(id), getReports(), getExpenseCategories()]);
   if (!report) notFound();
 
   // Replace with fetches to /api/businesses/, /api/shops/, /api/me/
@@ -37,7 +37,14 @@ async function EditDailyReportPageContent({ params }: Props) {
       <ReportNav pendingReviews={reports.filter((r) => r.status === "Submitted").length} />
 
       {canEditReport(report) ? (
-        <ReportForm businesses={businesses} shops={shops} reports={reports} currentUser={user} report={report} />
+        <ReportForm
+          businesses={businesses}
+          shops={shops}
+          reports={reports}
+          expenseCategories={expenseCategories}
+          currentUser={user}
+          report={report}
+        />
       ) : (
         <Card>
           <p className="m-0 text-sm text-gray-700">

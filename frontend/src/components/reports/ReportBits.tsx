@@ -1,6 +1,6 @@
 import { type BadgeTone, Pill } from "@/components/stock/StockBadge";
 import { cn } from "@/lib/utils";
-import { formatSignedLKR } from "@/lib/reports";
+import { formatSignedCurrency } from "@/lib/currency";
 import type { ReportStatus } from "@/types/index";
 
 const TONE: Record<ReportStatus, BadgeTone> = {
@@ -16,7 +16,7 @@ export function ReportStatusBadge({ status }: { status: ReportStatus | "Not subm
 }
 
 /** Cash difference: plain 0, red when short, amber when over. */
-export function CashDifference({ value, className }: { value: number; className?: string }) {
+export function CashDifference({ value, currency, className }: { value: number; currency?: string; className?: string }) {
   if (value === 0) return <span className={cn("text-muted", className)}>0</span>;
   return (
     <span
@@ -26,7 +26,7 @@ export function CashDifference({ value, className }: { value: number; className?
         className,
       )}
     >
-      {formatSignedLKR(value)}
+      {formatSignedCurrency(value, currency)}
     </span>
   );
 }

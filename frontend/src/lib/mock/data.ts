@@ -33,6 +33,12 @@ export const mockShops: Shop[] = [
   { id: "SHP-NEG-006", businessId: "b4", name: "Negombo Mobile Zone" },
 ];
 
+/**
+ * Cash expense categories for the daily report's dropdown. Custom ones added on the report
+ * are kept here, so they show in the dropdown for every shop from then on.
+ */
+export const mockDailyExpenseCategories: string[] = ["Milk", "Sandwich", "Bestway", "Bread", "DFS", "Cake"];
+
 const MON_SAT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const EVERY_DAY = [...MON_SAT, "Sun"];
 

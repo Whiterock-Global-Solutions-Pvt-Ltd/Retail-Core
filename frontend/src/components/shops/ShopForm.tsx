@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MAX_OTHER_PHONES, SHOP_DOCUMENT_TYPES, WEEK_DAYS, nextShopId, type ShopRecord } from "@/lib/shops";
 import { createShop, updateShop } from "@/lib/shops/actions";
+import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 
 const DAY_PRESETS = [
   { label: "Mon – Sat", days: WEEK_DAYS.slice(0, 6) },
@@ -212,6 +213,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
         workingDays: WEEK_DAYS.filter((d) => days.includes(d)),
         openingDate: data.opening_date ?? "",
         status: data.status === "Inactive" ? ("Inactive" as const) : ("Active" as const),
+        currency: data.currency || DEFAULT_CURRENCY,
         notes: data.notes ?? "",
         // Django: send the files themselves as multipart/form-data
         documents: documents.map((d) => ({ name: d.file.name, type: d.type })),
@@ -297,6 +299,15 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               defaultValue={shop?.status ?? "Active"}
               options={["Active", "Inactive"]}
               hint="Inactive shops are hidden from sales entry"
+            />
+
+            <SelectField
+              label="Currency"
+              name="currency"
+              required
+              defaultValue={shop?.currency ?? DEFAULT_CURRENCY}
+              options={CURRENCIES.map((c) => ({ value: c.code, label: c.label }))}
+              hint="Daily reports for this shop show money in this currency"
             />
           </FormSection>
 

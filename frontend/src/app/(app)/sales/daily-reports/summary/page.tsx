@@ -11,7 +11,8 @@ import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { HeadRow, Th } from "@/components/stock/table-parts";
 import { getReports } from "@/lib/reports/data";
-import { formatSignedLKR, reportFigures } from "@/lib/reports";
+import { reportFigures } from "@/lib/reports";
+import { currencyOf, formatCurrency } from "@/lib/currency";
 import { todayLocal } from "@/lib/stock";
 import { getScope } from "@/lib/scope/server";
 import { scopeByShop, scopeShops } from "@/lib/scope";
@@ -26,8 +27,6 @@ const addDays = (date: string, days: number) => {
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
-const formatLKR = (amount: number) =>
-  new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
 
 export const metadata: Metadata = { title: "Branch daily summary" };
 
@@ -117,13 +116,13 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
                     <ReportStatusBadge status={report?.status ?? "Not submitted"} />
                   </td>
                   <td className="whitespace-nowrap p-3.5 text-right">
-                    <SalesFigure report={report} total={figures?.totalSales} />
+                    <SalesFigure report={report} total={figures?.totalSales} currency={currencyOf(shop)} />
                   </td>
                   <td className="whitespace-nowrap p-3.5 text-right">
-                    {report ? formatLKR(report.expenses) : <span className="text-muted">—</span>}
+                    {report ? formatCurrency(report.expenses, currencyOf(shop)) : <span className="text-muted">—</span>}
                   </td>
                   <td className="whitespace-nowrap p-3.5 text-right">
-                    {figures ? <CashDifference value={figures.difference} /> : <span className="text-muted">—</span>}
+                    {figures ? <CashDifference value={figures.difference} currency={currencyOf(shop)} /> : <span className="text-muted">—</span>}
                   </td>
                   <td className="whitespace-nowrap p-3.5 text-right">
                     <ShopAction shopId={shop.id} reportId={report?.id} date={date} />
@@ -152,11 +151,11 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
               {report && (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                   <CardField label="Total sales">
-                    <SalesFigure report={report} total={figures?.totalSales} />
+                    <SalesFigure report={report} total={figures?.totalSales} currency={currencyOf(shop)} />
                   </CardField>
-                  <CardField label="Expenses">{formatLKR(report.expenses)}</CardField>
+                  <CardField label="Expenses">{formatCurrency(report.expenses, currencyOf(shop))}</CardField>
                   <CardField label="Cash diff.">
-                    {figures ? <CashDifference value={figures.difference} /> : "—"}
+                    {figures ? <CashDifference value={figures.difference} currency={currencyOf(shop)} /> : "—"}
                   </CardField>
                 </div>
               )}
@@ -175,9 +174,9 @@ async function BranchSummaryPageContent({ searchParams }: Props) {
 }
 
 /** Total sales, grey when it's from a draft that isn't counted yet. */
-function SalesFigure({ report, total }: { report?: { status: string }; total?: number }) {
+function SalesFigure({ report, total, currency }: { report?: { status: string }; total?: number; currency: string }) {
   if (total === undefined) return <span className="text-muted">No report</span>;
-  return <span className={report?.status === "Draft" ? "text-muted" : undefined}>{formatLKR(total)}</span>;
+  return <span className={report?.status === "Draft" ? "text-muted" : undefined}>{formatCurrency(total, currency)}</span>;
 }
 
 function ShopAction({ shopId, reportId, date }: { shopId: string; reportId?: string; date: string }) {

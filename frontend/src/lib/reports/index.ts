@@ -1,6 +1,7 @@
 import type {
   Business,
   DailyReport,
+  ReportExpenseLine,
   ReportExtras,
   ReportInput,
   ReportNotes,
@@ -9,6 +10,7 @@ import type {
   Shop,
 } from "@/types/index";
 import { todayLocal } from "@/lib/stock";
+import { DEFAULT_CURRENCY, formatCurrency, formatSignedCurrency, largeDifference } from "@/lib/currency";
 
 const addDays = (date: string, days: number) => {
   const result = new Date(`${date}T00:00:00Z`);
@@ -19,14 +21,10 @@ const addDays = (date: string, days: number) => {
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
-const formatLKR = (amount: number) =>
-  new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", maximumFractionDigits: 2 }).format(amount);
 
 export const REPORT_PAGE_SIZE = 10;
 export const REPORT_STATUSES: ReportStatus[] = ["Draft", "Submitted", "Reviewed", "Rejected"];
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
-/** A cash difference bigger than this is flagged as large. */
-export const LARGE_DIFFERENCE = 5000;
 
 export const NOTE_FIELDS: { key: keyof ReportNotes; label: string; placeholder: string }[] = [
   { key: "stock", label: "Stock issues", placeholder: "Shortages, damaged goods…" },
@@ -38,7 +36,7 @@ export const NOTE_FIELDS: { key: keyof ReportNotes; label: string; placeholder: 
 
 export const emptyNotes = (): ReportNotes => ({ stock: "", staff: "", customer: "", maintenance: "", general: "" });
 
-export type ExtraNumberKey = Exclude<keyof ReportExtras, "openingTime" | "closingTime">;
+export type ExtraNumberKey = Exclude<keyof ReportExtras, "openingTime" | "closingTime" | "expenseLines">;
 
 /** The daily sheet's extra columns, grouped as they appear on the form and report page. */
 export const EXTRA_GROUPS: {
@@ -60,17 +58,6 @@ export const EXTRA_GROUPS: {
       { key: "payzone", label: "Payzone", kind: "money" },
     ],
   },
-  {
-    title: "Product sales",
-    fields: [
-      { key: "milk", label: "Milk", kind: "money" },
-      { key: "sandwich", label: "Sandwich", kind: "money" },
-      { key: "bestway", label: "Bestway", kind: "money" },
-      { key: "bread", label: "Bread", kind: "money" },
-      { key: "dfs", label: "DFS", kind: "money" },
-      { key: "cake", label: "Cake", kind: "money" },
-    ],
-  },
 ];
 
 export const EXTRA_FIELDS = EXTRA_GROUPS.flatMap((g) => g.fields);
@@ -83,13 +70,31 @@ export const emptyExtras = (): ReportExtras => ({
   noSaleCount: 0,
   paypoint: 0,
   payzone: 0,
-  milk: 0,
-  sandwich: 0,
-  bestway: 0,
-  bread: 0,
-  dfs: 0,
-  cake: 0,
+  expenseLines: [],
 });
+
+/** Always in the expense category dropdown, for anything that has no category of its own. */
+export const OTHER_EXPENSE = "Other";
+/** "  milk  powder " → "milk powder" */
+export const tidyCategory = (name: string) => name.trim().replace(/\s+/g, " ");
+
+/** Why a new expense category name can't be used, or null if it's fine. */
+export function categoryProblem(name: string): string | null {
+  if (!name) return "Enter the category name";
+  if (name.length > 30) return "Keep the category name to 30 characters";
+  if (name.toLowerCase() === OTHER_EXPENSE.toLowerCase()) return `"${OTHER_EXPENSE}" is always on the report`;
+  return null;
+}
+
+/**
+ * A report's expense lines. A report saved before expenses were listed one by one shows its
+ * whole total as "Other".
+ */
+export function reportExpenseLines(r: Pick<DailyReport, "expenses" | "extras">): ReportExpenseLine[] {
+  const lines = r.extras?.expenseLines ?? [];
+  if (lines.length > 0) return lines;
+  return r.expenses ? [{ name: OTHER_EXPENSE, amount: r.expenses }] : [];
+}
 
 /** "17:05" → "5:05 PM"; "" → "—" */
 export function formatTime(hhmm: string): string {
@@ -121,8 +126,7 @@ export function reportFigures(r: {
   };
 }
 
-/** "−500", "+200", "0" */
-export const formatSignedLKR = (n: number) => (n > 0 ? `+${formatLKR(n)}` : n < 0 ? `−${formatLKR(-n)}` : "0");
+export { formatCurrency, formatSignedCurrency } from "@/lib/currency";
 
 /**
  * Daily reports are the shop's end-of-day record: the day's sales and the cash count.
@@ -202,11 +206,14 @@ export interface ReportCheck {
  */
 export function checkReport(
   input: ReportInput,
-  ctx: { reports: DailyReport[]; editing?: DailyReport; today?: string },
+  ctx: { reports: DailyReport[]; editing?: DailyReport; today?: string; currency?: string },
 ): ReportCheck[] {
   const list: ReportCheck[] = [];
   const add = (type: ReportCheck["type"], text: string) => list.push({ type, text });
   const today = ctx.today ?? todayLocal();
+  const currency = ctx.currency ?? DEFAULT_CURRENCY;
+  const money = (n: number) => formatCurrency(n, currency);
+  const signed = (n: number) => formatSignedCurrency(n, currency);
 
   if (!input.shopId) add("err", "Choose a shop");
   if (!input.date) add("err", "Choose the report date");
@@ -229,7 +236,7 @@ export function checkReport(
   const salesEntered = salesFields.every(([key]) => input[key] !== null);
   if (salesEntered) {
     const total = (input.cashSales ?? 0) + (input.cardSales ?? 0) + (input.otherSales ?? 0);
-    add(total > 0 ? "ok" : "warn", total > 0 ? `Total sales ${formatLKR(total)}` : "No sales entered for the day");
+    add(total > 0 ? "ok" : "warn", total > 0 ? `Total sales ${money(total)}` : "No sales entered for the day");
   }
 
   if (input.openingCash === null) add("err", "Enter the opening cash balance");
@@ -244,6 +251,13 @@ export function checkReport(
     const v = extras[f.key];
     if (!Number.isFinite(v) || v < 0) add("err", `${f.label} can't be negative`);
     else if (f.kind === "count" && !Number.isInteger(v)) add("err", `${f.label} must be a whole number`);
+  }
+  for (const line of extras.expenseLines ?? []) {
+    if (!Number.isFinite(line.amount) || line.amount < 0) add("err", `${line.name} expense can't be negative`);
+  }
+  const listed = (extras.expenseLines ?? []).reduce((sum, l) => sum + l.amount, 0);
+  if ((extras.expenseLines ?? []).length > 0 && input.expenses !== null && Math.abs(listed - input.expenses) > 0.005) {
+    add("err", "Cash expenses must equal the expense lines added up");
   }
   const timeOk = (t: string) => t === "" || /^\d{2}:\d{2}$/.test(t);
   if (!timeOk(extras.openingTime) || !timeOk(extras.closingTime)) add("err", "Enter opening and closing times as HH:MM");
@@ -262,11 +276,11 @@ export function checkReport(
     });
     if (difference === 0) add("ok", "Cash balances — no difference");
     else if (!input.notes.general.trim()) {
-      add("err", `Cash difference of LKR ${formatSignedLKR(difference)} — explain it in General notes`);
+      add("err", `Cash difference of ${signed(difference)} — explain it in General notes`);
     } else {
       add(
-        Math.abs(difference) > LARGE_DIFFERENCE ? "warn" : "ok",
-        `Cash difference of LKR ${formatSignedLKR(difference)} explained`,
+        Math.abs(difference) > largeDifference(currency) ? "warn" : "ok",
+        `Cash difference of ${signed(difference)} explained`,
       );
     }
   }

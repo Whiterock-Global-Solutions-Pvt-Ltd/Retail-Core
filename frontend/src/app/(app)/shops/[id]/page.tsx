@@ -10,6 +10,7 @@ import { cn, formatDate } from "@/lib/utils";
 import { ShopPageSkeleton } from "@/components/shops/ShopPageSkeleton";
 import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime } from "@/lib/shops";
 import { getShop } from "@/lib/shops/data";
+import { CURRENCIES, currencyOf } from "@/lib/currency";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -184,6 +185,7 @@ async function ShopDetails({ params }: Props) {
                 { label: "Shop ID", value: shop.id },
                 { label: "Created date", value: formatDate(shop.createdAt) },
                 { label: "Created by", value: shop.createdBy },
+                { label: "Currency", value: CURRENCIES.find((c) => c.code === currencyOf(shop))?.label ?? currencyOf(shop) },
               ]}
             />
 

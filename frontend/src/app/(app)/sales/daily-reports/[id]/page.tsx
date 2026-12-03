@@ -9,8 +9,19 @@ import { ReportNav } from "@/components/reports/ReportNav";
 import { CashDifference, ReportStatusBadge } from "@/components/reports/ReportBits";
 import { DeleteReportButton, ReviewPanel } from "@/components/reports/ReportActions";
 import { getReport, getReports } from "@/lib/reports/data";
-import { EXTRA_GROUPS, NOTE_FIELDS, canDeleteReport, canEditReport, emptyExtras, formatTime, reportFigures } from "@/lib/reports";
-import { formatDateTime, formatMoney } from "@/lib/stock";
+import {
+  EXTRA_GROUPS,
+  NOTE_FIELDS,
+  canDeleteReport,
+  canEditReport,
+  emptyExtras,
+  formatTime,
+  reportExpenseLines,
+  reportFigures,
+} from "@/lib/reports";
+import { formatDateTime } from "@/lib/stock";
+import { currencyOf, formatCurrency } from "@/lib/currency";
+import { mockShops } from "@/lib/mock/data";
 
 import { Can } from "@/components/providers/AppProvider";
 type Props = { params: Promise<{ id: string }> };
@@ -27,8 +38,10 @@ async function DailyReportPageContent({ params }: Props) {
 
   const f = reportFigures(report);
   const notes = NOTE_FIELDS.filter((n) => report.notes[n.key]);
-  const lkr = (n: number) => `LKR ${formatMoney(n)}`;
+  const currency = currencyOf(mockShops.find((s) => s.id === report.shopId));
+  const money = (n: number) => formatCurrency(n, currency);
   const extras = report.extras ?? emptyExtras();
+  const expenseLines = reportExpenseLines(report);
 
 
   return (
@@ -69,18 +82,18 @@ async function DailyReportPageContent({ params }: Props) {
           />
           <table className="w-full border-collapse text-sm tabular-nums">
             <tbody>
-              <Line label="Opening cash balance" value={lkr(report.openingCash)} />
-              <Line label="Cash sales" value={lkr(report.cashSales)} />
-              <Line label="Card sales" value={lkr(report.cardSales)} />
-              <Line label="Other payment sales" value={lkr(report.otherSales)} />
-              <Line label="Total sales" value={lkr(f.totalSales)} strong />
-              <Line label="Cash expenses paid out" value={`− ${lkr(report.expenses)}`} />
-              <Line label="Expected cash balance" value={lkr(f.expectedCash)} hint="Opening + cash sales − expenses" />
-              <Line label="Closing cash balance (counted)" value={lkr(report.closingCash)} strong />
+              <Line label="Opening cash balance" value={money(report.openingCash)} />
+              <Line label="Cash sales" value={money(report.cashSales)} />
+              <Line label="Card sales" value={money(report.cardSales)} />
+              <Line label="Other payment sales" value={money(report.otherSales)} />
+              <Line label="Total sales" value={money(f.totalSales)} strong />
+              <Line label="Cash expenses paid out" value={`− ${money(report.expenses)}`} />
+              <Line label="Expected cash balance" value={money(f.expectedCash)} hint="Opening + cash sales − expenses" />
+              <Line label="Closing cash balance (counted)" value={money(report.closingCash)} strong />
               <tr className="border-t border-line">
                 <td className="py-3 font-semibold">Cash difference</td>
                 <td className="py-3 text-right">
-                  <CashDifference value={f.difference} className="text-base" />
+                  <CashDifference value={f.difference} currency={currency} className="text-base" />
                 </td>
               </tr>
             </tbody>
@@ -130,7 +143,7 @@ async function DailyReportPageContent({ params }: Props) {
       </div>
 
       <Card>
-        <CardHeader title="Daily sheet" description="Trading hours, till activity, bill payments and product sales" />
+        <CardHeader title="Daily sheet" description="Trading hours, till activity, bill payments and cash expenses" />
         <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
           <dl className="m-0 flex flex-col gap-2 text-[13px]">
             <div className="font-semibold">Trading hours</div>
@@ -141,10 +154,18 @@ async function DailyReportPageContent({ params }: Props) {
             <dl key={g.title} className="m-0 flex flex-col gap-2 text-[13px] tabular-nums">
               <div className="font-semibold">{g.title}</div>
               {g.fields.map((f) => (
-                <Detail key={f.key} label={f.label} value={f.kind === "count" ? String(extras[f.key]) : lkr(extras[f.key])} />
+                <Detail key={f.key} label={f.label} value={f.kind === "count" ? String(extras[f.key]) : money(extras[f.key])} />
               ))}
             </dl>
           ))}
+          <dl className="m-0 flex flex-col gap-2 text-[13px] tabular-nums">
+            <div className="font-semibold">Cash expenses</div>
+            {expenseLines.length === 0 ? (
+              <p className="m-0 text-muted">None</p>
+            ) : (
+              expenseLines.map((l) => <Detail key={l.name} label={l.name} value={money(l.amount)} />)
+            )}
+          </dl>
         </div>
       </Card>
 

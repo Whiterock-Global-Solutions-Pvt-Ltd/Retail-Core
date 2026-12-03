@@ -8,9 +8,10 @@
 import { revalidatePath } from "next/cache";
 import type { DailyReport, ReportInput } from "@/types/index";
 import { mockReports } from "@/lib/mock/reports";
-import { mockShops, mockUser } from "@/lib/mock/data";
-import { canDeleteReport, canEditReport, checkReport } from "@/lib/reports";
+import { mockDailyExpenseCategories, mockShops, mockUser } from "@/lib/mock/data";
+import { canDeleteReport, canEditReport, categoryProblem, checkReport, tidyCategory } from "@/lib/reports";
 import { nextId, nowISO } from "@/lib/stock";
+import { currencyOf } from "@/lib/currency";
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -21,7 +22,8 @@ function refresh() {
 }
 
 function firstError(input: ReportInput, editing?: DailyReport): string | null {
-  const checks = checkReport(input, { reports: mockReports, editing });
+  const shop = mockShops.find((s) => s.id === input.shopId);
+  const checks = checkReport(input, { reports: mockReports, editing, currency: currencyOf(shop) });
   return checks.find((c) => c.type === "err")?.text ?? null;
 }
 
@@ -91,6 +93,24 @@ export async function updateReport(id: string, input: ReportInput): Promise<Acti
   }
   refresh();
   return { ok: true, id };
+}
+
+export type CategoryResult = { ok: true; name: string } | { ok: false; error: string };
+
+/**
+ * Adds a custom cash expense category. It stays in the daily report's dropdown from then on,
+ * for every shop. A name that already exists in other capitals returns the existing one.
+ */
+export async function addExpenseCategory(raw: string): Promise<CategoryResult> {
+  // Django: POST /api/daily-expense-categories/ { name }
+  const tidy = tidyCategory(raw);
+  const problem = categoryProblem(tidy);
+  if (problem) return { ok: false, error: `${problem}.` };
+  const existing = mockDailyExpenseCategories.find((c) => c.toLowerCase() === tidy.toLowerCase());
+  if (existing) return { ok: true, name: existing };
+  mockDailyExpenseCategories.push(tidy);
+  refresh();
+  return { ok: true, name: tidy };
 }
 
 export async function reviewReport(

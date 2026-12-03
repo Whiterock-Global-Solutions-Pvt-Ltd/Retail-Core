@@ -31,6 +31,8 @@ export interface ShopRecord {
   /** yyyy-mm-dd */
   openingDate?: string;
   status: "Active" | "Inactive";
+  /** ISO code the shop trades in, e.g. "GBP" (see CURRENCIES). Missing = GBP. */
+  currency?: string;
   notes?: string;
   /** Uploaded documents (registration, lease, licence…) */
   documents?: ShopDocument[];

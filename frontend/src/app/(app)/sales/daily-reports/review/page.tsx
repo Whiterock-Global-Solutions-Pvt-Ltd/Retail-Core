@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/stock";
 import { getScope } from "@/lib/scope/server";
 import { scopeByShop } from "@/lib/scope";
 import { mockShops } from "@/lib/mock/data";
+import { currencyOf, formatCurrency } from "@/lib/currency";
 
 const lookup = {
   shopLabel: (shopId: string) => mockShops.find((shop) => shop.id === shopId)?.name ?? shopId,
@@ -24,8 +25,10 @@ const formatDate = (date: string) =>
     new Date(`${date}T00:00:00`),
   );
 
-const formatLKR = (amount: number) =>
-  new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", maximumFractionDigits: 2 }).format(amount);
+/** A report's money in its shop's currency */
+const shopMoney = (shopId: string, amount: number) =>
+  formatCurrency(amount, currencyOf(mockShops.find((s) => s.id === shopId)));
+const shopCurrency = (shopId: string) => currencyOf(mockShops.find((s) => s.id === shopId));
 
 export const metadata: Metadata = { title: "Manager review" };
 
@@ -88,9 +91,9 @@ async function ManagerReviewPageContent() {
                         <p className="m-0">{lookup.shopLabel(r.shopId)}</p>
                         <p className="m-0 text-xs text-muted">by {r.preparedBy}</p>
                       </td>
-                      <td className="whitespace-nowrap p-3.5 text-right">{formatLKR(f.totalSales)}</td>
+                      <td className="whitespace-nowrap p-3.5 text-right">{shopMoney(r.shopId, f.totalSales)}</td>
                       <td className="whitespace-nowrap p-3.5 text-right">
-                        <CashDifference value={f.difference} />
+                        <CashDifference value={f.difference} currency={shopCurrency(r.shopId)} />
                       </td>
                       <td className="whitespace-nowrap p-3.5">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</td>
                       <td className="p-3.5 text-right">
@@ -124,9 +127,9 @@ async function ManagerReviewPageContent() {
                     <ReviewLink id={r.id} />
                   </div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-                    <CardField label="Total sales">{formatLKR(f.totalSales)}</CardField>
+                    <CardField label="Total sales">{shopMoney(r.shopId, f.totalSales)}</CardField>
                     <CardField label="Cash diff.">
-                      <CashDifference value={f.difference} />
+                      <CashDifference value={f.difference} currency={shopCurrency(r.shopId)} />
                     </CardField>
                     <CardField label="Submitted">{r.submittedAt ? formatDateTime(r.submittedAt) : "—"}</CardField>
                   </div>
