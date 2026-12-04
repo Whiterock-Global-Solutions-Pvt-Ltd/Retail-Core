@@ -253,9 +253,11 @@ export function ReportTable({
                       <th
                         scope="colgroup"
                         colSpan={columnCount}
-                        className="sticky left-0 border-t border-gray-200 bg-white px-3 pb-1.5 pt-3 text-left text-[13px] font-bold text-brand"
+                        className="border-t border-gray-200 bg-white px-0 pb-1.5 pt-3 text-left text-[13px] font-bold text-brand"
                       >
-                        {sheetDate(r.date)}
+                        {/* The cell spans the whole table, so "sticky" on it does nothing. The label inside sticks instead,
+                            so the date stays in view when the sheet is scrolled sideways. */}
+                        <span className="sticky left-0 inline-block bg-white px-3">{sheetDate(r.date)}</span>
                       </th>
                     </tr>
                   ),
