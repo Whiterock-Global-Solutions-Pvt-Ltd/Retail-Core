@@ -5,7 +5,7 @@
  * They change the in-memory mock data today; swap the bodies for Django API calls later.
  */
 import { revalidatePath } from "next/cache";
-import { mockBusinesses, mockShopRecords, mockShops, mockUser } from "@/lib/mock/data";
+import { mockBusinesses, mockShopRecords, mockShops, mockSupplierRecords, mockUser } from "@/lib/mock/data";
 import {
   MAX_OTHER_PHONES,
   OWN_DELIVERY,
@@ -17,6 +17,9 @@ import {
 } from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
 import { isCurrency } from "@/lib/currency";
+import { newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
+import { nextId } from "@/lib/stock";
+import type { SupplierRecord } from "@/types/suppliers";
 import type { ShopDelivery, ShopDocument, ShopRecord } from "@/types/shops";
 
 export type ShopActionResult = { ok: true; id: string } | { ok: false; error: string };
@@ -42,6 +45,47 @@ export interface ShopInput {
   id: string;
   /** Newly added files: name + type. Django: send the files themselves as multipart/form-data */
   documents: ShopDocument[];
+  /** New suppliers to create with the shop (Add shop only). Same fields as Add supplier, no tax number. */
+  suppliers?: NewSupplierInput[];
+}
+
+/** First problem with the suppliers added on the shop form, or null. */
+function checkSuppliers(suppliers: NewSupplierInput[]): string | null {
+  const taken = mockSupplierRecords.map((s) => s.company.toLowerCase());
+  for (const [i, s] of suppliers.entries()) {
+    const problem = Object.values(newSupplierErrors(s, taken))[0];
+    if (problem) return `Supplier ${i + 1}: ${problem}`;
+    taken.push(s.company.trim().toLowerCase());
+  }
+  return null;
+}
+
+/** Saves the suppliers to Suppliers and returns their new IDs. Call only after checkSuppliers() passed. */
+function addSuppliers(suppliers: NewSupplierInput[]): string[] {
+  const text = (v: string) => v.trim() || undefined;
+  return suppliers.map((s) => {
+    const record: SupplierRecord = {
+      id: nextId("SUP", mockSupplierRecords.map((r) => r.id), 3),
+      name: s.name.trim(),
+      company: s.company.trim(),
+      category: s.category,
+      status: s.status === "Inactive" ? "Inactive" : "Active",
+      contactPerson: s.contactPerson.trim(),
+      phone: s.phone.trim(),
+      email: text(s.email),
+      city: s.city.trim(),
+      address: text(s.address),
+      bankName: text(s.bankName),
+      bankAccountName: text(s.bankAccountName),
+      bankAccountNumber: text(s.bankAccountNumber.replace(/[\s-]/g, "")),
+      paymentTerms: s.paymentTerms,
+      notes: text(s.notes),
+      createdAt: todayLocal(),
+      createdBy: mockUser.fullName,
+    };
+    mockSupplierRecords.push(record);
+    return record.id;
+  });
 }
 
 function check(input: ShopInput): string | null {
@@ -125,6 +169,10 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   const idError = shopIdProblem(id, mockShopRecords.map((s) => s.id));
   if (idError) return { ok: false, error: idError };
 
+  const suppliers = input.suppliers ?? [];
+  const supplierError = checkSuppliers(suppliers);
+  if (supplierError) return { ok: false, error: supplierError };
+
   // TODO: the form has no Business field yet, so new shops go under the first business.
   const business = mockBusinesses[0];
 
@@ -135,11 +183,14 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
     business: business.name,
     city: "",
     documents: input.documents,
+    // Django: POST /api/suppliers/ for each (or one nested create with the shop)
+    supplierIds: suppliers.length ? addSuppliers(suppliers) : undefined,
     createdAt: todayLocal(),
     createdBy: mockUser.fullName,
   };
   mockShopRecords.push(shop);
   mockShops.push({ id, businessId: business.id, name: shop.name, currency: shop.currency });
+  if (suppliers.length) revalidatePath("/suppliers", "layout");
   refresh();
   return { ok: true, id };
 }

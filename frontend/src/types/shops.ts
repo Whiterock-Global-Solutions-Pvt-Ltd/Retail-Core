@@ -65,6 +65,8 @@ export interface ShopRecord {
   delivery?: ShopDelivery;
   /** Uploaded documents (registration, lease, licence…) */
   documents?: ShopDocument[];
+  /** Suppliers added together with the shop (SupplierRecord IDs, e.g. "SUP-008") */
+  supplierIds?: string[];
   /** yyyy-mm-dd or ISO date */
   createdAt: string;
   createdBy: string;

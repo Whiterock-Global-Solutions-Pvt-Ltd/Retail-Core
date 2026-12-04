@@ -29,6 +29,8 @@ import {
   type ShopRecord,
 } from "@/lib/shops";
 import { ShopDeliveryFields } from "./ShopDeliveryFields";
+import { ShopSupplierFields, supplierFieldName, type SupplierEntry } from "./ShopSupplierFields";
+import { emptySupplier, newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
 import { createShop, updateShop } from "@/lib/shops/actions";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 
@@ -47,6 +49,24 @@ interface ShopFormProps {
   shop?: ShopRecord;
   /** IDs already in use, so a typed shop ID can be checked before saving. */
   existingIds?: string[];
+  /** Company names of existing suppliers (lower case), so a supplier added here isn't a duplicate. */
+  existingSupplierCompanies?: string[];
+}
+
+/** Errors for the suppliers added on the form, keyed by supplierFieldName(). Also catches the same company twice. */
+function supplierErrors(suppliers: NewSupplierInput[], existingCompanies: string[]): FieldErrors {
+  const errors: FieldErrors = {};
+  const added: string[] = [];
+  suppliers.forEach((s, i) => {
+    const company = s.company.trim().toLowerCase();
+    const found = newSupplierErrors(s, existingCompanies);
+    if (!found.company && added.includes(company)) found.company = "This company is already added above.";
+    for (const [field, message] of Object.entries(found)) {
+      errors[supplierFieldName(i, field as keyof NewSupplierInput)] = message;
+    }
+    added.push(company);
+  });
+  return errors;
 }
 
 function formatSize(bytes: number) {
@@ -118,7 +138,7 @@ function validate(data: Record<string, string>, days: string[], otherPhones: str
   return errors;
 }
 
-export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
+export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [] }: ShopFormProps) {
   const isEdit = shop !== undefined;
 
   const router = useRouter();
@@ -145,6 +165,22 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
   );
   const [nextPhoneKey, setNextPhoneKey] = useState(shop?.otherPhones?.length ?? 0);
   const [delivery, setDelivery] = useState<ShopDelivery>(() => shop?.delivery ?? emptyDelivery());
+  // Suppliers added with a new shop (Add shop only)
+  const [suppliers, setSuppliers] = useState<SupplierEntry[]>([]);
+  const [nextSupplierKey, setNextSupplierKey] = useState(0);
+
+  function addSupplier() {
+    setSuppliers((prev) => [...prev, { ...emptySupplier(), key: nextSupplierKey }]);
+    setNextSupplierKey((k) => k + 1);
+    setDirty(true);
+  }
+
+  function removeSupplier(key: number) {
+    setSuppliers((prev) => prev.filter((s) => s.key !== key));
+    // Row positions change, so drop the old supplier errors
+    setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("supplier_"))));
+    setDirty(true);
+  }
 
   function changeDelivery(next: ShopDelivery) {
     setDelivery(next);
@@ -210,6 +246,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
       ...(idError ? { shop_id: idError } : {}),
       ...validate(data, days, phoneValues),
       ...deliveryErrors(delivery),
+      ...supplierErrors(suppliers, existingSupplierCompanies),
     };
     documents.forEach((d, i) => {
       if (!d.type) found[`document_type_${i}`] = "Choose the document type.";
@@ -245,6 +282,8 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
         delivery,
         // Django: send the files themselves as multipart/form-data
         documents: documents.map((d) => ({ name: d.file.name, type: d.type })),
+        // The row key is only for React; the server ignores it
+        suppliers,
       };
 
       const result = isEdit ? await updateShop(shop.id, input) : await createShop(input);
@@ -537,6 +576,20 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
           <ShopDeliveryFields value={delivery} onChange={changeDelivery} errors={errors} fill />
         </div>
       </div>
+
+      {/* SUPPLIERS: full width, Add shop only (existing shops manage suppliers from Suppliers) */}
+      {!isEdit && (
+        <ShopSupplierFields
+          value={suppliers}
+          onChange={(next) => {
+            setSuppliers(next);
+            setDirty(true);
+          }}
+          onAdd={addSupplier}
+          onRemove={removeSupplier}
+          errors={errors}
+        />
+      )}
 
       {/* DOCUMENTS: full width, so adding many files doesn't stretch one column */}
       <FormSection
