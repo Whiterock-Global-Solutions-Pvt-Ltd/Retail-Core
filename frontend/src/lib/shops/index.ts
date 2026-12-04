@@ -96,25 +96,28 @@ export function isOpenAt(shop: ShopRecord, date: Date): boolean {
   return now >= toMinutes(shop.openingTime) && now < toMinutes(shop.closingTime);
 }
 
-/** "Kandy City Mart" → "KAN", "Colombo Fresh Market" → "COL". Pads short names with X. */
-export function shopNamePrefix(name: string): string {
-  const letters = name.toUpperCase().replace(/[^A-Z]/g, "");
-  return (letters.slice(0, 3) || "SHP").padEnd(3, "X");
+// --- Shop ID ------------------------------------------------------------------
+// Typed in by the user when the shop is added, then never changed (sales, stock and staff point to it).
+
+/** 1–20 capital letters, numbers and hyphens, not starting or ending with a hyphen: "SHP-KAN-001", "KANDY1". */
+export const SHOP_ID_PATTERN = /^[A-Z0-9](?:[A-Z0-9-]{0,18}[A-Z0-9])?$/;
+export const SHOP_ID_MAX = 20;
+
+/** " shp-kan-001 " → "SHP-KAN-001" */
+export const normalizeShopId = (raw: string) => raw.trim().toUpperCase();
+
+/** Why this (normalized) shop ID can't be used, or null if it's fine. Used by the form and the server action. */
+export function shopIdProblem(id: string, existingIds: string[]): string | null {
+  if (!id) return "Enter the shop ID.";
+  if (!SHOP_ID_PATTERN.test(id)) return `Use up to ${SHOP_ID_MAX} letters, numbers and hyphens, e.g. SHP-KAN-001.`;
+  if (existingIds.some((x) => x.toUpperCase() === id)) return "This shop ID is already used by another shop.";
+  return null;
 }
 
 /**
- * Next shop ID from the shop name and a running number shared by all shops:
- * "Matara Branch" with SHP-…-006 as the highest → "SHP-MAT-007".
+ * Short code used inside other IDs, e.g. sales record SR-KAN-10483.
+ * "SHP-KAN-001" → "KAN"; any other ID → its letters and numbers ("KANDY-1" → "KANDY1").
  */
-export function nextShopId(name: string, existingIds: string[]): string {
-  const max = existingIds.reduce((m, id) => {
-    const n = parseInt(id.match(/(\d+)$/)?.[1] ?? "", 10);
-    return Number.isNaN(n) ? m : Math.max(m, n);
-  }, 0);
-  return `SHP-${shopNamePrefix(name)}-${String(max + 1).padStart(3, "0")}`;
-}
-
-/** "SHP-KAN-001" → "KAN". Used in other IDs, e.g. sales record SR-KAN-10483. */
 export function shopCode(shopId: string): string {
-  return shopId.match(/^SHP-([A-Z]{3})-/)?.[1] ?? "GEN";
+  return shopId.match(/^SHP-([A-Z]{3})-/)?.[1] ?? (shopId.toUpperCase().replace(/[^A-Z0-9]/g, "") || "GEN");
 }

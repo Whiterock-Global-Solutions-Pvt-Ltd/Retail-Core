@@ -6,7 +6,15 @@
  */
 import { revalidatePath } from "next/cache";
 import { mockBusinesses, mockShopRecords, mockShops, mockUser } from "@/lib/mock/data";
-import { MAX_OTHER_PHONES, OWN_DELIVERY, SHOP_DOCUMENT_TYPES, WEEK_DAYS, deliveryErrors, nextShopId } from "@/lib/shops";
+import {
+  MAX_OTHER_PHONES,
+  OWN_DELIVERY,
+  SHOP_DOCUMENT_TYPES,
+  WEEK_DAYS,
+  deliveryErrors,
+  normalizeShopId,
+  shopIdProblem,
+} from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
 import { isCurrency } from "@/lib/currency";
 import type { ShopDelivery, ShopDocument, ShopRecord } from "@/types/shops";
@@ -30,6 +38,8 @@ export interface ShopInput {
   currency: string;
   notes: string;
   delivery: ShopDelivery;
+  /** Shop ID typed by the user. Only used when creating: an existing shop's ID never changes. */
+  id: string;
   /** Newly added files: name + type. Django: send the files themselves as multipart/form-data */
   documents: ShopDocument[];
 }
@@ -110,9 +120,13 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   const error = check(input);
   if (error) return { ok: false, error };
 
+  // The user types the shop ID; it's checked here again so two shops can never share one.
+  const id = normalizeShopId(input.id);
+  const idError = shopIdProblem(id, mockShopRecords.map((s) => s.id));
+  if (idError) return { ok: false, error: idError };
+
   // TODO: the form has no Business field yet, so new shops go under the first business.
   const business = mockBusinesses[0];
-  const id = nextShopId(input.name, mockShopRecords.map((s) => s.id));
 
   const shop: ShopRecord = {
     id,

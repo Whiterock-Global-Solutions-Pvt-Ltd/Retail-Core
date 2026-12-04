@@ -22,7 +22,9 @@ import {
   WEEK_DAYS,
   deliveryErrors,
   emptyDelivery,
-  nextShopId,
+  SHOP_ID_MAX,
+  normalizeShopId,
+  shopIdProblem,
   type ShopDelivery,
   type ShopRecord,
 } from "@/lib/shops";
@@ -43,7 +45,7 @@ const DELIVERY_ERROR_KEYS = ["delivery_platforms", "delivery_other_name", "recei
 
 interface ShopFormProps {
   shop?: ShopRecord;
-  /** IDs already in use, so a new shop's ID can be previewed. */
+  /** IDs already in use, so a typed shop ID can be checked before saving. */
   existingIds?: string[];
 }
 
@@ -137,7 +139,6 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
   const [dirty, setDirty] = useState(false);
   // Newly chosen files, each with the document type picked from the dropdown ("" = not chosen yet)
   const [documents, setDocuments] = useState<{ file: File; type: string }[]>([]);
-  const [shopName, setShopName] = useState(shop?.name ?? "");
   // Each row has a stable key so removing one doesn't shuffle the others
   const [otherPhones, setOtherPhones] = useState(() =>
     (shop?.otherPhones ?? []).map((value, i) => ({ key: i, value }))
@@ -169,11 +170,6 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
     );
     setDirty(true);
   }
-
-  // New shop: SHP-<first 3 letters of the name>-<next number>. Existing shops keep their ID.
-  const shopId =
-    shop?.id ??
-    (shopName.trim() ? nextShopId(shopName, existingIds) : "Enter the shop name");
 
   useEffect(() => {
     if (!dirty) return;
@@ -208,7 +204,13 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
     >;
 
     const phoneValues = otherPhones.map((p) => p.value);
-    const found = { ...validate(data, days, phoneValues), ...deliveryErrors(delivery) };
+    // New shops: the typed ID must be valid and not used yet (shop_id first, so it gets the focus)
+    const idError = isEdit ? null : shopIdProblem(normalizeShopId(data.shop_id ?? ""), existingIds);
+    const found: FieldErrors = {
+      ...(idError ? { shop_id: idError } : {}),
+      ...validate(data, days, phoneValues),
+      ...deliveryErrors(delivery),
+    };
     documents.forEach((d, i) => {
       if (!d.type) found[`document_type_${i}`] = "Choose the document type.";
     });
@@ -225,6 +227,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
 
     try {
       const input = {
+        id: isEdit ? shop.id : normalizeShopId(data.shop_id ?? ""),
         name: data.name ?? "",
         manager: data.manager ?? "",
         phone: data.phone ?? "",
@@ -292,13 +295,28 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
             description="Basic business and branch information."
             columns={2}
           >
-            <TextField
-              label="Shop ID"
-              name="shop_id"
-              value={shopId}
-              disabled
-              hint={isEdit ? "Shop ID can't be changed" : "Made from the shop name, e.g. SHP-KAN-001"}
-            />
+            {isEdit ? (
+              <TextField label="Shop ID" name="shop_id_locked" value={shop.id} disabled hint="Shop ID can't be changed" />
+            ) : (
+              <TextField
+                label="Shop ID"
+                name="shop_id"
+                required
+                maxLength={SHOP_ID_MAX}
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="e.g. SHP-KAN-001"
+                // Shown and saved in capitals
+                onInput={(e) => {
+                  const el = e.currentTarget;
+                  const caret = el.selectionStart;
+                  el.value = el.value.toUpperCase();
+                  if (caret !== null) el.setSelectionRange(caret, caret);
+                }}
+                hint="Letters, numbers and hyphens. Can't be changed after saving"
+                error={errors.shop_id}
+              />
+            )}
 
             <TextField
               label="Business / Shop Name"
@@ -306,7 +324,6 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               required
               placeholder="e.g. Kandy City Mart"
               defaultValue={shop?.name}
-              onInput={(e) => setShopName(e.currentTarget.value)}
               error={errors.name}
             />
 
