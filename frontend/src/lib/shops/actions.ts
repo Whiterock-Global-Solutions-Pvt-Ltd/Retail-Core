@@ -18,7 +18,9 @@ import {
 import { todayLocal } from "@/lib/utils/dates";
 import { isCurrency } from "@/lib/currency";
 import { newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
-import { nextId } from "@/lib/stock";
+import { nextId, nowISO } from "@/lib/stock";
+import { newLicenceErrors, type NewLicenceInput } from "@/lib/property";
+import { propertyStore } from "@/lib/mock/property";
 import type { SupplierRecord } from "@/types/suppliers";
 import type { ShopDelivery, ShopDocument, ShopRecord } from "@/types/shops";
 
@@ -47,6 +49,40 @@ export interface ShopInput {
   documents: ShopDocument[];
   /** New suppliers to create with the shop (Add shop only). Same fields as Add supplier, no tax number. */
   suppliers?: NewSupplierInput[];
+  /** Licences to register for the new shop (Add shop only). Same fields as Property › Licences › Add licence. */
+  licences?: NewLicenceInput[];
+}
+
+/** First problem with the licences added on the shop form, or null. */
+function checkLicences(licences: NewLicenceInput[]): string | null {
+  for (const [i, l] of licences.entries()) {
+    const problem = Object.values(newLicenceErrors(l))[0];
+    if (problem) return `Licence ${i + 1}: ${problem}`;
+  }
+  return null;
+}
+
+/** Saves the licences to Property › Licences for the new shop. Call only after checkLicences() passed. */
+function addLicences(licences: NewLicenceInput[], shopId: string, businessId: string) {
+  const clean = (v: string) => v.trim().replace(/\s+/g, " ") || undefined;
+  for (const l of licences) {
+    // Django: POST /api/property/licences/ for each (or one nested create with the shop)
+    propertyStore.licences.push({
+      id: nextId("LIC", propertyStore.licences.map((x) => x.id), 4),
+      businessId,
+      shopId,
+      type: clean(l.type) ?? "",
+      licenceNumber: clean(l.licenceNumber),
+      authority: clean(l.authority) ?? "",
+      issueDate: l.issueDate,
+      expiryDate: l.expiryDate,
+      status: l.status === "Pending" ? "Pending" : "Active",
+      notes: clean(l.notes),
+      documents: l.documents.map((d) => ({ name: d.name, sizeKb: d.sizeKb })),
+      createdBy: mockUser.fullName,
+      createdAt: nowISO(),
+    });
+  }
 }
 
 /** First problem with the suppliers added on the shop form, or null. */
@@ -173,6 +209,10 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   const supplierError = checkSuppliers(suppliers);
   if (supplierError) return { ok: false, error: supplierError };
 
+  const licences = input.licences ?? [];
+  const licenceError = checkLicences(licences);
+  if (licenceError) return { ok: false, error: licenceError };
+
   // TODO: the form has no Business field yet, so new shops go under the first business.
   const business = mockBusinesses[0];
 
@@ -191,6 +231,10 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   mockShopRecords.push(shop);
   mockShops.push({ id, businessId: business.id, name: shop.name, currency: shop.currency });
   if (suppliers.length) revalidatePath("/suppliers", "layout");
+  if (licences.length) {
+    addLicences(licences, id, business.id);
+    revalidatePath("/property", "layout");
+  }
   refresh();
   return { ok: true, id };
 }

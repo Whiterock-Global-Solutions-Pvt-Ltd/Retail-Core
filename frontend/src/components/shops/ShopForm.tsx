@@ -31,6 +31,8 @@ import {
 import { ShopDeliveryFields } from "./ShopDeliveryFields";
 import { ShopSupplierFields, supplierFieldName, type SupplierEntry } from "./ShopSupplierFields";
 import { emptySupplier, newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
+import { ShopLicenceFields, licenceFieldName, type LicenceEntry } from "./ShopLicenceFields";
+import { emptyLicence, newLicenceErrors, type NewLicenceInput } from "@/lib/property";
 import { createShop, updateShop } from "@/lib/shops/actions";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 
@@ -65,6 +67,17 @@ function supplierErrors(suppliers: NewSupplierInput[], existingCompanies: string
       errors[supplierFieldName(i, field as keyof NewSupplierInput)] = message;
     }
     added.push(company);
+  });
+  return errors;
+}
+
+/** Errors for the licences added on the form, keyed by licenceFieldName(). */
+function licenceErrors(licences: NewLicenceInput[]): FieldErrors {
+  const errors: FieldErrors = {};
+  licences.forEach((l, i) => {
+    for (const [field, message] of Object.entries(newLicenceErrors(l))) {
+      errors[licenceFieldName(i, field as keyof NewLicenceInput)] = message;
+    }
   });
   return errors;
 }
@@ -182,6 +195,23 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
     setDirty(true);
   }
 
+  // Licences added with a new shop (Add shop only)
+  const [licences, setLicences] = useState<LicenceEntry[]>([]);
+  const [nextLicenceKey, setNextLicenceKey] = useState(0);
+
+  function addLicence() {
+    setLicences((prev) => [...prev, { ...emptyLicence(), key: nextLicenceKey }]);
+    setNextLicenceKey((k) => k + 1);
+    setDirty(true);
+  }
+
+  function removeLicence(key: number) {
+    setLicences((prev) => prev.filter((l) => l.key !== key));
+    // Row positions change, so drop the old licence errors
+    setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("licence_"))));
+    setDirty(true);
+  }
+
   function changeDelivery(next: ShopDelivery) {
     setDelivery(next);
     setDirty(true);
@@ -247,6 +277,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       ...validate(data, days, phoneValues),
       ...deliveryErrors(delivery),
       ...supplierErrors(suppliers, existingSupplierCompanies),
+      ...licenceErrors(licences),
     };
     documents.forEach((d, i) => {
       if (!d.type) found[`document_type_${i}`] = "Choose the document type.";
@@ -284,6 +315,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
         documents: documents.map((d) => ({ name: d.file.name, type: d.type })),
         // The row key is only for React; the server ignores it
         suppliers,
+        licences,
       };
 
       const result = isEdit ? await updateShop(shop.id, input) : await createShop(input);
@@ -587,6 +619,25 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
           }}
           onAdd={addSupplier}
           onRemove={removeSupplier}
+          errors={errors}
+        />
+      )}
+
+      {/* LICENCES: full width, Add shop only (existing shops manage licences from Property › Licences) */}
+      {!isEdit && (
+        <ShopLicenceFields
+          value={licences}
+          onChange={(next) => {
+            setLicences(next);
+            setDirty(true);
+            // Files and selects don't fire the form's change handler with a matching name, so clear fixed errors here
+            const still = licenceErrors(next);
+            setErrors((prev) =>
+              Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("licence_") || still[k]))
+            );
+          }}
+          onAdd={addLicence}
+          onRemove={removeLicence}
           errors={errors}
         />
       )}

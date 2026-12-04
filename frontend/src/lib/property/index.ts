@@ -106,3 +106,47 @@ export function isValidPhone(value: string): boolean {
   const digits = value.replace(/\D/g, "");
   return digits.length >= 7 && digits.length <= 15 && /^[+\d\s()-]+$/.test(value.trim());
 }
+
+// --- Licence added from the shop form ----------------------------------------
+
+/**
+ * A licence typed into the shop form (Shop Management › Add shop).
+ * Same fields as Property › Licences › Add licence; the shop is the one being created.
+ */
+export interface NewLicenceInput {
+  type: string;
+  licenceNumber: string;
+  authority: string;
+  /** yyyy-mm-dd */
+  issueDate: string;
+  expiryDate: string;
+  status: "Active" | "Pending";
+  notes: string;
+  /** File names and sizes. Django: send the files themselves as multipart/form-data */
+  documents: { name: string; sizeKb: number }[];
+}
+
+export const emptyLicence = (): NewLicenceInput => ({
+  type: "",
+  licenceNumber: "",
+  authority: "",
+  issueDate: "",
+  expiryDate: "",
+  status: "Active",
+  notes: "",
+  documents: [],
+});
+
+/** Problems with a new licence, keyed by field (empty = fine). Same rules as the Add licence drawer. */
+export function newLicenceErrors(l: NewLicenceInput): Partial<Record<keyof NewLicenceInput, string>> {
+  const errors: Partial<Record<keyof NewLicenceInput, string>> = {};
+  const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+  if (!l.type.trim()) errors.type = "Enter the licence type.";
+  if (!l.authority.trim()) errors.authority = "Enter the issuing authority.";
+  if (!isDate(l.issueDate)) errors.issueDate = "Enter the issue date.";
+  if (!isDate(l.expiryDate)) errors.expiryDate = "Enter the expiry date.";
+  else if (isDate(l.issueDate) && l.expiryDate <= l.issueDate) errors.expiryDate = "Must be after the issue date.";
+  if (l.status !== "Active" && l.status !== "Pending") errors.status = "Choose a valid status.";
+  if (l.documents.length > MAX_FILES) errors.documents = `You can attach up to ${MAX_FILES} files.`;
+  return errors;
+}
