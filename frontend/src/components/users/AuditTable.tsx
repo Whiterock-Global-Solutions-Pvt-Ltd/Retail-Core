@@ -1,15 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { rowLinkClass, useRowLink } from "@/components/ui/useRowLink";
 import { formatDateTime, localDate } from "@/lib/stock";
 import { DATE_RANGES, rangeBounds } from "@/lib/reports";
 import { AUDIT_ACTIONS, AUDIT_MODULES, AUDIT_PAGE_SIZE } from "@/lib/users";
 import {
   EmptyRow,
-  EyeIcon,
   FilterSelect,
   HeadRow,
-  IconLink,
   Pager,
   SearchInput,
   Th,
@@ -29,6 +30,7 @@ export function AuditTable({
   businesses: Business[];
   shops: Shop[];
 }) {
+  const openRow = useRowLink();
   const [query, setQuery] = useState("");
   const [user, setUser] = useState("");
   const [module, setModule] = useState("");
@@ -130,22 +132,25 @@ export function AuditTable({
               <Th>Module / record</Th>
               <Th>Previous → new values</Th>
               <Th className="hidden 2xl:table-cell">IP address</Th>
-              <Th right>
-                <span className="sr-only">View</span>
-              </Th>
             </HeadRow>
           </thead>
           <tbody>
             {slice.length === 0 ? (
-              <EmptyRow colSpan={7}>
+              <EmptyRow colSpan={6}>
                 {filtering ? "No log entries match these filters." : "Nothing logged yet."}
               </EmptyRow>
             ) : (
               slice.map((e) => (
-                <tr key={e.id} className="border-t border-gray-100 align-top transition-colors hover:bg-brand-soft/50">
+                <tr
+                  key={e.id}
+                  onClick={(ev) => openRow(ev, `/users/audit/${e.id}`)}
+                  className={cn("border-t border-gray-100 align-top transition-colors hover:bg-brand-soft/50", rowLinkClass)}
+                >
                   <td className="whitespace-nowrap px-3.5 py-3">
                     <span className="block">{formatDateTime(e.at)}</span>
-                    <span className="block text-xs text-muted">{e.id}</span>
+                    <Link href={`/users/audit/${e.id}`} className="block text-xs text-muted no-underline hover:underline">
+                      {e.id}
+                    </Link>
                   </td>
                   <td className="px-3.5 py-3">
                     <span className="block whitespace-nowrap font-medium">{e.userName}</span>
@@ -162,11 +167,6 @@ export function AuditTable({
                     <ChangeSummary entry={e} limit={2} />
                   </td>
                   <td className="hidden whitespace-nowrap px-3.5 py-3 text-gray-700 2xl:table-cell">{e.ip}</td>
-                  <td className="px-3.5 py-2 text-right">
-                    <IconLink href={`/users/audit/${e.id}`} label={`View ${e.id}`}>
-                      <EyeIcon />
-                    </IconLink>
-                  </td>
                 </tr>
               ))
             )}
@@ -182,23 +182,24 @@ export function AuditTable({
           </li>
         ) : (
           slice.map((e) => (
-            <li key={e.id} className="flex flex-col gap-2.5 border-t border-gray-100 px-4 py-3.5 text-sm [overflow-wrap:anywhere] first:border-t-0">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <AuditActionBadge action={e.action} />
-                  <span className="font-medium">{e.module}</span>
-                  {e.recordId && <span className="text-muted">· {e.recordId}</span>}
-                </div>
-                <IconLink href={`/users/audit/${e.id}`} label={`View ${e.id}`}>
-                  <EyeIcon />
-                </IconLink>
+            <li
+              key={e.id}
+              onClick={(ev) => openRow(ev, `/users/audit/${e.id}`)}
+              className={cn("flex flex-col gap-2.5 border-t border-gray-100 px-4 py-3.5 text-sm [overflow-wrap:anywhere] first:border-t-0 hover:bg-brand-soft/50", rowLinkClass)}
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <AuditActionBadge action={e.action} />
+                <span className="font-medium">{e.module}</span>
+                {e.recordId && <span className="text-muted">· {e.recordId}</span>}
               </div>
               <ChangeSummary entry={e} limit={2} />
               <p className="m-0 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
                 <span className="font-medium text-ink-2">{e.userName}</span>
                 <span>{where(e)}</span>
                 <span className="tabular-nums">{formatDateTime(e.at)}</span>
-                <span>{e.id}</span>
+                <Link href={`/users/audit/${e.id}`} className="text-muted no-underline hover:underline">
+                  {e.id}
+                </Link>
                 <span>IP {e.ip}</span>
               </p>
             </li>

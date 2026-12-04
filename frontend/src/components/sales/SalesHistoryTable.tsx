@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useToday } from "@/lib/utils/use-today";
 import { deleteSalesRecord } from "@/lib/sales/actions";
 import Link from "next/link";
+import { rowLinkClass, useRowLink } from "@/components/ui/useRowLink";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/Badge";
 import { PAGE_SIZE, addDays, formatDate, formatLKR, salesTotal, todayISO } from "@/lib/mock/data";
@@ -84,6 +85,7 @@ export function SalesHistoryTable({
   /** Buttons shown at the right end of the tab row, e.g. "New sale". */
   actions?: ReactNode;
 }) {
+  const openRow = useRowLink();
   const [records, setRecords] = useState(initialRecords);
   // Fresh records from the server (e.g. after a new sale + router.refresh()): show them, keep the filters.
   const [lastInitial, setLastInitial] = useState(initialRecords);
@@ -204,7 +206,8 @@ export function SalesHistoryTable({
                   const isVoid = r.status === "Void";
                   const strike = isVoid ? "line-through decoration-gray-300" : "";
                   return (
-                    <tr key={r.id} className={`border-t border-gray-100 tabular-nums hover:bg-gray-50/50 ${isVoid ? "text-muted" : ""}`}>
+                    <tr key={r.id} onClick={(e) => openRow(e, `/sales/${r.id}`)}
+                      className={`border-t border-gray-100 tabular-nums hover:bg-gray-50 ${rowLinkClass} ${isVoid ? "text-muted" : ""}`}>
                       <td className="px-3 py-3">
                         <BillHeading r={r} strike={strike} mentioned={waitingOn(r, user.id)} />
                       </td>
@@ -245,7 +248,8 @@ export function SalesHistoryTable({
               return (
                 <li
                   key={r.id}
-                  className={`flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0 ${isVoid ? "text-muted" : ""}`}
+                  onClick={(e) => openRow(e, `/sales/${r.id}`)}
+                  className={`flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0 hover:bg-gray-50 ${rowLinkClass} ${isVoid ? "text-muted" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -295,7 +299,11 @@ function BillHeading({ r, strike, mentioned }: { r: SalesRecord; strike: string;
   const notes = r.thread?.length ?? 0;
   return (
     <>
-      <p className={`font-semibold ${strike}`}>{r.id}</p>
+      <p className={`font-semibold ${strike}`}>
+        <Link href={`/sales/${r.id}`} className="text-inherit no-underline hover:underline">
+          {r.id}
+        </Link>
+      </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         <span className="whitespace-nowrap">{formatDate(r.date)}</span>
         {notes > 0 && (
@@ -328,11 +336,10 @@ function BillActions({ r, deleting, onDelete }: { r: SalesRecord; deleting: bool
   const canDelete = useApp().access("sales.records").delete;
   return (
     <>
-      <IconLink href={`/sales/${r.id}`} label={`View ${r.id}`}><EyeIcon /></IconLink>
       {canDelete && r.status === "Draft" && (
-        <button type="button" aria-label={`Delete draft ${r.id}`} onClick={() => onDelete(r)}
+        <button type="button" aria-label={`Delete draft ${r.id}`} title={`Delete draft ${r.id}`} onClick={() => onDelete(r)}
           disabled={deleting}
-          className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40">
           <TrashIcon />
         </button>
       )}
@@ -370,20 +377,6 @@ function PagerButton({ children, ...props }: React.ButtonHTMLAttributes<HTMLButt
   );
 }
 
-function IconLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} aria-label={label}
-      className="ml-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 first:ml-0 hover:bg-gray-50">
-      {children}
-    </Link>
-  );
-}
-
-const EyeIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
-  </svg>
-);
 const TrashIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />

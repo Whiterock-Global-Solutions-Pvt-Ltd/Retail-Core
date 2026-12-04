@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore,type MouseEvent } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
@@ -81,24 +81,6 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
   const activeCount = rows.filter((r) => r.status === "Active").length;
   const openNowCount = now ? rows.filter((r) => isOpenAt(r, now)).length : "–";
 
-  // Click anywhere on a row → open the shop details page
-  function handleRowClick(e: MouseEvent<HTMLDivElement>) {
-    const target = e.target as HTMLElement;
-
-    // Let links and buttons (Shop ID link, phone, Edit, Power, Delete) work normally
-    if (target.closest("a, button, input, select, textarea, label")) return;
-
-    // Don't navigate if the user is selecting text
-    if (window.getSelection()?.toString()) return;
-
-    const tr = target.closest("tbody tr");
-    if (!tr?.parentElement) return;
-
-    const index = Array.from(tr.parentElement.children).indexOf(tr);
-    const row = pageRows[index];
-
-    if (row) router.push(`/shops/${row.id}`);
-  }
   const columns: Column<ShopRecord>[] = [
     {
       key: "id",
@@ -151,11 +133,12 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
 
   return (
     <>
-      <div onClick={handleRowClick}>
+      <div>
         <DataTable
           columns={columns}
           rows={pageRows}
           getRowId={(r) => r.id}
+          rowHref={(r) => `/shops/${r.id}`}
           toolbar={
           <>
             <FilterBar
@@ -189,7 +172,6 @@ export function ShopTable({ initialRows }: { initialRows: ShopRecord[] }) {
           }
           actions={(r) => (
             <div className="inline-flex gap-1.5">
-              {/*<IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/shops/${r.id}`)} /> */}
               {allowed.edit && (
                 <>
                   <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/shops/${r.id}/edit`)} />

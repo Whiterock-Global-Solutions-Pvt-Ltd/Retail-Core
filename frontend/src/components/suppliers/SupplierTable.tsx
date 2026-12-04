@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { CellStack, DataTable, FilterBar, IconButton, Pagination, StatusBadge, type Column, type FilterDef } from "@/components";
 import { PAYMENT_TERMS, SUPPLIER_CATEGORIES, type SupplierRecord } from "@/lib/suppliers";
 
@@ -125,14 +125,14 @@ export function SupplierTable({ rows }: { rows: SupplierRecord[] }) {
           }}
         />
       }
-      actions={(r) => (
-        <div className="inline-flex gap-1.5">
-          <IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/suppliers/${r.id}`)} />
-          {canEdit && (
-            <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/suppliers/${r.id}/edit`)} />
-          )}
-        </div>
-      )}
+      rowHref={(r) => `/suppliers/${r.id}`}
+      actions={
+        canEdit
+          ? (r) => (
+              <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/suppliers/${r.id}/edit`)} />
+            )
+          : undefined
+      }
       footer={<Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} noun="suppliers" onPageChange={setPage} />}
       emptyMessage={
         rows.length === 0

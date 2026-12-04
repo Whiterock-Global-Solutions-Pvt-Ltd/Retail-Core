@@ -2,12 +2,13 @@
 
 import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { rowLinkClass, useRowLink } from "@/components/ui/useRowLink";
 import { cn } from "@/lib/utils";
 import { buildLookup, formatDateTime } from "@/lib/stock";
 import { SUPER_ADMIN_ROLE_ID, USER_PAGE_SIZE, USER_STATUSES, accessLabel, deleteBlocker } from "@/lib/users";
 import {
   EmptyRow,
-  EyeIcon,
   FilterSelect,
   HeadRow,
   IconLink,
@@ -40,6 +41,7 @@ export function UserTable({
   canManage: boolean;
   initialRole?: string;
 }) {
+  const openRow = useRowLink();
   const lookup = useMemo(() => buildLookup(businesses, shops), [businesses, shops]);
   const roleName = (id: string) => roles.find((r) => r.id === id)?.name ?? "—";
   const [query, setQuery] = useState("");
@@ -119,7 +121,7 @@ export function UserTable({
               <EmptyRow colSpan={6}>{filtering ? "No users match these filters." : "No users yet."}</EmptyRow>
             ) : (
               slice.map((u) => (
-                <tr key={u.id} className="border-t border-gray-100 align-top transition-colors hover:bg-brand-soft/50">
+                <tr key={u.id} onClick={(e) => openRow(e, `/users/${u.id}`)} className={cn("border-t border-gray-100 align-top transition-colors hover:bg-brand-soft/50", rowLinkClass)}>
                   <td className="px-3.5 py-3 [overflow-wrap:anywhere]">
                     <UserName u={u} isMe={u.id === actorId} />
                   </td>
@@ -155,7 +157,7 @@ export function UserTable({
           <li className="p-10 text-center text-sm text-muted">{filtering ? "No users match these filters." : "No users yet."}</li>
         ) : (
           slice.map((u) => (
-            <li key={u.id} className="flex flex-col gap-3 border-t border-gray-100 px-4 py-4 text-sm tabular-nums first:border-t-0">
+            <li key={u.id} onClick={(e) => openRow(e, `/users/${u.id}`)} className={cn("flex flex-col gap-3 border-t border-gray-100 px-4 py-4 text-sm tabular-nums first:border-t-0 hover:bg-brand-soft/50", rowLinkClass)}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 [overflow-wrap:anywhere]">
                   <UserName u={u} isMe={u.id === actorId} />
@@ -197,7 +199,9 @@ function UserName({ u, isMe }: { u: AppUser; isMe: boolean }) {
   return (
     <>
       <div className="font-medium">
-        {u.fullName}
+        <Link href={`/users/${u.id}`} className="text-ink no-underline hover:underline">
+          {u.fullName}
+        </Link>
         {isMe && <span className="ml-1.5 text-xs font-normal text-muted">(you)</span>}
       </div>
       <div className="text-xs text-muted">{u.email}</div>
@@ -214,9 +218,6 @@ function UserRowActions({ u, canManage, blocker }: { u: AppUser; canManage: bool
   const canDelete = useApp().access("users.users").delete;
   return (
     <>
-      <IconLink href={`/users/${u.id}`} label={`View ${u.fullName}`}>
-        <EyeIcon />
-      </IconLink>
       {canManage && (
         <IconLink href={`/users/${u.id}/edit`} label={`Edit ${u.fullName}`}>
           <PencilIcon />

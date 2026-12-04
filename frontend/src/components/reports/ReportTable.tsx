@@ -1,7 +1,8 @@
 "use client";
 
 import { CardField } from "@/components/ui/CardField";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
+import { useRowLink } from "@/components/ui/useRowLink";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { downloadCsv, todayLocal } from "@/lib/stock";
@@ -43,7 +44,6 @@ import {
 } from "@/lib/reports";
 import {
   EmptyRow,
-  EyeIcon,
   FilterSelect,
   IconLink,
   Pager,
@@ -77,13 +77,14 @@ function SheetDifference({ value }: { value: number }) {
   const amount = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(value));
   return (
     <span className={cn("font-semibold", value < 0 ? "text-red-700" : "text-amber-700")}>
-      {value < 0 ? "Short" : "Extra"} {amount}
+      {value < 0 ? "Short" : "Extra"} <span className="whitespace-nowrap">{amount}</span>
     </span>
   );
 }
 
-const cell = "whitespace-nowrap border-l border-gray-100 px-2 py-1.5 text-right";
-const headCell = "whitespace-nowrap border-l border-gray-200 px-2 py-2 text-right font-semibold";
+const cell = "whitespace-nowrap border-l border-gray-100 px-1.5 py-1.5 text-right";
+// Headings may wrap onto two lines ("No. of / voids") so a long heading doesn't make its column wider than the numbers need
+const headCell = "border-l border-gray-200 px-1.5 py-2 text-right align-bottom font-semibold leading-tight";
 interface Filters {
   shopId: string;
   range: string;
@@ -101,6 +102,9 @@ export function ReportTable({
   businesses: Business[];
   shops: Shop[];
 }) {
+  // Click anywhere on a row / card → open the report (the shop name stays a real link for keyboard users)
+  const openRow = useRowLink();
+  const openReport = (e: MouseEvent, id: string) => openRow(e, `/sales/daily-reports/${id}`);
   const lookup = useMemo(() => buildLookup(businesses, shops), [businesses, shops]);
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
@@ -128,7 +132,9 @@ export function ReportTable({
     reportExpenseLines(r)
       .filter((l) => l.name === name)
       .reduce((sum, l) => sum + l.amount, 0);
-  const columnCount = EXTRA_FIELDS.length + expenseCols.length + 10;
+  // Till / bill-payment columns only when at least one shown report has a figure (the CSV export keeps all of them)
+  const extraCols = useMemo(() => EXTRA_FIELDS.filter((x) => filtered.some((r) => r.extras?.[x.key])), [filtered]);
+  const columnCount = extraCols.length + expenseCols.length + 9;
 
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
@@ -208,14 +214,14 @@ export function ReportTable({
         <table className="w-full border-collapse text-[13px] tabular-nums">
           <thead>
             <tr className="bg-gray-50 text-[11px] uppercase tracking-wide text-muted">
-              <th scope="col" className="sticky left-0 z-10 bg-gray-50 px-3 py-2 text-left font-semibold">
+              <th scope="col" className="sticky left-0 z-10 bg-gray-50 px-3 py-2 text-left align-bottom font-semibold">
                 Shop
               </th>
               <th scope="col" className={headCell}>Sales</th>
               <th scope="col" className={headCell}>Cash</th>
               <th scope="col" className={headCell}>Card</th>
               <th scope="col" className={headCell}>Difference</th>
-              {EXTRA_FIELDS.map((x) => (
+              {extraCols.map((x) => (
                 <th key={x.key} scope="col" className={headCell}>
                   {x.label}
                 </th>
@@ -226,8 +232,7 @@ export function ReportTable({
                   {n}
                 </th>
               ))}
-              <th scope="col" className={headCell}>Opening</th>
-              <th scope="col" className={headCell}>Closing</th>
+              <th scope="col" className={headCell}>Hours</th>
               <th scope="col" className={cn(headCell, "text-left")}>Status</th>
               <th scope="col" className={headCell}>
                 <span className="sr-only">Actions</span>
@@ -254,7 +259,7 @@ export function ReportTable({
                       </th>
                     </tr>
                   ),
-                  <tr key={r.id} className="group border-t border-gray-100 hover:bg-gray-50">
+                  <tr key={r.id} onClick={(e) => openReport(e, r.id)} className="group cursor-pointer border-t border-gray-100 hover:bg-gray-50">
                     <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-semibold group-hover:bg-gray-50">
                       <Link href={`/sales/daily-reports/${r.id}`} className="text-gray-900 no-underline hover:underline" title={`${r.id} · by ${r.preparedBy}`}>
                         {lookup.shopLabel(r.shopId)}
@@ -264,10 +269,10 @@ export function ReportTable({
                     <td className={cn(cell, "font-semibold")}>{sheetMoney(f.totalSales)}</td>
                     <td className={cell}>{sheetMoney(r.cashSales)}</td>
                     <td className={cell}>{sheetMoney(r.cardSales)}</td>
-                    <td className={cell}>
+                    <td className={cn(cell, "whitespace-normal")}>
                       <SheetDifference value={f.difference} />
                     </td>
-                    {EXTRA_FIELDS.map((e) => (
+                    {extraCols.map((e) => (
                       <td key={e.key} className={cell}>
                         {e.kind === "count" ? sheetCount(x[e.key]) : sheetMoney(x[e.key])}
                       </td>
@@ -278,8 +283,11 @@ export function ReportTable({
                         {sheetMoney(expenseAmount(r, n))}
                       </td>
                     ))}
-                    <td className={cell}>{x.openingTime ? formatTime(x.openingTime) : ""}</td>
-                    <td className={cell}>{x.closingTime ? formatTime(x.closingTime) : ""}</td>
+                    {/* Opening time over closing time, one column instead of two */}
+                    <td className={cn(cell, "leading-tight")}>
+                      {x.openingTime && <span className="block">{formatTime(x.openingTime)}</span>}
+                      {x.closingTime && <span className="block text-muted">{formatTime(x.closingTime)}</span>}
+                    </td>
                     <td className={cn(cell, "text-left")}>
                       <ReportStatusBadge status={r.status} />
                     </td>
@@ -304,10 +312,16 @@ export function ReportTable({
             const currency = currencyOf(shops.find((s) => s.id === r.shopId));
             const money = (n: number) => formatCurrency(n, currency);
             return (
-              <li key={r.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+              <li
+                key={r.id}
+                onClick={(e) => openReport(e, r.id)}
+                className="flex cursor-pointer flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0 hover:bg-gray-50"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <p className="m-0 font-semibold">{lookup.shopLabel(r.shopId)}</p>
+                    <Link href={`/sales/daily-reports/${r.id}`} className="m-0 font-semibold text-gray-900 no-underline hover:underline">
+                      {lookup.shopLabel(r.shopId)}
+                    </Link>
                     <p className="m-0 text-xs text-muted">
                       {r.id} · {formatDate(r.date)} · by {r.preparedBy}
                     </p>
@@ -345,9 +359,6 @@ function ReportRowActions({ r }: { r: DailyReport }) {
   const allowed = useApp().access("sales.dailyReports");
   return (
     <>
-      <IconLink href={`/sales/daily-reports/${r.id}`} label={`View ${r.id}`}>
-        <EyeIcon />
-      </IconLink>
       {allowed.edit && canEditReport(r) && (
         <IconLink href={`/sales/daily-reports/${r.id}/edit`} label={`Edit ${r.id}`}>
           <PencilIcon />

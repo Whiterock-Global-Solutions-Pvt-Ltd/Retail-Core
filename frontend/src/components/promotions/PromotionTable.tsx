@@ -2,6 +2,9 @@
 
 import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { rowLinkClass, useRowLink } from "@/components/ui/useRowLink";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { buildLookup, downloadCsv, todayLocal } from "@/lib/stock";
@@ -16,7 +19,6 @@ import {
 } from "@/lib/promotions";
 import {
   EmptyRow,
-  EyeIcon,
   FilterSelect,
   HeadRow,
   IconLink,
@@ -57,6 +59,7 @@ export function PromotionTable({
   businesses: Business[];
   shops: Shop[];
 }) {
+  const openRow = useRowLink();
   const lookup = useMemo(() => buildLookup(businesses, shops), [businesses, shops]);
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [page, setPage] = useState(1);
@@ -158,7 +161,11 @@ export function PromotionTable({
               <EmptyRow colSpan={6}>No promotions match these filters.</EmptyRow>
             ) : (
               slice.map((p) => (
-                <tr key={p.id} className="border-t border-gray-100 align-top tabular-nums hover:bg-gray-50/50">
+                <tr
+                  key={p.id}
+                  onClick={(e) => openRow(e, `/promotions/${p.id}`)}
+                  className={cn("border-t border-gray-100 align-top tabular-nums hover:bg-gray-50", rowLinkClass)}
+                >
                   <td className="p-3.5 [overflow-wrap:anywhere]">
                     <PromotionName p={p} />
                   </td>
@@ -190,7 +197,11 @@ export function PromotionTable({
           <li className="p-10 text-center text-sm text-muted">No promotions match these filters.</li>
         ) : (
           slice.map((p) => (
-            <li key={p.id} className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0">
+            <li
+              key={p.id}
+              onClick={(e) => openRow(e, `/promotions/${p.id}`)}
+              className={cn("flex flex-col gap-3 border-t border-gray-100 px-5 py-4 text-sm tabular-nums first:border-t-0 hover:bg-gray-50", rowLinkClass)}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 [overflow-wrap:anywhere]">
                   <PromotionName p={p} />
@@ -226,7 +237,11 @@ export function PromotionTable({
 function PromotionName({ p }: { p: Promotion }) {
   return (
     <>
-      <p className="m-0 font-medium">{p.name}</p>
+      <p className="m-0 font-medium">
+        <Link href={`/promotions/${p.id}`} className="text-ink no-underline hover:underline">
+          {p.name}
+        </Link>
+      </p>
       <p className="m-0 text-xs text-muted">
         <span className="font-semibold text-ink-2">{p.id}</span> · <span className="font-mono">{p.code}</span>
       </p>
@@ -239,9 +254,6 @@ function PromotionRowActions({ p }: { p: Promotion }) {
   const allowed = useApp().access("promotions.list");
   return (
     <>
-      <IconLink href={`/promotions/${p.id}`} label={`View ${p.name}`}>
-        <EyeIcon />
-      </IconLink>
       {allowed.edit && (
         <IconLink href={`/promotions/${p.id}/edit`} label={`Edit ${p.name}`}>
           <PencilIcon />

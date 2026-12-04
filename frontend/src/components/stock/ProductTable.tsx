@@ -2,6 +2,8 @@
 
 import { CardField } from "@/components/ui/CardField";
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { rowLinkClass, useRowLink } from "@/components/ui/useRowLink";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -22,7 +24,6 @@ import { DeleteProductButton } from "./DeleteProductButton";
 import { Pill, StockStatusBadge } from "./StockBadge";
 import {
   EmptyRow,
-  EyeIcon,
   FilterSelect,
   HeadRow,
   IconLink,
@@ -56,6 +57,7 @@ export function ProductTable({
   shops: Shop[];
   initialStatus?: Filters["status"];
 }) {
+  const openRow = useRowLink();
   const lookup = useMemo(() => buildLookup(businesses, shops), [businesses, shops]);
   const [filters, setFilters] = useState<Filters>({ ...EMPTY, status: initialStatus });
   const [page, setPage] = useState(1);
@@ -174,7 +176,8 @@ export function ProductTable({
                 return (
                   <tr
                     key={p.id}
-                    className={cn("border-t border-gray-100 tabular-nums hover:bg-gray-50/50", !p.active && "opacity-60")}
+                    onClick={(e) => openRow(e, `/stock/products/${p.id}`)}
+                    className={cn("border-t border-gray-100 tabular-nums hover:bg-gray-50", rowLinkClass, !p.active && "opacity-60")}
                   >
                     <td className="p-3.5">
                       <ProductName p={p} />
@@ -211,8 +214,10 @@ export function ProductTable({
             return (
               <li
                 key={p.id}
+                onClick={(e) => openRow(e, `/stock/products/${p.id}`)}
                 className={cn(
-                  "flex flex-col gap-3 border-t border-gray-100 px-5 py-4 tabular-nums first:border-t-0",
+                  "flex flex-col gap-3 border-t border-gray-100 px-5 py-4 tabular-nums first:border-t-0 hover:bg-gray-50",
+                  rowLinkClass,
                   !p.active && "opacity-60",
                 )}
               >
@@ -251,7 +256,11 @@ export function ProductTable({
 function ProductName({ p }: { p: Product }) {
   return (
     <>
-      <p className="m-0 font-medium">{p.name}</p>
+      <p className="m-0 font-medium">
+        <Link href={`/stock/products/${p.id}`} className="text-ink no-underline hover:underline">
+          {p.name}
+        </Link>
+      </p>
       <p className="m-0 text-xs text-muted">
         <span className="font-semibold text-ink-2">{p.id}</span> · {p.code} · {p.unit}
       </p>
@@ -290,9 +299,6 @@ function ProductActions({ p }: { p: Product }) {
   const allowed = useApp().access("stock.products");
   return (
     <>
-      <IconLink href={`/stock/products/${p.id}`} label={`View ${p.name}`}>
-        <EyeIcon />
-      </IconLink>
       {allowed.edit && (
         <IconLink href={`/stock/products/${p.id}/edit`} label={`Edit ${p.name}`}>
           <PencilIcon />

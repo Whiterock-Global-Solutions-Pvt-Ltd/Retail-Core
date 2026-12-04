@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   Alert,
   Button,
@@ -175,6 +175,7 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
       <DataTable
         columns={columns}
         rows={pageRows}
+        rowHref={(r) => `/staff/${r.id}`}
         getRowId={(r) => r.id}
         minWidth={860}
         toolbar={
@@ -200,7 +201,6 @@ export function StaffTable({ initialRows, attendanceCount }: StaffTableProps) {
         }
         actions={(r) => (
           <div className="inline-flex gap-1.5">
-            <IconButton label={`View ${r.name}`} icon={<Eye className="size-4" />} onClick={() => router.push(`/staff/${r.id}`)} />
             {allowed.edit && (
               <IconButton label={`Edit ${r.name}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/staff/${r.id}/edit`)} />
             )}
