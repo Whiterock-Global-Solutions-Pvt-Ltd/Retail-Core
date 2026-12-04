@@ -2,7 +2,7 @@
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { rowLinkClass, useRowLink } from "./useRowLink";
+import { isInnerControlClick, rowLinkClass, useRowLink } from "./useRowLink";
 
 export interface Column<T> {
   /** Unique key for the column. */
@@ -26,6 +26,8 @@ interface DataTableProps<T> {
   actions?: (row: T) => ReactNode;
   /** Page to open when a row (or card) is clicked. Use instead of a "View" button. */
   rowHref?: (row: T) => string;
+  /** Run when a row (or card) is clicked, e.g. to open a drawer. Wins over `rowHref`. */
+  onRowClick?: (row: T) => void;
   /** Filter bar or title shown above the table, inside the card. */
   toolbar?: ReactNode;
   /** Pagination or a note shown under the table. */
@@ -55,6 +57,7 @@ export function DataTable<T>({
   getRowId,
   actions,
   rowHref,
+  onRowClick,
   toolbar,
   footer,
   emptyMessage = "No records found.",
@@ -62,7 +65,16 @@ export function DataTable<T>({
   cardsBelow,
 }: DataTableProps<T>) {
   const openRow = useRowLink();
-  const rowClick = (row: T) => (rowHref ? (e: MouseEvent) => openRow(e, rowHref(row)) : undefined);
+  // Buttons and links inside the row keep working; only clicks on the row itself count
+  const rowClick = (row: T) =>
+    onRowClick
+      ? (e: MouseEvent) => {
+          if (!isInnerControlClick(e)) onRowClick(row);
+        }
+      : rowHref
+        ? (e: MouseEvent) => openRow(e, rowHref(row))
+        : undefined;
+  const clickable = !!(onRowClick || rowHref);
   // Small tables fit a tablet too; everything else switches to a table where the sidebar appears.
   const breakpoint = cardsBelow ?? (minWidth <= 680 ? "md" : "lg");
   const render = (c: Column<T>, row: T) =>
@@ -110,7 +122,7 @@ export function DataTable<T>({
                 <tr
                   key={getRowId(row)}
                   onClick={rowClick(row)}
-                  className={cn("border-t border-line/60 transition-colors hover:bg-brand-soft/50", rowHref && rowLinkClass)}
+                  className={cn("border-t border-line/60 transition-colors hover:bg-brand-soft/50", clickable && rowLinkClass)}
                 >
                   {columns.map((c) => (
                     <td key={c.key} className={cn("px-3.5 py-3.5", alignClass[c.align ?? "left"], c.className, c.hideBelow && hideClass[c.hideBelow])}>
@@ -136,7 +148,7 @@ export function DataTable<T>({
               onClick={rowClick(row)}
               className={cn(
                 "flex flex-col gap-3 border-t border-line/60 px-4 py-3.5 text-sm tabular-nums [overflow-wrap:anywhere] first:border-t-0",
-                rowHref && cn(rowLinkClass, "hover:bg-brand-soft/50"),
+                clickable && cn(rowLinkClass, "hover:bg-brand-soft/50"),
               )}
             >
               <div className="flex items-start justify-between gap-3">

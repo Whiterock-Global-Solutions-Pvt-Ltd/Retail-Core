@@ -8,6 +8,7 @@ import { DetailGrid } from "@/components/ui/DetailGrid";
 import { DocumentList } from "@/components/ui/DocumentList";
 import { cn, formatDate } from "@/lib/utils";
 import { ShopPageSkeleton } from "@/components/shops/ShopPageSkeleton";
+import { ShopDeliveryCard } from "@/components/shops/ShopDeliveryCard";
 import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime } from "@/lib/shops";
 import { getShop } from "@/lib/shops/data";
 import { CURRENCIES, currencyOf } from "@/lib/currency";
@@ -175,6 +176,8 @@ async function ShopDetails({ params }: Props) {
                 </ul>
               </div>
             </Card>
+
+            <ShopDeliveryCard delivery={shop.delivery} editHref={`/shops/${shop.id}/edit`} />
           </>
         }
         aside={

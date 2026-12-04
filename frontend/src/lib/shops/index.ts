@@ -3,9 +3,9 @@
  * Reading data: @/lib/shops/data (server).
  */
 
-import type { ShopRecord } from "@/types/shops";
+import type { DeliveryPlatformLink, ShopDelivery, ShopRecord } from "@/types/shops";
 
-export type { ShopRecord };
+export type { DeliveryPlatformLink, ShopDelivery, ShopRecord };
 export type ShopStatus = ShopRecord["status"];
 
 export const WEEK_DAYS: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -24,6 +24,35 @@ export const SHOP_DOCUMENT_TYPES = [
 
 /** Extra contact numbers a shop can have, on top of the main one. */
 export const MAX_OTHER_PHONES = 4;
+
+// --- Delivery ---------------------------------------------------------------
+
+/** Ways a shop delivers to customers. "Own delivery" = the shop's own drivers (no store ID). */
+export const DELIVERY_PLATFORMS = ["Uber Eats", "Deliveroo", "Just Eat", "Own delivery", "Other"] as const;
+export const OWN_DELIVERY = "Own delivery";
+
+export const emptyDelivery = (): ShopDelivery => ({ customerDelivery: false, platforms: [], supplierDays: [] });
+
+/** "Other" shows the name the shop typed in. */
+export const platformLabel = (p: DeliveryPlatformLink) => (p.platform === "Other" && p.otherName ? p.otherName : p.platform);
+
+/**
+ * Problems with the delivery details, keyed by form field name (empty = fine).
+ * Used by the form (to mark fields) and the server action (to refuse bad input).
+ */
+export function deliveryErrors(d: ShopDelivery): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (d.customerDelivery && d.platforms.length === 0) errors.delivery_platforms = "Choose at least one delivery platform.";
+  if (d.platforms.some((p) => !(DELIVERY_PLATFORMS as readonly string[]).includes(p.platform)))
+    errors.delivery_platforms = "Choose platforms from the list.";
+  if (d.customerDelivery && d.platforms.some((p) => p.platform === "Other" && !p.otherName?.trim()))
+    errors.delivery_other_name = "Enter the platform name.";
+  if (d.receiveFrom && d.receiveTo && d.receiveTo <= d.receiveFrom)
+    errors.receive_to = "Must be later than the start time.";
+  const phone = (d.receivingPhone ?? "").replace(/[\s-]/g, "");
+  if (phone && !/^0\d{9}$/.test(phone)) errors.receiving_phone = "Enter 10 digits starting with 0.";
+  return errors;
+}
 
 export const DAY_NAMES: Record<string, string> = {
   Mon: "Monday",

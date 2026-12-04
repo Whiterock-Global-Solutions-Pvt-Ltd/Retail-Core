@@ -16,7 +16,17 @@ import {
 } from "@/components";
 
 import { cn } from "@/lib/utils";
-import { MAX_OTHER_PHONES, SHOP_DOCUMENT_TYPES, WEEK_DAYS, nextShopId, type ShopRecord } from "@/lib/shops";
+import {
+  MAX_OTHER_PHONES,
+  SHOP_DOCUMENT_TYPES,
+  WEEK_DAYS,
+  deliveryErrors,
+  emptyDelivery,
+  nextShopId,
+  type ShopDelivery,
+  type ShopRecord,
+} from "@/lib/shops";
+import { ShopDeliveryFields } from "./ShopDeliveryFields";
 import { createShop, updateShop } from "@/lib/shops/actions";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 
@@ -27,6 +37,9 @@ const DAY_PRESETS = [
 ];
 
 type FieldErrors = Record<string, string>;
+
+/** Error keys that deliveryErrors() can return */
+const DELIVERY_ERROR_KEYS = ["delivery_platforms", "delivery_other_name", "receive_to", "receiving_phone"];
 
 interface ShopFormProps {
   shop?: ShopRecord;
@@ -130,6 +143,17 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
     (shop?.otherPhones ?? []).map((value, i) => ({ key: i, value }))
   );
   const [nextPhoneKey, setNextPhoneKey] = useState(shop?.otherPhones?.length ?? 0);
+  const [delivery, setDelivery] = useState<ShopDelivery>(() => shop?.delivery ?? emptyDelivery());
+
+  function changeDelivery(next: ShopDelivery) {
+    setDelivery(next);
+    setDirty(true);
+    // Drop delivery errors that are fixed now (the platform chips have no field name to clear by)
+    const still = deliveryErrors(next);
+    setErrors((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([k]) => !DELIVERY_ERROR_KEYS.includes(k) || still[k]))
+    );
+  }
 
   function addPhone() {
     setOtherPhones((prev) => [...prev, { key: nextPhoneKey, value: "" }]);
@@ -184,7 +208,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
     >;
 
     const phoneValues = otherPhones.map((p) => p.value);
-    const found = validate(data, days, phoneValues);
+    const found = { ...validate(data, days, phoneValues), ...deliveryErrors(delivery) };
     documents.forEach((d, i) => {
       if (!d.type) found[`document_type_${i}`] = "Choose the document type.";
     });
@@ -215,6 +239,7 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
         status: data.status === "Inactive" ? ("Inactive" as const) : ("Active" as const),
         currency: data.currency || DEFAULT_CURRENCY,
         notes: data.notes ?? "",
+        delivery,
         // Django: send the files themselves as multipart/form-data
         documents: documents.map((d) => ({ name: d.file.name, type: d.type })),
       };
@@ -317,7 +342,6 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
             title="Contact & Location"
             description="Shop contact details and physical address."
             columns={2}
-            fill
           >
             <TextField
               label="Contact Number"
@@ -400,11 +424,27 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
               />
             </div>
           </FormSection>
+
+          {/* 03 - ADDITIONAL INFORMATION (grows so both columns end level) */}
+          <FormSection
+            title="Additional Information"
+            description="Optional notes about this branch."
+            fill
+          >
+            <TextAreaField
+              label="Notes"
+              name="notes"
+              placeholder="Enter any additional information about this shop..."
+              rows={3}
+              className="lg:flex-1"
+              defaultValue={shop?.notes}
+            />
+          </FormSection>
         </div>
 
         {/* RIGHT COLUMN */}
         <div className="flex flex-col gap-5">
-          {/* 03 - OPERATING DETAILS */}
+          {/* 04 - OPERATING DETAILS */}
           <FormSection
             title="Operating Details"
             description="Configure the shop's opening hours and working schedule."
@@ -476,21 +516,8 @@ export function ShopForm({ shop, existingIds = [] }: ShopFormProps) {
             </div>
           </FormSection>
 
-          {/* 04 - ADDITIONAL INFORMATION */}
-          <FormSection
-            title="Additional Information"
-            description="Optional notes about this branch."
-            fill
-          >
-            <TextAreaField
-              label="Notes"
-              name="notes"
-              placeholder="Enter any additional information about this shop..."
-              rows={3}
-              className="lg:flex-1"
-              defaultValue={shop?.notes}
-            />
-          </FormSection>
+          {/* 05 - DELIVERY */}
+          <ShopDeliveryFields value={delivery} onChange={changeDelivery} errors={errors} fill />
         </div>
       </div>
 

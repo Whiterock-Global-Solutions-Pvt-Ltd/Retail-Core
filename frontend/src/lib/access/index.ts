@@ -64,8 +64,9 @@ export const ACCESS_MODULES = [
       // Bills are never edited, only voided (Delete) and reviewed (Approve)
       { id: "sales.records", label: "Sales records", href: "/sales", actions: ["view", "add", "delete", "approve"], approveLabel: "Review bills" },
       { id: "sales.dailyReports", label: "Daily reports", href: "/sales/daily-reports", actions: ALL },
-      { id: "sales.summary", label: "Branch daily summary", href: "/sales/daily-reports/summary", actions: ["view"] },
       { id: "sales.review", label: "Manager review", href: "/sales/daily-reports/review", actions: ["view", "approve"], approveLabel: "Review / reject reports" },
+      // Add = "Add delivery" button, Edit = a row's pencil. Both open the same drawer.
+      { id: "sales.delivery", label: "Delivery platforms", href: "/sales/delivery-platforms", actions: ["view", "add", "edit"] },
     ],
   },
   {

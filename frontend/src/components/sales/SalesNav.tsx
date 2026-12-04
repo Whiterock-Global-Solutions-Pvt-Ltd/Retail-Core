@@ -9,8 +9,8 @@ import { useApp } from "@/components/providers/AppProvider";
 const LINKS = [
   { href: "/sales", label: "Sales records" },
   { href: "/sales/daily-reports", label: "Daily reports" },
-  { href: "/sales/daily-reports/summary", label: "Branch daily summary" },
   { href: "/sales/daily-reports/review", label: "Manager review" },
+  { href: "/sales/delivery-platforms", label: "Delivery platforms" },
 ];
 
 /**

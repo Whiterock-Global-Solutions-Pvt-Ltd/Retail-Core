@@ -7,6 +7,33 @@ export interface ShopDocument {
   type: string;
 }
 
+/** A delivery app / service the shop sells through. */
+export interface DeliveryPlatformLink {
+  /** One of DELIVERY_PLATFORMS, e.g. "Uber Eats" */
+  platform: string;
+  /** The shop's store ID or page link on that platform */
+  storeId?: string;
+  /** Only for platform "Other": what it's called */
+  otherName?: string;
+}
+
+/** How customers get orders from the shop, and when suppliers deliver stock to it. */
+export interface ShopDelivery {
+  /** Shop → customers */
+  customerDelivery: boolean;
+  platforms: DeliveryPlatformLink[];
+  /** Suppliers → shop: days stock can be delivered (WEEK_DAYS values) */
+  supplierDays: string[];
+  /** Receiving window, 24h "HH:mm" */
+  receiveFrom?: string;
+  receiveTo?: string;
+  /** Who drivers call on arrival */
+  receivingContact?: string;
+  receivingPhone?: string;
+  /** e.g. "Use the rear entrance" */
+  instructions?: string;
+}
+
 /** Full shop record used by Shop Management (list, details, add/edit). */
 export interface ShopRecord {
   id: string;
@@ -34,6 +61,8 @@ export interface ShopRecord {
   /** ISO code the shop trades in, e.g. "GBP" (see CURRENCIES). Missing = GBP. */
   currency?: string;
   notes?: string;
+  /** Customer delivery platforms and supplier delivery rules. Missing = not set up yet. */
+  delivery?: ShopDelivery;
   /** Uploaded documents (registration, lease, licence…) */
   documents?: ShopDocument[];
   /** yyyy-mm-dd or ISO date */

@@ -6,10 +6,10 @@
  */
 import { revalidatePath } from "next/cache";
 import { mockBusinesses, mockShopRecords, mockShops, mockUser } from "@/lib/mock/data";
-import { MAX_OTHER_PHONES, SHOP_DOCUMENT_TYPES, nextShopId, WEEK_DAYS } from "@/lib/shops";
+import { MAX_OTHER_PHONES, OWN_DELIVERY, SHOP_DOCUMENT_TYPES, WEEK_DAYS, deliveryErrors, nextShopId } from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
 import { isCurrency } from "@/lib/currency";
-import type { ShopDocument, ShopRecord } from "@/types/shops";
+import type { ShopDelivery, ShopDocument, ShopRecord } from "@/types/shops";
 
 export type ShopActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -29,6 +29,7 @@ export interface ShopInput {
   /** ISO code, e.g. "GBP" */
   currency: string;
   notes: string;
+  delivery: ShopDelivery;
   /** Newly added files: name + type. Django: send the files themselves as multipart/form-data */
   documents: ShopDocument[];
 }
@@ -50,7 +51,30 @@ function check(input: ShopInput): string | null {
   if (input.workingDays.length === 0) return "Select at least one working day.";
   if (input.documents.some((d) => !(SHOP_DOCUMENT_TYPES as readonly string[]).includes(d.type)))
     return "Choose a document type for each file.";
+  const deliveryProblem = Object.values(deliveryErrors(input.delivery))[0];
+  if (deliveryProblem) return `Delivery: ${deliveryProblem}`;
   return null;
+}
+
+/** Trimmed copy. Platforms are dropped when the shop doesn't deliver to customers. */
+function tidyDelivery(d: ShopDelivery): ShopDelivery {
+  const text = (v?: string) => v?.trim() || undefined;
+  return {
+    customerDelivery: d.customerDelivery,
+    platforms: d.customerDelivery
+      ? d.platforms.map((p) => ({
+          platform: p.platform,
+          storeId: p.platform === OWN_DELIVERY ? undefined : text(p.storeId),
+          otherName: p.platform === "Other" ? text(p.otherName) : undefined,
+        }))
+      : [],
+    supplierDays: WEEK_DAYS.filter((day) => d.supplierDays.includes(day)),
+    receiveFrom: d.receiveFrom || undefined,
+    receiveTo: d.receiveTo || undefined,
+    receivingContact: text(d.receivingContact),
+    receivingPhone: text(d.receivingPhone),
+    instructions: text(d.instructions),
+  };
 }
 
 function fields(input: ShopInput) {
@@ -69,6 +93,7 @@ function fields(input: ShopInput) {
     status: input.status,
     currency: input.currency,
     notes: input.notes.trim() || undefined,
+    delivery: tidyDelivery(input.delivery),
   };
 }
 
@@ -76,6 +101,8 @@ function refresh() {
   revalidatePath("/shops", "layout");
   // Daily reports show money in the shop's currency
   revalidatePath("/sales/daily-reports", "layout");
+  // Sales › Delivery platforms lists each shop's delivery setup
+  revalidatePath("/sales/delivery-platforms");
 }
 
 export async function createShop(input: ShopInput): Promise<ShopActionResult> {
@@ -101,6 +128,23 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   mockShops.push({ id, businessId: business.id, name: shop.name, currency: shop.currency });
   refresh();
   return { ok: true, id };
+}
+
+/**
+ * Sales › Delivery platforms drawer: save a shop's delivery details (customer platforms + supplier deliveries).
+ * Same fields and checks as the Delivery card on the shop form; replaces what was saved before.
+ */
+export async function saveShopDelivery(shopId: string, delivery: ShopDelivery): Promise<ShopActionResult> {
+  // Django: PATCH /api/shops/<id>/ with { delivery }
+  const shop = mockShopRecords.find((s) => s.id === shopId);
+  if (!shop) return { ok: false, error: "Choose a shop." };
+  if (delivery.supplierDays.some((d) => !WEEK_DAYS.includes(d))) return { ok: false, error: "Choose days from the list." };
+  const problem = Object.values(deliveryErrors(delivery))[0];
+  if (problem) return { ok: false, error: problem };
+
+  shop.delivery = tidyDelivery(delivery);
+  refresh();
+  return { ok: true, id: shopId };
 }
 
 export async function updateShop(id: string, input: ShopInput): Promise<ShopActionResult> {
