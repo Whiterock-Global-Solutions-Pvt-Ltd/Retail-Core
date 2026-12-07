@@ -35,8 +35,14 @@ async function ShopDetails({ params, searchParams }: Props) {
   const [shop, suppliers] = await Promise.all([getShop(id), getSuppliers()]);
   if (!shop) notFound();
 
-  const supplierNames = Object.fromEntries(suppliers.map((s) => [s.id, s.name]));
+  // Only the fields the Suppliers card shows (no bank details sent to the browser)
+  const supplierSummaries = Object.fromEntries(
+    suppliers.map((s) => [
+      s.id,
+      { name: s.name, category: s.category, contactPerson: s.contactPerson, phone: s.phone, paymentTerms: s.paymentTerms, status: s.status },
+    ])
+  );
 
   // key: a fresh form when moving between shops
-  return <ShopDetailsForm key={shop.id} shop={shop} supplierNames={supplierNames} startEditing={edit === "1"} />;
+  return <ShopDetailsForm key={shop.id} shop={shop} suppliers={supplierSummaries} startEditing={edit === "1"} />;
 }

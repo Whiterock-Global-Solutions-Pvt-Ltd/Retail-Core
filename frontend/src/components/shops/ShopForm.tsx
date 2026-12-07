@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Plus, X } from "lucide-react";
 
@@ -65,6 +65,8 @@ interface ShopFormProps {
   onCancel?: () => void;
   /** Show the saved values with every field locked (the shop's details page). No buttons, no uploads. */
   readOnly?: boolean;
+  /** Extra cards shown after the fields and before Cancel / Save (kept outside the locked fieldset). */
+  footer?: ReactNode;
 }
 
 /** Errors for the suppliers added on the form, keyed by supplierFieldName(). Also catches the same company twice. */
@@ -179,7 +181,7 @@ function validate(data: Record<string, string>, days: string[], otherPhones: str
   return errors;
 }
 
-export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [], onSaved, onCancel, readOnly = false }: ShopFormProps) {
+export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [], onSaved, onCancel, readOnly = false, footer }: ShopFormProps) {
   const isEdit = shop !== undefined;
 
   const router = useRouter();
@@ -843,6 +845,8 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       </div>
 
       </fieldset>
+
+      {footer}
 
       {!readOnly && (
       <FormActions
