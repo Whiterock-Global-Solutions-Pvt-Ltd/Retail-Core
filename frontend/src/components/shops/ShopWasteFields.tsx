@@ -70,20 +70,21 @@ export function ShopWasteFields({
         hint="Added to Property › Waste collection"
       />
 
-      <div className="col-span-full">
+      <div>
         <TextField
           label="Waste storage location"
           name="waste_storage_location"
           placeholder="e.g. Bins behind the rear entrance"
           value={value.storageLocation ?? ""}
           onChange={(e) => set({ storageLocation: e.target.value })}
-          hint="Where waste is kept until it's removed. Used as the collection point"
+          hint="Where waste is kept. Used as the collection point"
         />
       </div>
 
       <TextAreaField
         label="Waste notes"
         name="waste_notes"
+        full={false}
         rows={2}
         placeholder="e.g. Cardboard is flattened and kept separately for recycling."
         value={value.notes ?? ""}

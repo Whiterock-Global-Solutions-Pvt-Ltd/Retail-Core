@@ -528,17 +528,12 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
             </div>
           </FormSection>
 
-          {/* 03 - WASTE MANAGEMENT (grows so both columns end level) */}
-          <ShopWasteFields value={waste} onChange={changeWaste} errors={errors} fill />
-        </div>
-
-        {/* RIGHT COLUMN */}
-        <div className="flex flex-col gap-4">
-          {/* 04 - OPERATING DETAILS */}
+          {/* 03 - OPERATING DETAILS (grows so both columns end level) */}
           <FormSection
             title="Operating Details"
             description="Configure the shop's opening hours and working schedule."
             columns={1}
+            fill
           >
             {/* Opening date + hours on one row when the card is wide enough (container query, not screen size) */}
             <div className="@container">
@@ -605,9 +600,16 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
               )}
             </div>
           </FormSection>
+        </div>
 
-          {/* 05 - DELIVERY */}
-          <ShopDeliveryFields value={delivery} onChange={changeDelivery} errors={errors} fill />
+        {/* RIGHT COLUMN */}
+        <div className="flex flex-col gap-4">
+
+          {/* 04 - DELIVERY */}
+          <ShopDeliveryFields value={delivery} onChange={changeDelivery} errors={errors} />
+
+          {/* 05 - WASTE MANAGEMENT (grows so both columns end level) */}
+          <ShopWasteFields value={waste} onChange={changeWaste} errors={errors} fill />
         </div>
       </div>
 

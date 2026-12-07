@@ -120,20 +120,19 @@ body {
 }
 /*
  * Denser forms: wrap a form in .form-compact for shorter inputs and tighter cards (e.g. Shop Management › Add shop).
- * In the utilities layer with a parent class, so it beats the h-11 / p-5 / gap-4 the shared form parts use.
+ * Plain (unlayered) CSS on purpose: it beats the h-11 / p-5 / gap-4 utilities the shared form parts use.
+ * (Tailwind 4 drops rules written inside "@layer utilities", so they can't go there.)
  */
-@layer utilities {
-  .form-compact [data-form-section] {
-    padding: 1rem 1.125rem;
-  }
-  .form-compact [data-form-grid] {
-    margin-top: 0.75rem;
-    gap: 0.75rem 1rem;
-  }
-  .form-compact :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select) {
-    height: 2.25rem;
-  }
-  .form-compact textarea {
-    padding-block: 0.5rem;
-  }
+.form-compact [data-form-section] {
+  padding: 1rem 1.125rem;
+}
+.form-compact [data-form-grid] {
+  margin-top: 0.75rem;
+  gap: 0.75rem 1rem;
+}
+.form-compact :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]), select) {
+  height: 2.25rem;
+}
+.form-compact textarea {
+  padding-block: 0.5rem;
 }
