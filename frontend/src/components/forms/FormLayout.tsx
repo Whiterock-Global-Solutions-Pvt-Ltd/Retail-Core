@@ -36,12 +36,16 @@ export function FormSection({
 /** Cancel / Save as draft / Submit row at the bottom of a form. */
 export function FormActions({
   cancelHref,
+  onCancel,
   submitLabel = "Save",
   draftLabel,
   onDraft,
   submitting,
 }: {
-  cancelHref: string;
+  /** Page to go back to on Cancel. */
+  cancelHref?: string;
+  /** Run on Cancel instead of navigating (e.g. a form shown in a drawer). Wins over `cancelHref`. */
+  onCancel?: () => void;
   submitLabel?: string;
   draftLabel?: string;
   onDraft?: () => void;
@@ -49,9 +53,15 @@ export function FormActions({
 }) {
   return (
     <div className="flex flex-wrap justify-end gap-2.5">
-      <Link href={cancelHref} className={buttonClasses("ghost")}>
-        Cancel
-      </Link>
+      {onCancel ? (
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      ) : (
+        <Link href={cancelHref ?? "/"} className={buttonClasses("ghost")}>
+          Cancel
+        </Link>
+      )}
       {draftLabel && (
         <Button variant="secondary" onClick={onDraft}>
           {draftLabel}

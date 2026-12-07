@@ -59,6 +59,12 @@ interface ShopFormProps {
   existingIds?: string[];
   /** Company names of existing suppliers (lower case), so a supplier added here isn't a duplicate. */
   existingSupplierCompanies?: string[];
+  /** Run after a successful save instead of opening the shop's page (e.g. when the form is shown in a drawer). */
+  onSaved?: (id: string) => void;
+  /** Run on Cancel instead of navigating back. */
+  onCancel?: () => void;
+  /** Show the saved values with every field locked (the shop's details page). No buttons, no uploads. */
+  readOnly?: boolean;
 }
 
 /** Errors for the suppliers added on the form, keyed by supplierFieldName(). Also catches the same company twice. */
@@ -173,7 +179,7 @@ function validate(data: Record<string, string>, days: string[], otherPhones: str
   return errors;
 }
 
-export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [] }: ShopFormProps) {
+export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [], onSaved, onCancel, readOnly = false }: ShopFormProps) {
   const isEdit = shop !== undefined;
 
   const router = useRouter();
@@ -385,7 +391,12 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       }
 
       setDirty(false);
-      router.push(`/shops/${result.id}`);
+      if (onSaved) {
+        setSaving(false);
+        onSaved(result.id);
+      } else {
+        router.push(`/shops/${result.id}`);
+      }
       router.refresh();
     } catch {
       setSaveError(
@@ -416,6 +427,15 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
 
       {saveError && <Alert tone="danger">{saveError}</Alert>}
 
+      {/* Read-only: a disabled fieldset locks every field and button inside it in one go */}
+      <fieldset
+        disabled={readOnly}
+        className={cn(
+          "m-0 flex min-w-0 flex-col gap-4 border-0 p-0",
+          // Locked fields still read as normal text, not greyed out
+          readOnly && "[&_:is(input,select,textarea):disabled]:bg-surface [&_:is(input,select,textarea):disabled]:text-ink [&_:is(input,select,textarea):disabled]:opacity-100",
+        )}
+      >
       {/* Both columns are the same height; the last card in each grows so they end level */}
       <div className="grid gap-4 lg:grid-cols-2">
         {/* LEFT COLUMN */}
@@ -711,9 +731,9 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       )}
 
       {/* DOCUMENTS + ADDITIONAL INFORMATION: side by side from lg up, notes last */}
-      <div className={cn("grid gap-4", canAddDocs && "lg:grid-cols-2")}>
+      <div className={cn("grid gap-4", canAddDocs && !readOnly && "lg:grid-cols-2")}>
         {/* Uploading needs Shop Management › Shop documents: Add (saved documents are on the shop's page) */}
-        {canAddDocs && (
+        {canAddDocs && !readOnly && (
         <FormSection
           title="Documents"
           description="Registration, lease, trade licence and similar files."
@@ -822,11 +842,16 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
         </FormSection>
       </div>
 
+      </fieldset>
+
+      {!readOnly && (
       <FormActions
         cancelHref={isEdit ? `/shops/${shop.id}` : "/shops"}
+        onCancel={onCancel}
         submitLabel={isEdit ? "Save Changes" : "Save Shop"}
         submitting={saving}
       />
+      )}
     </form>
   );
 }
