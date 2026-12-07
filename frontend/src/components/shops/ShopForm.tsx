@@ -25,10 +25,13 @@ import {
   SHOP_ID_MAX,
   normalizeShopId,
   shopIdProblem,
+  wasteErrors,
   type ShopDelivery,
   type ShopRecord,
+  type ShopWaste,
 } from "@/lib/shops";
 import { ShopDeliveryFields } from "./ShopDeliveryFields";
+import { ShopWasteFields } from "./ShopWasteFields";
 import { ShopSupplierFields, supplierFieldName, type SupplierEntry } from "./ShopSupplierFields";
 import { emptySupplier, newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
 import { ShopLicenceFields, licenceFieldName, type LicenceEntry } from "./ShopLicenceFields";
@@ -178,6 +181,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
   );
   const [nextPhoneKey, setNextPhoneKey] = useState(shop?.otherPhones?.length ?? 0);
   const [delivery, setDelivery] = useState<ShopDelivery>(() => shop?.delivery ?? emptyDelivery());
+  const [waste, setWaste] = useState<ShopWaste>(() => shop?.waste ?? { method: "" });
   // Suppliers added with a new shop (Add shop only)
   const [suppliers, setSuppliers] = useState<SupplierEntry[]>([]);
   const [nextSupplierKey, setNextSupplierKey] = useState(0);
@@ -220,6 +224,14 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
     setErrors((prev) =>
       Object.fromEntries(Object.entries(prev).filter(([k]) => !DELIVERY_ERROR_KEYS.includes(k) || still[k]))
     );
+  }
+
+  function changeWaste(next: ShopWaste) {
+    setWaste(next);
+    setDirty(true);
+    // Drop waste errors that are fixed now
+    const still = wasteErrors(next);
+    setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("waste_") || still[k])));
   }
 
   function addPhone() {
@@ -276,6 +288,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       ...(idError ? { shop_id: idError } : {}),
       ...validate(data, days, phoneValues),
       ...deliveryErrors(delivery),
+      ...wasteErrors(waste),
       ...supplierErrors(suppliers, existingSupplierCompanies),
       ...licenceErrors(licences),
     };
@@ -311,6 +324,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
         currency: data.currency || DEFAULT_CURRENCY,
         notes: data.notes ?? "",
         delivery,
+        waste,
         // Django: send the files themselves as multipart/form-data
         documents: documents.map((d) => ({ name: d.file.name, type: d.type })),
         // The row key is only for React; the server ignores it
@@ -346,7 +360,8 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
         setDirty(true);
         clearError((e.target as EventTarget & { name?: string }).name ?? "");
       }}
-      className="flex flex-col gap-5"
+      // form-compact (globals.css): shorter inputs and tighter cards, so the long form needs less scrolling
+      className="form-compact flex flex-col gap-4"
     >
       {errorCount > 0 && (
         <Alert tone="danger">
@@ -357,9 +372,9 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       {saveError && <Alert tone="danger">{saveError}</Alert>}
 
       {/* Both columns are the same height; the last card in each grows so they end level */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* LEFT COLUMN */}
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           {/* 01 - SHOP INFORMATION */}
           <FormSection
             title="Shop Information"
@@ -472,7 +487,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
                   type="button"
                   onClick={() => removePhone(p.key)}
                   aria-label={`Remove other number ${i + 1}`}
-                  className="mt-[26px] flex size-11 shrink-0 items-center justify-center rounded-lg border border-line-strong text-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                  className="mt-[26px] flex size-9 shrink-0 items-center justify-center rounded-lg border border-line-strong text-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
@@ -493,7 +508,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
             )}
 
             {/* Street address and postal code share one row */}
-            <div className="col-span-full grid gap-4 sm:grid-cols-[minmax(0,1fr)_150px]">
+            <div className="col-span-full grid gap-3 sm:grid-cols-[minmax(0,1fr)_150px]">
               <TextField
                 label="Address"
                 name="address"
@@ -513,25 +528,12 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
             </div>
           </FormSection>
 
-          {/* 03 - ADDITIONAL INFORMATION (grows so both columns end level) */}
-          <FormSection
-            title="Additional Information"
-            description="Optional notes about this branch."
-            fill
-          >
-            <TextAreaField
-              label="Notes"
-              name="notes"
-              placeholder="Enter any additional information about this shop..."
-              rows={3}
-              className="lg:flex-1"
-              defaultValue={shop?.notes}
-            />
-          </FormSection>
+          {/* 03 - WASTE MANAGEMENT (grows so both columns end level) */}
+          <ShopWasteFields value={waste} onChange={changeWaste} errors={errors} fill />
         </div>
 
         {/* RIGHT COLUMN */}
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
           {/* 04 - OPERATING DETAILS */}
           <FormSection
             title="Operating Details"
@@ -540,7 +542,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
           >
             {/* Opening date + hours on one row when the card is wide enough (container query, not screen size) */}
             <div className="@container">
-              <div className="grid gap-4 @sm:grid-cols-2 @xl:grid-cols-3">
+              <div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
                 <TextField
                   label="Opening Time"
                   name="opening_time"
@@ -642,99 +644,115 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
         />
       )}
 
-      {/* DOCUMENTS: full width, so adding many files doesn't stretch one column */}
-      <FormSection
-        title="Documents"
-        description="Business registration, lease agreement, trade licence and similar files."
-        columns={1}
-      >
-        {documents.length > 0 && (
-          <ul className="m-0 grid list-none gap-2 p-0 xl:grid-cols-2">
-            {documents.map(({ file, type }, i) => {
-              const typeError = errors[`document_type_${i}`];
-              return (
-                <li
-                  key={`${file.name}-${file.size}-${file.lastModified}`}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line px-3 py-2.5 text-sm"
-                >
-                  <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium" title={file.name}>
-                      {file.name}
-                    </span>
-                    <span className="block text-xs text-muted">{formatSize(file.size)}</span>
-                  </span>
-                  <span className="flex w-full flex-col gap-1 sm:w-52">
-                    <select
-                      name={`document_type_${i}`}
-                      aria-label={`Document type for ${file.name}`}
-                      aria-invalid={typeError ? true : undefined}
-                      value={type}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        setDocuments((prev) => prev.map((d, j) => (j === i ? { ...d, type: value } : d)));
-                      }}
-                      className={cn(
-                        "h-10 w-full rounded-lg border bg-surface px-2.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20",
-                        type ? "text-ink" : "text-muted",
-                        typeError ? "border-red-400" : "border-line-strong"
-                      )}
-                    >
-                      <option value="">Choose document type</option>
-                      {SHOP_DOCUMENT_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                    {typeError && <span className="text-xs text-red-700">{typeError}</span>}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDocuments((prev) => prev.filter((_, j) => j !== i));
-                      // Row positions change, so drop the old row errors
-                      setErrors((prev) =>
-                        Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("document_type_")))
-                      );
-                      setDirty(true);
-                    }}
-                    className="rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-700"
-                    aria-label={`Remove ${file.name}`}
+      {/* DOCUMENTS + ADDITIONAL INFORMATION: side by side from lg up, notes last */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <FormSection
+          title="Documents"
+          description="Registration, lease, trade licence and similar files."
+          columns={1}
+        >
+          {documents.length > 0 && (
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {documents.map(({ file, type }, i) => {
+                const typeError = errors[`document_type_${i}`];
+                return (
+                  <li
+                    key={`${file.name}-${file.size}-${file.lastModified}`}
+                    className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line px-3 py-2.5 text-sm"
                   >
-                    <X className="size-4" aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                    <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium" title={file.name}>
+                        {file.name}
+                      </span>
+                      <span className="block text-xs text-muted">{formatSize(file.size)}</span>
+                    </span>
+                    <span className="flex w-full flex-col gap-1 sm:w-52">
+                      <select
+                        name={`document_type_${i}`}
+                        aria-label={`Document type for ${file.name}`}
+                        aria-invalid={typeError ? true : undefined}
+                        value={type}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setDocuments((prev) => prev.map((d, j) => (j === i ? { ...d, type: value } : d)));
+                        }}
+                        className={cn(
+                          "h-10 w-full rounded-lg border bg-surface px-2.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20",
+                          type ? "text-ink" : "text-muted",
+                          typeError ? "border-red-400" : "border-line-strong"
+                        )}
+                      >
+                        <option value="">Choose document type</option>
+                        {SHOP_DOCUMENT_TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                      {typeError && <span className="text-xs text-red-700">{typeError}</span>}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDocuments((prev) => prev.filter((_, j) => j !== i));
+                        // Row positions change, so drop the old row errors
+                        setErrors((prev) =>
+                          Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("document_type_")))
+                        );
+                        setDirty(true);
+                      }}
+                      className="rounded-md p-1 text-muted hover:bg-red-50 hover:text-red-700"
+                      aria-label={`Remove ${file.name}`}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
-        <FileUploadField
-          label={documents.length > 0 ? "Add more documents" : "Upload documents"}
-          accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
-          multiple
-          showNames={false}
-          hint="Select one or more files · PDF, image, Word or Excel · up to 10 MB each"
-          onFiles={(files) => {
-            setDocuments((prev) => [
-              ...prev,
-              ...files
-                .filter(
-                  (f) =>
-                    !prev.some(
-                      ({ file: p }) =>
-                        p.name === f.name &&
-                        p.size === f.size &&
-                        p.lastModified === f.lastModified
-                    )
-                )
-                .map((file) => ({ file, type: "" })),
-            ]);
-            setDirty(true);
-          }}
-        />
-      </FormSection>
+          <FileUploadField
+            label={documents.length > 0 ? "Add more documents" : "Upload documents"}
+            accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
+            multiple
+            showNames={false}
+            hint="Select one or more files · PDF, image, Word or Excel · up to 10 MB each"
+            onFiles={(files) => {
+              setDocuments((prev) => [
+                ...prev,
+                ...files
+                  .filter(
+                    (f) =>
+                      !prev.some(
+                        ({ file: p }) =>
+                          p.name === f.name &&
+                          p.size === f.size &&
+                          p.lastModified === f.lastModified
+                      )
+                  )
+                  .map((file) => ({ file, type: "" })),
+              ]);
+              setDirty(true);
+            }}
+          />
+        </FormSection>
+
+        <FormSection
+          title="Additional Information"
+          description="Optional notes about this branch."
+        >
+          <TextAreaField
+            label="Notes"
+            name="notes"
+            placeholder="Enter any additional information about this shop..."
+            rows={3}
+            defaultValue={shop?.notes}
+          />
+        </FormSection>
+      </div>
+
       <FormActions
         cancelHref={isEdit ? `/shops/${shop.id}` : "/shops"}
         submitLabel={isEdit ? "Save Changes" : "Save Shop"}

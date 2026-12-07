@@ -9,8 +9,11 @@ import { DocumentList } from "@/components/ui/DocumentList";
 import { cn, formatDate } from "@/lib/utils";
 import { ShopPageSkeleton } from "@/components/shops/ShopPageSkeleton";
 import { ShopDeliveryCard } from "@/components/shops/ShopDeliveryCard";
+import { ShopWasteCard } from "@/components/shops/ShopWasteCard";
 import { DAY_NAMES, WEEK_DAYS, formatDays, formatTime } from "@/lib/shops";
 import { getShop } from "@/lib/shops/data";
+import { getWasteCollections } from "@/lib/property/data";
+import { todayLocal } from "@/lib/utils/dates";
 import { CURRENCIES, currencyOf } from "@/lib/currency";
 
 type Props = { params: Promise<{ id: string }> };
@@ -37,6 +40,13 @@ async function ShopDetails({ params }: Props) {
   const { id } = await params;
   const shop = await getShop(id);
   if (!shop) notFound();
+
+  // Next pick-up booked for this shop in Property › Waste collection (connected to the shop's waste details)
+  const today = todayLocal();
+  const nextPickup = (await getWasteCollections())
+    .filter((w) => w.shopId === shop.id && w.status === "Scheduled" && w.date >= today)
+    .map((w) => w.date)
+    .sort()[0];
 
   const hours = `${formatTime(shop.openingTime)} – ${formatTime(shop.closingTime)}`;
   const tel = `tel:${shop.phone.replace(/\s/g, "")}`;
@@ -178,6 +188,8 @@ async function ShopDetails({ params }: Props) {
             </Card>
 
             <ShopDeliveryCard delivery={shop.delivery} editHref={`/shops/${shop.id}/edit`} />
+
+            <ShopWasteCard waste={shop.waste} nextPickup={nextPickup} editHref={`/shops/${shop.id}/edit`} />
           </>
         }
         aside={

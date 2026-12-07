@@ -40,8 +40,17 @@ const PAGE_SIZE = 10;
 const EMPTY: Record<string, string> = { shop: "all", wasteType: "all", status: "all" };
 const withAll = (values: { value: string; label: string }[]) => [{ value: "all", label: "All" }, ...values];
 
-/** Waste collection schedule: pick-ups booked for each shop and whether they happened. */
-export function WasteView({ collections }: { collections: WasteCollection[] }) {
+/**
+ * Waste collection schedule: pick-ups booked for each shop and whether they happened.
+ * `frequencies`: each shop's collection frequency, from Shop Management › Waste Management (shop ID → "Weekly"…).
+ */
+export function WasteView({
+  collections,
+  frequencies = {},
+}: {
+  collections: WasteCollection[];
+  frequencies?: Record<string, string>;
+}) {
   const router = useRouter();
   const today = useToday();
   const allowed = useApp().access("property.waste");
@@ -90,6 +99,12 @@ export function WasteView({ collections }: { collections: WasteCollection[] }) {
       cell: (w) => <CellStack primary={manyShops ? shopName(w.shopId) : w.address} secondary={manyShops ? w.address : w.notes} />,
     },
     { key: "collector", header: "Collector", hideBelow: "xl", cell: (w) => w.collector ?? <span className="text-muted">—</span> },
+    {
+      key: "frequency",
+      header: "Frequency",
+      hideBelow: "lg",
+      cell: (w) => frequencies[w.shopId] ?? <span className="text-muted">—</span>,
+    },
     { key: "contact", header: "Contact", cell: (w) => <CellStack primary={w.contactName} secondary={w.phone} /> },
     {
       key: "status",
@@ -112,13 +127,14 @@ export function WasteView({ collections }: { collections: WasteCollection[] }) {
 
   function exportCsv() {
     downloadCsv("waste-collections.csv", [
-      ["Collection ID", "Pick-up date", "Shop", "Waste type", "Collector", "Contact", "Phone", "Address", "Status", "Notes"],
+      ["Collection ID", "Pick-up date", "Shop", "Waste type", "Collector", "Frequency", "Contact", "Phone", "Address", "Status", "Notes"],
       ...filtered.map((w) => [
         w.id,
         w.date,
         shopName(w.shopId),
         w.wasteType,
         w.collector ?? "",
+        frequencies[w.shopId] ?? "",
         w.contactName,
         w.phone,
         w.address,

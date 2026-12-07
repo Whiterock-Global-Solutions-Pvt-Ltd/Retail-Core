@@ -53,7 +53,7 @@ export function ShopSupplierFields({ value, onChange, onAdd, onRemove, errors }:
         });
 
         return (
-          <div key={s.key} className="flex flex-col gap-4 rounded-lg border border-line p-4">
+          <div key={s.key} className="flex flex-col gap-3 rounded-lg border border-line p-3.5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="m-0 text-sm font-semibold">
                 Supplier {i + 1}
@@ -71,7 +71,7 @@ export function ShopSupplierFields({ value, onChange, onAdd, onRemove, errors }:
 
             {/* Supplier information */}
             <SubHeading>Supplier information</SubHeading>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <TextField
                 label="Supplier name"
                 required
@@ -105,7 +105,7 @@ export function ShopSupplierFields({ value, onChange, onAdd, onRemove, errors }:
 
             {/* Contact details */}
             <SubHeading>Contact details</SubHeading>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <TextField label="Contact person" required placeholder="Full name" {...text("contactPerson")} />
               <TextField
                 label="Phone number"
@@ -130,7 +130,7 @@ export function ShopSupplierFields({ value, onChange, onAdd, onRemove, errors }:
 
             {/* Bank details + payment terms */}
             <SubHeading hint="Optional. Used when you pay this supplier by bank transfer.">Bank details & payment terms</SubHeading>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <TextField label="Bank name" placeholder="e.g. Bank of Ceylon" {...text("bankName")} />
               <TextField label="Bank account name" placeholder="Name on the account" {...text("bankAccountName")} />
               <TextField

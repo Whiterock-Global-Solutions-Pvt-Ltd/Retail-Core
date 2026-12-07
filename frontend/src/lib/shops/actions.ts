@@ -14,6 +14,8 @@ import {
   deliveryErrors,
   normalizeShopId,
   shopIdProblem,
+  isWasteEmpty,
+  wasteErrors,
 } from "@/lib/shops";
 import { todayLocal } from "@/lib/utils/dates";
 import { isCurrency } from "@/lib/currency";
@@ -22,7 +24,7 @@ import { nextId, nowISO } from "@/lib/stock";
 import { newLicenceErrors, type NewLicenceInput } from "@/lib/property";
 import { propertyStore } from "@/lib/mock/property";
 import type { SupplierRecord } from "@/types/suppliers";
-import type { ShopDelivery, ShopDocument, ShopRecord } from "@/types/shops";
+import type { ShopDelivery, ShopDocument, ShopRecord, ShopWaste } from "@/types/shops";
 
 export type ShopActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -43,6 +45,8 @@ export interface ShopInput {
   currency: string;
   notes: string;
   delivery: ShopDelivery;
+  /** Waste management method and collection details. Optional */
+  waste?: ShopWaste;
   /** Shop ID typed by the user. Only used when creating: an existing shop's ID never changes. */
   id: string;
   /** Newly added files: name + type. Django: send the files themselves as multipart/form-data */
@@ -143,6 +147,8 @@ function check(input: ShopInput): string | null {
     return "Choose a document type for each file.";
   const deliveryProblem = Object.values(deliveryErrors(input.delivery))[0];
   if (deliveryProblem) return `Delivery: ${deliveryProblem}`;
+  const wasteProblem = Object.values(wasteErrors(input.waste ?? { method: "" }))[0];
+  if (wasteProblem) return `Waste management: ${wasteProblem}`;
   return null;
 }
 
@@ -167,6 +173,49 @@ function tidyDelivery(d: ShopDelivery): ShopDelivery {
   };
 }
 
+/** Trimmed copy, or undefined when nothing was filled in (waste details are optional). */
+function tidyWaste(w: ShopWaste | undefined): ShopWaste | undefined {
+  if (!w || isWasteEmpty(w)) return undefined;
+  const text = (v?: string) => v?.trim() || undefined;
+  return {
+    method: w.method,
+    provider: text(w.provider),
+    frequency: w.frequency || undefined,
+    nextCollection: w.nextCollection || undefined,
+    storageLocation: text(w.storageLocation),
+    notes: text(w.notes),
+  };
+}
+
+/**
+ * Books the shop's next collection date as a pick-up in Property Management › Waste collection,
+ * unless it's in the past or that shop already has a pick-up on that day. Returns true if one was added.
+ */
+function bookNextCollection(shop: ShopRecord): boolean {
+  const date = shop.waste?.nextCollection;
+  if (!date || date < todayLocal()) return false;
+  const list = propertyStore.waste;
+  if (list.some((w) => w.shopId === shop.id && w.date === date && w.status !== "Cancelled")) return false;
+  const frequency = shop.waste?.frequency;
+  // Django: POST /api/property/waste-collections/ (or let the API do it when the shop is saved)
+  list.push({
+    id: nextId("WST", list.map((w) => w.id), 4),
+    businessId: shop.businessId,
+    shopId: shop.id,
+    date,
+    wasteType: "General",
+    collector: shop.waste?.provider,
+    contactName: shop.manager,
+    phone: shop.phone,
+    address: shop.waste?.storageLocation ?? shop.address ?? shop.name,
+    status: "Scheduled",
+    notes: frequency ? `${frequency} collection, booked from the shop's waste management details.` : "Booked from the shop's waste management details.",
+    createdBy: mockUser.fullName,
+    createdAt: nowISO(),
+  });
+  return true;
+}
+
 function fields(input: ShopInput) {
   return {
     name: input.name.trim(),
@@ -184,6 +233,7 @@ function fields(input: ShopInput) {
     currency: input.currency,
     notes: input.notes.trim() || undefined,
     delivery: tidyDelivery(input.delivery),
+    waste: tidyWaste(input.waste),
   };
 }
 
@@ -231,10 +281,8 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   mockShopRecords.push(shop);
   mockShops.push({ id, businessId: business.id, name: shop.name, currency: shop.currency });
   if (suppliers.length) revalidatePath("/suppliers", "layout");
-  if (licences.length) {
-    addLicences(licences, id, business.id);
-    revalidatePath("/property", "layout");
-  }
+  if (licences.length) addLicences(licences, id, business.id);
+  if (licences.length || bookNextCollection(shop)) revalidatePath("/property", "layout");
   refresh();
   return { ok: true, id };
 }
@@ -266,6 +314,7 @@ export async function updateShop(id: string, input: ShopInput): Promise<ShopActi
   // The ID never changes, even if the shop is renamed — sales, stock and staff point to it.
   Object.assign(shop, fields(input));
   shop.documents = [...(shop.documents ?? []), ...input.documents];
+  if (bookNextCollection(shop)) revalidatePath("/property", "layout");
   const short = mockShops.find((s) => s.id === id);
   if (short) {
     short.name = shop.name;

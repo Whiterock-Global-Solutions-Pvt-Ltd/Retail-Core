@@ -3,9 +3,9 @@
  * Reading data: @/lib/shops/data (server).
  */
 
-import type { DeliveryPlatformLink, ShopDelivery, ShopRecord } from "@/types/shops";
+import type { DeliveryPlatformLink, ShopDelivery, ShopRecord, ShopWaste } from "@/types/shops";
 
-export type { DeliveryPlatformLink, ShopDelivery, ShopRecord };
+export type { DeliveryPlatformLink, ShopDelivery, ShopRecord, ShopWaste };
 export type ShopStatus = ShopRecord["status"];
 
 export const WEEK_DAYS: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -51,6 +51,36 @@ export function deliveryErrors(d: ShopDelivery): Record<string, string> {
     errors.receive_to = "Must be later than the start time.";
   const phone = (d.receivingPhone ?? "").replace(/[\s-]/g, "");
   if (phone && !/^0\d{9}$/.test(phone)) errors.receiving_phone = "Enter 10 digits starting with 0.";
+  return errors;
+}
+
+// --- Waste management ----------------------------------------------------------
+
+/** How the shop handles its waste. "External"/"Both" = a collection company picks it up. */
+export const WASTE_METHODS = [
+  { value: "Internal", label: "Internal waste management" },
+  { value: "External", label: "External waste collection company" },
+  { value: "Both", label: "Both internal and external" },
+] as const;
+
+export const WASTE_FREQUENCIES = ["Daily", "Weekly", "Twice a week", "Monthly", "On demand"] as const;
+
+export const wasteMethodLabel = (method: string) => WASTE_METHODS.find((m) => m.value === method)?.label ?? method;
+
+/** True when nothing was filled in, so the shop is saved without waste details. */
+export const isWasteEmpty = (w: ShopWaste) =>
+  !w.method && !w.provider?.trim() && !w.frequency && !w.nextCollection && !w.storageLocation?.trim() && !w.notes?.trim();
+
+/**
+ * Problems with the waste details, keyed by form field name (empty = fine). Every field is optional;
+ * this only catches values that aren't from the lists. Used by the form and the server action.
+ */
+export function wasteErrors(w: ShopWaste): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (w.method && !WASTE_METHODS.some((m) => m.value === w.method)) errors.waste_method = "Choose a method from the list.";
+  if (w.frequency && !(WASTE_FREQUENCIES as readonly string[]).includes(w.frequency))
+    errors.waste_frequency = "Choose a frequency from the list.";
+  if (w.nextCollection && !/^\d{4}-\d{2}-\d{2}$/.test(w.nextCollection)) errors.waste_next_collection = "Enter a valid date.";
   return errors;
 }
 

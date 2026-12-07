@@ -55,7 +55,7 @@ export function ShopLicenceFields({ value, onChange, onAdd, onRemove, errors }: 
         });
 
         return (
-          <div key={l.key} className="flex flex-col gap-4 rounded-lg border border-line p-4">
+          <div key={l.key} className="flex flex-col gap-3 rounded-lg border border-line p-3.5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="m-0 text-sm font-semibold">
                 Licence {i + 1}
@@ -71,7 +71,7 @@ export function ShopLicenceFields({ value, onChange, onAdd, onRemove, errors }: 
               </button>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <TextField label="Licence type" required list="shop-licence-types" placeholder="e.g. Trade licence" {...text("type")} />
               <TextField label="Licence number" placeholder="As printed on the licence" {...text("licenceNumber")} />
               <div className="md:col-span-2">

@@ -34,6 +34,21 @@ export interface ShopDelivery {
   instructions?: string;
 }
 
+/** How the shop gets rid of its waste. */
+export interface ShopWaste {
+  /** One of WASTE_METHODS, e.g. "External" */
+  method: string;
+  /** Collection company. Only when an external company collects (method "External" or "Both") */
+  provider?: string;
+  /** One of WASTE_FREQUENCIES, e.g. "Weekly". External collection only */
+  frequency?: string;
+  /** yyyy-mm-dd. External collection only */
+  nextCollection?: string;
+  /** Where waste is kept until it's removed, e.g. "Bins behind the rear entrance" */
+  storageLocation?: string;
+  notes?: string;
+}
+
 /** Full shop record used by Shop Management (list, details, add/edit). */
 export interface ShopRecord {
   id: string;
@@ -63,6 +78,8 @@ export interface ShopRecord {
   notes?: string;
   /** Customer delivery platforms and supplier delivery rules. Missing = not set up yet. */
   delivery?: ShopDelivery;
+  /** Waste management method and collection details. Missing = not set up yet. */
+  waste?: ShopWaste;
   /** Uploaded documents (registration, lease, licence…) */
   documents?: ShopDocument[];
   /** Suppliers added together with the shop (SupplierRecord IDs, e.g. "SUP-008") */

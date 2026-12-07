@@ -24,11 +24,11 @@ export function FormSection({
       ? "grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
       : { 1: "grid-cols-1", 2: "grid-cols-1 md:grid-cols-2", 3: "grid-cols-1 md:grid-cols-3" }[columns];
   return (
-    <fieldset className={cn("min-w-0 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5", fill && "lg:flex lg:flex-1 lg:flex-col")}>
+    <fieldset data-form-section className={cn("min-w-0 rounded-xl border border-line/70 bg-surface shadow-card animate-fade-in p-5", fill && "lg:flex lg:flex-1 lg:flex-col")}>
       {/* Floated so the title sits inside the card, not on its top border */}
       <legend className="float-left w-full p-0 text-base font-semibold leading-6">{title}</legend>
       {description && <p className="clear-both m-0 mt-0.5 text-[13px] text-muted">{description}</p>}
-      <div className={cn("clear-both mt-4 grid gap-4", grid, fill && "lg:flex-1")}>{children}</div>
+      <div data-form-grid className={cn("clear-both mt-4 grid gap-4", grid, fill && "lg:flex-1")}>{children}</div>
     </fieldset>
   );
 }
