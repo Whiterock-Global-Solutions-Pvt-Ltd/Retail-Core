@@ -54,6 +54,8 @@ const ACTION_TONE: Record<AuditAction, BadgeTone> = {
   Void: "red",
   Review: "green",
   Note: "gray",
+  // A password was shown or copied (Password Wallet)
+  View: "amber",
 };
 
 export function AuditActionBadge({ action }: { action: AuditAction }) {

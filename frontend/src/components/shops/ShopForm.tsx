@@ -36,6 +36,9 @@ import { ShopSupplierFields, supplierFieldName, type SupplierEntry } from "./Sho
 import { emptySupplier, newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
 import { ShopLicenceFields, licenceFieldName, type LicenceEntry } from "./ShopLicenceFields";
 import { emptyLicence, newLicenceErrors, type NewLicenceInput } from "@/lib/property";
+import { ShopWalletFields, walletFieldName, type WalletLoginEntry } from "./ShopWalletFields";
+import { emptyWalletLogin, newWalletLoginErrors, type NewWalletLogin } from "@/lib/passwords";
+import { useApp } from "@/components/providers/AppProvider";
 import { createShop, updateShop } from "@/lib/shops/actions";
 import { CURRENCIES, DEFAULT_CURRENCY } from "@/lib/currency";
 
@@ -80,6 +83,22 @@ function licenceErrors(licences: NewLicenceInput[]): FieldErrors {
   licences.forEach((l, i) => {
     for (const [field, message] of Object.entries(newLicenceErrors(l))) {
       errors[licenceFieldName(i, field as keyof NewLicenceInput)] = message;
+    }
+  });
+  return errors;
+}
+
+/** Errors for the wallet logins added on the form, keyed by walletFieldName(). Also catches the same name twice. */
+function walletErrors(logins: NewWalletLogin[]): FieldErrors {
+  const errors: FieldErrors = {};
+  const names: string[] = [];
+  logins.forEach((l, i) => {
+    const found = newWalletLoginErrors(l);
+    const key = l.name.trim().toLowerCase();
+    if (!found.name && names.includes(key)) found.name = "This name is already used above.";
+    names.push(key);
+    for (const [field, message] of Object.entries(found)) {
+      errors[walletFieldName(i, field as keyof NewWalletLogin)] = message;
     }
   });
   return errors;
@@ -216,6 +235,24 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
     setDirty(true);
   }
 
+  // Password wallet logins added with a new shop (Add shop only, and only for users who may add logins)
+  const canAddLogins = useApp().access("passwords").add;
+  const [walletLogins, setWalletLogins] = useState<WalletLoginEntry[]>([]);
+  const [nextWalletKey, setNextWalletKey] = useState(0);
+
+  function addWalletLogin() {
+    setWalletLogins((prev) => [...prev, { ...emptyWalletLogin(), key: nextWalletKey }]);
+    setNextWalletKey((k) => k + 1);
+    setDirty(true);
+  }
+
+  function removeWalletLogin(key: number) {
+    setWalletLogins((prev) => prev.filter((l) => l.key !== key));
+    // Row positions change, so drop the old login errors
+    setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("wallet_"))));
+    setDirty(true);
+  }
+
   function changeDelivery(next: ShopDelivery) {
     setDelivery(next);
     setDirty(true);
@@ -291,6 +328,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       ...wasteErrors(waste),
       ...supplierErrors(suppliers, existingSupplierCompanies),
       ...licenceErrors(licences),
+      ...walletErrors(walletLogins),
     };
     documents.forEach((d, i) => {
       if (!d.type) found[`document_type_${i}`] = "Choose the document type.";
@@ -330,6 +368,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
         // The row key is only for React; the server ignores it
         suppliers,
         licences,
+        walletLogins,
       };
 
       const result = isEdit ? await updateShop(shop.id, input) : await createShop(input);
@@ -642,6 +681,25 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
           }}
           onAdd={addLicence}
           onRemove={removeLicence}
+          errors={errors}
+        />
+      )}
+
+      {/* PASSWORD WALLET: full width, Add shop only (existing shops manage logins from the Password Wallet) */}
+      {!isEdit && canAddLogins && (
+        <ShopWalletFields
+          value={walletLogins}
+          onChange={(next) => {
+            setWalletLogins(next);
+            setDirty(true);
+            // Selects and the password box don't always match the form's change handler, so clear fixed errors here
+            const still = walletErrors(next);
+            setErrors((prev) =>
+              Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith("wallet_") || still[k]))
+            );
+          }}
+          onAdd={addWalletLogin}
+          onRemove={removeWalletLogin}
           errors={errors}
         />
       )}

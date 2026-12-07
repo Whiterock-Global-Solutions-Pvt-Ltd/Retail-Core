@@ -3,6 +3,7 @@ import {
   Boxes,
   Building2,
   CalendarClock,
+  KeyRound,
   LayoutDashboard,
   ReceiptText,
   ScrollText,
@@ -54,6 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Administration",
     items: [
       { label: "Users & Roles", href: "/users", icon: ShieldCheck },
+      { label: "Password Wallet", href: "/passwords", icon: KeyRound },
       { label: "Audit Log", href: "/users/audit", icon: ScrollText },
     ],
   },

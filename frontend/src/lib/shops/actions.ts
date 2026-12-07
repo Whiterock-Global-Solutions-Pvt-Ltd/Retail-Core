@@ -23,6 +23,9 @@ import { newSupplierErrors, type NewSupplierInput } from "@/lib/suppliers";
 import { nextId, nowISO } from "@/lib/stock";
 import { newLicenceErrors, type NewLicenceInput } from "@/lib/property";
 import { propertyStore } from "@/lib/mock/property";
+import type { NewWalletLogin } from "@/lib/passwords";
+import { addWalletLogins, checkWalletLogins } from "@/lib/passwords/server";
+import { can } from "@/lib/users";
 import type { SupplierRecord } from "@/types/suppliers";
 import type { ShopDelivery, ShopDocument, ShopRecord, ShopWaste } from "@/types/shops";
 
@@ -55,6 +58,8 @@ export interface ShopInput {
   suppliers?: NewSupplierInput[];
   /** Licences to register for the new shop (Add shop only). Same fields as Property › Licences › Add licence. */
   licences?: NewLicenceInput[];
+  /** Logins to save to the Password Wallet for the new shop (Add shop only). Same fields as Add login. */
+  walletLogins?: NewWalletLogin[];
 }
 
 /** First problem with the licences added on the shop form, or null. */
@@ -263,6 +268,12 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   const licenceError = checkLicences(licences);
   if (licenceError) return { ok: false, error: licenceError };
 
+  const walletLogins = input.walletLogins ?? [];
+  if (walletLogins.length && !can(mockUser, "passwords.add"))
+    return { ok: false, error: "You don't have permission to add Password Wallet logins. Remove them and save again." };
+  const walletError = checkWalletLogins(walletLogins);
+  if (walletError) return { ok: false, error: walletError };
+
   // TODO: the form has no Business field yet, so new shops go under the first business.
   const business = mockBusinesses[0];
 
@@ -283,6 +294,11 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
   if (suppliers.length) revalidatePath("/suppliers", "layout");
   if (licences.length) addLicences(licences, id, business.id);
   if (licences.length || bookNextCollection(shop)) revalidatePath("/property", "layout");
+  if (walletLogins.length) {
+    // Django: POST /api/passwords/ for each (encrypted), or one nested create with the shop
+    await addWalletLogins(walletLogins, id, business.id);
+    revalidatePath("/passwords");
+  }
   refresh();
   return { ok: true, id };
 }

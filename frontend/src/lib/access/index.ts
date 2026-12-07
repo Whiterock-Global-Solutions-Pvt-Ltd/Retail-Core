@@ -151,6 +151,20 @@ export const ACCESS_MODULES = [
     ],
   },
   {
+    label: "Password Wallet",
+    href: "/passwords",
+    // View = see the list (names, usernames, websites). Seeing a password itself is separate: Approve.
+    areas: [
+      {
+        id: "passwords",
+        label: "Password wallet",
+        href: "/passwords",
+        actions: ["view", "add", "edit", "delete", "approve"],
+        approveLabel: "Show & copy passwords",
+      },
+    ],
+  },
+  {
     label: "Audit Log",
     href: "/users/audit",
     areas: [{ id: "audit", label: "Audit log", href: "/users/audit", actions: ["view"] }],

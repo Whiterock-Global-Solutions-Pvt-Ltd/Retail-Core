@@ -40,8 +40,9 @@ export const AUDIT_MODULES: AuditModule[] = [
   "Daily reports",
   "Promotions",
   "Property",
+  "Passwords",
 ];
-export const AUDIT_ACTIONS: AuditAction[] = ["Login", "Create", "Update", "Delete", "Approve", "Reject", "Void", "Review", "Note"];
+export const AUDIT_ACTIONS: AuditAction[] = ["Login", "Create", "Update", "Delete", "Approve", "Reject", "Void", "Review", "Note", "View"];
 
 /** Does the signed-in user have this permission? "*" means everything (Super Admin). */
 export function can(user: CurrentUser, permission: PermissionKey): boolean {
