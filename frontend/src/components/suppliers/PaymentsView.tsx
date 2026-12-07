@@ -47,6 +47,8 @@ export function PaymentsView({
   const [paying, setPaying] = useState(false);
   const [flash, setFlash] = useState("");
   const canPay = useApp().access("suppliers.payments").add;
+  // Payment slips are supplier documents (Users & Roles)
+  const canSeeDocs = useApp().access("suppliers.documents").view;
 
   const supplierName = (id: string) => suppliers.find((s) => s.id === id)?.name ?? id;
   const shopOf = (purchaseId: string) => purchases.find((p) => p.id === purchaseId)?.shop ?? "";
@@ -137,7 +139,7 @@ export function PaymentsView({
           primary={
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {p.method}
-              {p.attachments?.length ? (
+              {canSeeDocs && p.attachments?.length ? (
                 <span
                   className="inline-flex items-center gap-0.5 text-xs text-muted"
                   title={p.attachments.map((a) => a.name).join("\n")}
@@ -189,7 +191,7 @@ export function PaymentsView({
         shopOf(p.purchaseId),
         p.method,
         p.reference ?? "",
-        p.attachments?.map((a) => a.name).join("; ") ?? "",
+        canSeeDocs ? (p.attachments?.map((a) => a.name).join("; ") ?? "") : "",
         p.recordedBy,
         p.amount.toFixed(2),
       ]),

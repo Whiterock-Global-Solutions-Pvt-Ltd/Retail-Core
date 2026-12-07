@@ -12,6 +12,7 @@ import { supplierStore } from "@/lib/suppliers/store";
 import { todayLocal } from "@/lib/utils/dates";
 import { nextId, nowISO } from "@/lib/stock";
 import { balanceOf, dueDateFor, type PaymentMethod, type SupplierPurchase } from "@/lib/suppliers";
+import { can } from "@/lib/users";
 
 export type SupplierActionResult = { ok: true; id: string } | { ok: false; error: string };
 const fail = (error: string): SupplierActionResult => ({ ok: false, error });
@@ -140,6 +141,8 @@ export async function recordSupplierPayment(input: SupplierPaymentInput): Promis
   }
 
   const files = input.attachments ?? [];
+  if (files.length && !can(mockUser, "suppliers.documents.add"))
+    return fail("You don't have permission to attach payment slips. Remove them and save again.");
     if (files.length > 5) return fail("Attach up to 5 files.");
     if (files.some((f) => f.sizeKb > 10 * 1024)) return fail("Each file must be 10 MB or smaller.");
 

@@ -337,7 +337,12 @@ function AssetDrawer({ asset, onClose, onSaved }: { asset?: PropertyAsset; onClo
         <TextField label="Serial / model number" name="serial" placeholder="Optional" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} />
         <TextField label="Warranty ends" name="warranty" type="date" value={warrantyExpiry} onChange={(e) => setWarrantyExpiry(e.target.value)} />
         <TextAreaField label="Notes" name="notes" rows={2} placeholder="Service instructions or other details" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <AttachmentsField label="Manuals / warranties" value={documents} onChange={setDocuments} />
+        <AttachmentsField
+            label="Manuals / warranties"
+            value={documents}
+            onChange={setDocuments}
+            saved={asset?.documents.map((d) => d.name)}
+          />
       </form>
     </Drawer>
   );

@@ -430,9 +430,20 @@ export interface ReportInput {
   submit: boolean;
 }
 
-export type ReportKey = "daily-sales" | "daily-expenses" | "stock" | "shop-comparison" | "monthly" | "profit";
+export type ReportKey =
+  | "daily-sales"
+  | "daily-expenses"
+  | "stock"
+  | "shop-comparison"
+  | "monthly"
+  | "profit"
+  | "expenses"
+  | "suppliers"
+  | "staff-costs"
+  | "maintenance"
+  | "licences";
 
-export type FilterKey = "shop" | "dates" | "month" | "category" | "pay" | "compare";
+export type FilterKey = "shop" | "dates" | "month" | "category" | "expenseCategory" | "pay" | "compare";
 
 export type PaymentFilter = "" | "cash" | "card" | "other";
 
@@ -444,12 +455,29 @@ export interface ReportFilters {
   to: string;
   /** YYYY-MM */
   month: string;
+  /** Product category (Stock report) */
   category: string;
+  /** Expense category (Expense report) */
+  expenseCategory: string;
   pay: PaymentFilter;
   compare: boolean;
 }
 
-export type CellFormat = "text" | "lkr" | "qty" | "pct" | "growth" | "date" | "signedLkr" | "stockStatus";
+/**
+ * How a cell is drawn. money / signedMoney use the report's currency; status is a coloured badge
+ * (Paid, Overdue, Expired…); hours is a number of hours, e.g. 7.5.
+ */
+export type CellFormat =
+  | "text"
+  | "money"
+  | "qty"
+  | "hours"
+  | "pct"
+  | "growth"
+  | "date"
+  | "signedMoney"
+  | "stockStatus"
+  | "status";
 
 export interface ReportColumn {
   key: string;
@@ -464,6 +492,8 @@ export interface TableReport {
   kind: "table";
   title: string;
   subtitle: string;
+  /** ISO code money is shown in, e.g. "GBP" */
+  currency: string;
   columns: ReportColumn[];
   rows: ReportRow[];
   totals?: ReportRow;
@@ -484,6 +514,7 @@ export interface StatementReport {
   kind: "statement";
   title: string;
   subtitle: string;
+  currency: string;
   lines: StatementLine[];
   notes: string[];
 }

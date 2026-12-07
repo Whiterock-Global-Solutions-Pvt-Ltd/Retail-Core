@@ -79,7 +79,9 @@ interface ExpenseFormProps {
 export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
   const isEdit = expense !== undefined;
   const router = useRouter();
-  const { user, shops, shopId: topShop } = useApp();
+  const { user, shops, shopId: topShop, access } = useApp();
+  // Expenses › Receipts & documents (Users & Roles): see / upload / remove attachments
+  const docs = access("expenses.documents");
   const today = useSyncExternalStore(noSubscribe, todayLocal, serverToday);
 
   // Start from the expense being edited, or from the shop picked in the top bar
@@ -349,8 +351,9 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
           />
 
 
+          {(docs.view || docs.add) && (
           <FormSection title="Receipt & documents" description="A photo of the receipt is enough. Attach it so the expense can be checked later.">
-            {kept.length > 0 && (
+            {docs.view && kept.length > 0 && (
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium text-ink-2">Already attached</span>
                 <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
@@ -359,18 +362,22 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
                       <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate font-medium">{a.name}</span>
                       <Badge tone={a.kind === "Receipt" ? "info" : "neutral"}>{a.kind}</Badge>
-                      <RemoveButton
-                        name={a.name}
-                        onClick={() => {
-                          setRemoved((prev) => [...prev, a.name]);
-                          setDirty(true);
-                        }}
-                      />
+                      {docs.delete && (
+                        <RemoveButton
+                          name={a.name}
+                          onClick={() => {
+                            setRemoved((prev) => [...prev, a.name]);
+                            setDirty(true);
+                          }}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
               </div>
             )}
+            {docs.add && (
+            <>
             <FileUploadField
               label={kept.length > 0 ? "Add more files" : "Receipt & other documents"}
               accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
@@ -393,7 +400,10 @@ export function ExpenseForm({ expense, categories }: ExpenseFormProps) {
                 setDirty(true);
               }}
             />
+            </>
+            )}
           </FormSection>
+          )}
 
           <FormActions cancelHref="/expenses" submitLabel={isEdit ? "Save changes" : "Submit expense"} submitting={saving} />
         </>

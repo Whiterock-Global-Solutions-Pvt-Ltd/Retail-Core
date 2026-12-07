@@ -53,7 +53,7 @@ export interface RoleInput {
 }
 
 export type AuditModule =
-  "Users" | "Roles" |"Settings" | "Sales" | "Stock" | "Expenses" | "Attendance" | "Daily reports" | "Promotions" | "Property" | "Passwords";
+  "Users" | "Roles" | "Settings" | "Shops" | "Sales" | "Stock" | "Suppliers" | "Expenses" | "Staff" | "Attendance" | "Daily reports" | "Promotions" | "Property" | "Passwords";
 
 export type AuditAction = "Login" | "Create" | "Update" | "Delete" | "Approve" | "Reject" | "Void" | "Review" | "Note" | "View";
 

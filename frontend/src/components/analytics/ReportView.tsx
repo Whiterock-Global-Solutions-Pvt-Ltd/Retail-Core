@@ -2,38 +2,56 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatQty } from "@/lib/stock";
 import { STOCK_STATUS_TONE, StockStatusBadge } from "@/components/stock/StockBadge";
+import { Badge, STATUS_TONE, type Tone } from "@/components/ui/Badge";
+import type { Status } from "@/types";
 import type { StockStatus } from "@/types/index";
 import type { CellFormat, Report, ReportCell, ReportColumn, ReportRow } from "@/types/index";
 
-const RIGHT: CellFormat[] = ["lkr", "qty", "pct", "growth", "signedLkr"];
+const RIGHT: CellFormat[] = ["money", "qty", "hours", "pct", "growth", "signedMoney"];
+
+/** Colours for report statuses that aren't in the system-wide STATUS_TONE. */
+const EXTRA_TONE: Record<string, Tone> = {
+  "Expiring soon": "warning",
+  "In progress": "info",
+  Completed: "success",
+  Cancelled: "neutral",
+  Urgent: "danger",
+  Medium: "warning",
+  Low: "neutral",
+};
 
 function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat("en-LK", { year: "numeric", month: "short", day: "numeric" }).format(date);
+    : new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "short", day: "numeric" }).format(date);
 }
 
-function formatLKR(value: number) {
-  return new Intl.NumberFormat("en-LK", { maximumFractionDigits: 0 }).format(value);
+/** Whole amounts with the currency sign, e.g. "£185,000". */
+function formatMoney(value: number, currency: string) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
 }
 
-function Cell({ value, format }: { value: ReportCell; format?: CellFormat }) {
+function Cell({ value, format, currency }: { value: ReportCell; format?: CellFormat; currency: string }) {
   if (value === null || value === undefined || value === "") return <span className="text-muted">—</span>;
   if (typeof value === "string") {
     if (format === "date") return <>{formatDate(value)}</>;
     if (format === "stockStatus" && value in STOCK_STATUS_TONE)
       return <StockStatusBadge status={value as StockStatus} />;
+    if (format === "status")
+      return <Badge tone={EXTRA_TONE[value] ?? STATUS_TONE[value as Status] ?? "neutral"}>{value}</Badge>;
     return <>{value}</>;
   }
   switch (format) {
-    case "lkr":
-      return <>{formatLKR(Math.round(value))}</>;
+    case "money":
+      return <>{formatMoney(Math.round(value), currency)}</>;
     case "qty":
       return <>{formatQty(value)}</>;
+    case "hours":
+      return <>{value.toFixed(1)}</>;
     case "pct":
       return <>{value.toFixed(1)}%</>;
-    case "signedLkr":
+    case "signedMoney":
       return (
         <span
           className={cn(
@@ -41,7 +59,7 @@ function Cell({ value, format }: { value: ReportCell; format?: CellFormat }) {
             value < 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700",
           )}
         >
-          {value < 0 ? `−${formatLKR(Math.round(-value))}` : formatLKR(Math.round(value))}
+          {value < 0 ? `−${formatMoney(Math.round(-value), currency)}` : formatMoney(Math.round(value), currency)}
         </span>
       );
     case "growth":
@@ -61,7 +79,17 @@ function Cell({ value, format }: { value: ReportCell; format?: CellFormat }) {
   }
 }
 
-function Row({ row, columns, total }: { row: ReportRow; columns: ReportColumn[]; total?: boolean }) {
+function Row({
+  row,
+  columns,
+  currency,
+  total,
+}: {
+  row: ReportRow;
+  columns: ReportColumn[];
+  currency: string;
+  total?: boolean;
+}) {
   return (
     <tr
       className={cn(
@@ -76,10 +104,10 @@ function Row({ row, columns, total }: { row: ReportRow; columns: ReportColumn[];
         >
           {i === 0 && row._href ? (
             <Link href={row._href} className="text-gray-900 no-underline hover:underline">
-              <Cell value={row[c.key]} format={c.format} />
+              <Cell value={row[c.key]} format={c.format} currency={currency} />
             </Link>
           ) : (
-            <Cell value={row[c.key]} format={c.format} />
+            <Cell value={row[c.key]} format={c.format} currency={currency} />
           )}
         </td>
       ))}
@@ -107,7 +135,8 @@ export function ReportView({ report }: { report: Report }) {
             >
               <dt>{l.label}</dt>
               <dd className={cn("m-0", l.kind === "total" && l.value < 0 && "text-red-700")}>
-                {l.kind === "minus" ? "− " : l.value < 0 ? "−" : ""}LKR {formatLKR(Math.round(Math.abs(l.value)))}
+                {l.kind === "minus" ? "− " : l.value < 0 ? "−" : ""}
+                {formatMoney(Math.round(Math.abs(l.value)), report.currency)}
               </dd>
             </div>
           ))}
@@ -142,9 +171,13 @@ export function ReportView({ report }: { report: Report }) {
                 </td>
               </tr>
             ) : (
-              report.rows.map((row, i) => <Row key={i} row={row} columns={report.columns} />)
+              report.rows.map((row, i) => (
+                <Row key={i} row={row} columns={report.columns} currency={report.currency} />
+              ))
             )}
-            {report.rows.length > 0 && report.totals && <Row row={report.totals} columns={report.columns} total />}
+            {report.rows.length > 0 && report.totals && (
+              <Row row={report.totals} columns={report.columns} currency={report.currency} total />
+            )}
           </tbody>
         </table>
       </div>

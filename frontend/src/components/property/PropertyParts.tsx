@@ -82,14 +82,23 @@ export function AttachmentsField({
   label,
   value,
   onChange,
+  saved = [],
 }: {
   label: string;
   value: PropertyAttachment[];
   onChange: (files: PropertyAttachment[]) => void;
+  /** Names of the files already saved on the record (editing). Removing one needs Delete. */
+  saved?: string[];
 }) {
+  // Property › Property documents (Users & Roles): see saved files / attach / remove saved ones
+  const rights = useApp().access("property.documents");
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const full = value.length >= MAX_FILES;
+  const isSaved = (name: string) => saved.includes(name);
+  // Files the user may see: saved ones need View; the ones just picked are always shown
+  const shown = value.filter((f) => rights.view || !isSaved(f.name));
+  if (!rights.view && !rights.add) return null;
 
   function add(picked: File[]) {
     setError("");
@@ -108,6 +117,7 @@ export function AttachmentsField({
       <span className="text-[13px] font-medium text-ink-2">
         {label} <span className="font-normal text-muted">(optional)</span>
       </span>
+      {rights.add && (
       <label
         className={
           "flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-dashed border-line-strong bg-gray-50 px-4 py-3 hover:border-brand" +
@@ -131,24 +141,27 @@ export function AttachmentsField({
           onChange={(e) => add(Array.from(e.target.files ?? []))}
         />
       </label>
+      )}
       {error && <Alert tone="warning">{error}</Alert>}
-      {value.length > 0 && (
+      {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
-          {value.map((f) => (
+          {shown.map((f) => (
             <li key={f.name} className="flex items-center gap-2.5 px-3 py-2 text-sm">
               <FileText className="size-4 shrink-0 text-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate" title={f.name}>
                 {f.name}
               </span>
               <span className="shrink-0 text-xs text-muted">{formatFileSize(f.sizeKb)}</span>
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((x) => x.name !== f.name))}
-                className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-gray-100 hover:text-ink"
-                aria-label={`Remove ${f.name}`}
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
+              {(!isSaved(f.name) || rights.delete) && (
+                <button
+                  type="button"
+                  onClick={() => onChange(value.filter((x) => x.name !== f.name))}
+                  className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-gray-100 hover:text-ink"
+                  aria-label={`Remove ${f.name}`}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -159,7 +172,8 @@ export function AttachmentsField({
 
 /** Paperclip + count, with the file names on hover. */
 export function AttachmentCount({ files }: { files: PropertyAttachment[] }) {
-  if (!files.length) return <span className="text-muted">—</span>;
+  const canSee = useApp().access("property.documents").view;
+  if (!files.length || !canSee) return <span className="text-muted">—</span>;
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap text-sm" title={files.map((f) => f.name).join("\n")}>
       <Paperclip className="size-3.5 text-muted" aria-hidden="true" />

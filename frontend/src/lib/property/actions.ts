@@ -10,6 +10,7 @@ import { mockShops, mockUser } from "@/lib/mock/data";
 import { propertyStore } from "@/lib/mock/property";
 import { nextId, nowISO } from "@/lib/stock";
 import { todayLocal } from "@/lib/utils/dates";
+import { can } from "@/lib/users";
 import {
   ASSET_STATUSES,
   MAINTENANCE_PRIORITIES,
@@ -45,6 +46,18 @@ function checkFiles(files: PropertyAttachment[]): string | null {
   return files.length > MAX_FILES ? `You can attach up to ${MAX_FILES} files.` : null;
 }
 
+/**
+ * Adding files needs Property › Property documents: Add, removing saved ones needs Delete (Users & Roles).
+ * `before` = the files saved on the record, `after` = the list sent from the form.
+ */
+function fileRightsProblem(before: PropertyAttachment[], after: PropertyAttachment[]): string | null {
+  const added = after.some((f) => !before.some((b) => b.name === f.name));
+  const removed = before.some((b) => !after.some((f) => f.name === b.name));
+  if (added && !can(mockUser, "property.documents.add")) return "You don't have permission to attach documents.";
+  if (removed && !can(mockUser, "property.documents.delete")) return "You don't have permission to remove documents.";
+  return null;
+}
+
 /* ───────────── Assets ───────────── */
 
 export interface AssetInput {
@@ -76,6 +89,11 @@ export async function saveAsset(input: AssetInput): Promise<PropertyActionResult
   if (input.warrantyExpiry && !isDate(input.warrantyExpiry)) return fail("Enter a valid warranty date.");
   const fileError = checkFiles(input.documents);
   if (fileError) return fail(fileError);
+  const rightsError = fileRightsProblem(
+    propertyStore.assets.find((a) => a.id === input.id)?.documents ?? [],
+    input.documents,
+  );
+  if (rightsError) return fail(rightsError);
 
   const list = propertyStore.assets;
   const duplicate = list.find(
@@ -307,6 +325,11 @@ export async function saveLicence(input: LicenceInput): Promise<PropertyActionRe
   if (input.status !== "Active" && input.status !== "Pending") return fail("Choose a valid status.");
   const fileError = checkFiles(input.documents);
   if (fileError) return fail(fileError);
+  const rightsError = fileRightsProblem(
+    propertyStore.licences.find((l) => l.id === input.id)?.documents ?? [],
+    input.documents,
+  );
+  if (rightsError) return fail(rightsError);
 
   const fields = {
     businessId: shop.businessId,

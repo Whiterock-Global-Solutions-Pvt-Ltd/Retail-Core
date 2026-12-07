@@ -1,16 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Download, Eye, EyeOff, FileText } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import {
-  Alert,
   Badge,
   Button,
   Card,
   CardHeader,
   DataTable,
-  EmptyState,
-  FileUploadField,
   KeyValueList,
   StatCard,
   StatGrid,
@@ -52,6 +49,7 @@ import {
   type StaffMember,
 } from "@/lib/staff";
 import { StaffAvatar } from "@/components/staff/StaffAvatar";
+import { DocumentPanel } from "@/components/documents/DocumentPanel";
 
 type TabId = "personal" | "employment" | "branches" | "attendance" | "rota" | "holidays" | "overtime" | "wages" | "documents";
 
@@ -71,12 +69,12 @@ interface StaffProfileProps {
 
 export function StaffProfile(props: StaffProfileProps) {
   const { member, attendance, rota, holidays, wageInputs, assignments, history } = props;
-  const { businesses, shops, user } = useApp();
+  const { businesses, shops, access } = useApp();
   const today = useToday();
   const [tab, setTab] = useState<TabId>("personal");
   const [showId, setShowId] = useState(false);
-  const [documents, setDocuments] = useState(props.documents);
-  const [flash, setFlash] = useState("");
+  const documents = props.documents;
+  const [docCount, setDocCount] = useState(documents.length);
 
   const shopName = (id: string) => shops.find((s) => s.id === id)?.name ?? id;
   const businessName = (id: string) => businesses.find((b) => b.id === id)?.name ?? id;
@@ -103,23 +101,9 @@ export function StaffProfile(props: StaffProfileProps) {
     { id: "holidays", label: "Holidays", count: holidays.length },
     { id: "overtime", label: "Overtime", count: overtime.length },
     { id: "wages", label: "Wage reports", count: wages.length },
-    { id: "documents", label: "Documents", count: documents.length },
+    // Staff documents (NIC copies, CVs) need their own permission in Users & Roles
+    ...(access("staff.documents").view ? [{ id: "documents" as const, label: "Documents", count: docCount }] : []),
   ];
-
-  function addDocuments(files: File[]) {
-    // TODO: POST /api/staff/{id}/documents/ (multipart/form-data)
-    const added: StaffDocument[] = files.map((f, i) => ({
-      id: `SD-N${i}-${f.size}`,
-      employeeId: member.id,
-      name: f.name,
-      type: "Other",
-      sizeKb: Math.max(1, Math.round(f.size / 1024)),
-      uploadedAt: today,
-      uploadedBy: user.fullName,
-    }));
-    setDocuments((prev) => [...added, ...prev]);
-    if (added.length) setFlash(`${added.length} document${added.length > 1 ? "s" : ""} added.`);
-  }
 
   return (
     <>
@@ -149,8 +133,6 @@ export function StaffProfile(props: StaffProfileProps) {
         <StatCard label={`Overtime${latest ? ` · ${monthLabel(latest)}` : ""}`} value={formatDuration(otLatest)} />
         <StatCard label="Approved leave" value={`${leaveDays} day${leaveDays === 1 ? "" : "s"}`} />
       </StatGrid>
-
-      {flash && <Alert tone="success">{flash}</Alert>}
 
       <div role="tablist" aria-label="Employee profile" className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line">
         {tabs.map((t) => (
@@ -450,29 +432,14 @@ export function StaffProfile(props: StaffProfileProps) {
         {tab === "documents" && (
           <Card>
             <CardHeader title="Documents" description="NIC copy, CV, appointment letter, certificates." />
-            {documents.length ? (
-              <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
-                {documents.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-center gap-3 px-3.5 py-3 text-sm">
-                    <FileText className="size-5 shrink-0 text-muted" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{d.name}</p>
-                      <p className="text-xs text-muted">
-                        {d.sizeKb < 1024 ? `${d.sizeKb} KB` : `${(d.sizeKb / 1024).toFixed(1)} MB`} · {d.uploadedAt ? formatDate(d.uploadedAt) : "today"} · {d.uploadedBy}
-                      </p>
-                    </div>
-                    <Badge tone="neutral">{d.type}</Badge>
-                    {/* TODO: link to the file URL from the API */}
-                    <Button variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden="true" />} disabled>
-                      Download
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title="No documents yet" message="Upload a copy of the NIC and the appointment letter." />
-            )}
-            <FileUploadField label="Upload documents" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" multiple onFiles={addDocuments} />
+            <DocumentPanel
+              owner="staff"
+              ownerId={member.id}
+              documents={documents}
+              emptyHint="Upload a copy of the NIC and the appointment letter."
+              uploadType="Other"
+              onChange={(next) => setDocCount(next.length)}
+            />
           </Card>
         )}
       </div>

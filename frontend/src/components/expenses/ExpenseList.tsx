@@ -34,6 +34,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
   // Business / shop chosen in the top bar
   const { businessId, shopId, access } = useApp();
   const allowed = access("expenses.list");
+  const canSeeDocs = access("expenses.documents").view;
 
   const [rows, setRows] = useState(initialRows);
   const [search, setSearch] = useState("");
@@ -143,7 +144,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         }
         actions={(r) => (
           <div className="inline-flex gap-1.5">
-            <IconButton
+            {canSeeDocs && <IconButton
               label={`View documents for ${r.id} (${r.attachments.length})`}
               icon={
                 <span className="relative">
@@ -156,7 +157,7 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
                 </span>
               }
               onClick={() => setDocsFor(r)}
-            />
+            />}
             {allowed.edit && (
               <IconButton label={`Edit ${r.id}`} icon={<Pencil className="size-4" />} onClick={() => router.push(`/expenses/${r.id}/edit`)} />
             )}
@@ -182,7 +183,13 @@ export function ExpenseList({ rows: initialRows, categories }: ExpenseListProps)
         }
       />
 
-      {docsFor && <ExpenseDocsModal expense={docsFor} onClose={() => setDocsFor(null)} />}
+      {docsFor && (
+        <ExpenseDocsModal
+          expense={docsFor}
+          onClose={() => setDocsFor(null)}
+          onChange={(attachments) => setRows((all) => all.map((x) => (x.id === docsFor.id ? { ...x, attachments } : x)))}
+        />
+      )}
 
       <ConfirmDialog
         open={toDelete !== null}

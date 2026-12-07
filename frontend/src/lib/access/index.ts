@@ -25,9 +25,19 @@ interface AreaDef {
   readonly actions: readonly Action[];
   /** What "approve" means here, when it isn't plain approving */
   readonly approveLabel?: string;
+  /** Short note shown under the area in the Roles & permissions matrix */
+  readonly hint?: string;
   /** A card on the module's page (e.g. a dashboard panel), not a sub-tab with its own URL */
   readonly card?: boolean;
+  /**
+   * Part of another area's pages (e.g. the Documents of a shop), not a sub-tab with its own URL.
+   * Ticking any box here also ticks View on that area, because the documents are shown on its pages.
+   */
+  readonly partOf?: string;
 }
+
+/** Documents attached to records: see them, upload more, delete them. */
+const DOCS: readonly Action[] = ["view", "add", "delete"];
 
 interface ModuleDef {
   readonly label: string;
@@ -55,7 +65,10 @@ export const ACCESS_MODULES = [
   {
     label: "Shop Management",
     href: "/shops",
-    areas: [{ id: "shops", label: "Businesses & shops", href: "/shops", actions: ALL }],
+    areas: [
+      { id: "shops", label: "Businesses & shops", href: "/shops", actions: ALL },
+      { id: "shops.documents", label: "Shop documents", href: "/shops", actions: DOCS, partOf: "shops", hint: "Registration, lease, certificates" },
+    ],
   },
   {
     label: "Sales Management",
@@ -67,6 +80,7 @@ export const ACCESS_MODULES = [
       { id: "sales.review", label: "Manager review", href: "/sales/daily-reports/review", actions: ["view", "approve"], approveLabel: "Review / reject reports" },
       // Add = "Add delivery" button, Edit = a row's pencil. Both open the same drawer.
       { id: "sales.delivery", label: "Delivery platforms", href: "/sales/delivery-platforms", actions: ["view", "add", "edit"] },
+      { id: "sales.documents", label: "Daily report attachments", href: "/sales/daily-reports", actions: DOCS, partOf: "sales.dailyReports", hint: "Cash count photos, receipts" },
     ],
   },
   {
@@ -86,6 +100,7 @@ export const ACCESS_MODULES = [
       { id: "suppliers.list", label: "Suppliers", href: "/suppliers", actions: ["view", "add", "edit"] },
       { id: "suppliers.purchases", label: "Purchase orders", href: "/suppliers/purchases", actions: ["view", "add", "edit"] },
       { id: "suppliers.payments", label: "Payments", href: "/suppliers/payments", actions: ["view", "add"] },
+      { id: "suppliers.documents", label: "Supplier documents", href: "/suppliers", actions: DOCS, partOf: "suppliers.list", hint: "Registration, price lists, agreements, payment slips" },
     ],
   },
   {
@@ -94,6 +109,7 @@ export const ACCESS_MODULES = [
     areas: [
       { id: "expenses.list", label: "Expense list", href: "/expenses", actions: ALL },
       { id: "expenses.categories", label: "Expense categories", href: "/expenses/categories", actions: ALL },
+      { id: "expenses.documents", label: "Receipts & documents", href: "/expenses", actions: DOCS, partOf: "expenses.list" },
     ],
   },
   {
@@ -103,6 +119,7 @@ export const ACCESS_MODULES = [
       { id: "staff.list", label: "Staff list", href: "/staff", actions: ALL },
       { id: "staff.branches", label: "Branch assignments", href: "/staff/branches", actions: ["view", "add", "edit"] },
       { id: "staff.history", label: "Employment history", href: "/staff/history", actions: ["view"] },
+      { id: "staff.documents", label: "Staff documents", href: "/staff", actions: DOCS, partOf: "staff.list", hint: "NIC copies, CVs, appointment letters" },
     ],
   },
   {
@@ -125,6 +142,7 @@ export const ACCESS_MODULES = [
     areas: [
       { id: "promotions.list", label: "Promotions", href: "/promotions", actions: ALL },
       { id: "promotions.performance", label: "Promotion performance", href: "/promotions/performance", actions: ["view"] },
+      { id: "promotions.documents", label: "Promotion documents", href: "/promotions", actions: DOCS, partOf: "promotions.list" },
     ],
   },
   {
@@ -135,12 +153,23 @@ export const ACCESS_MODULES = [
       { id: "property.maintenance", label: "Maintenance", href: "/property/maintenance", actions: ALL },
       { id: "property.waste", label: "Waste collection", href: "/property/waste", actions: ALL },
       { id: "property.licences", label: "Licences", href: "/property/licences", actions: ALL },
+      // Not tied to one tab: asset manuals are on Assets, licence copies on Licences
+      { id: "property.documents", label: "Property documents", href: "/property", actions: DOCS, card: true, hint: "Asset manuals, warranties, licence copies" },
     ],
   },
   {
     label: "Reports",
     href: "/reports",
-    areas: [{ id: "reports", label: "All reports", href: "/reports", actions: ["view"] }],
+    areas: [
+      {
+        id: "reports",
+        label: "All reports",
+        href: "/reports",
+        actions: ["view"],
+        // See REPORTS in @/lib/analytics
+        hint: "Expense, supplier, staff cost, maintenance and licence reports also need View on that module",
+      },
+    ],
   },
   {
     label: "Users & Roles",
@@ -213,6 +242,8 @@ export function normalizePermissions(list: readonly string[]): Permission[] {
   for (const p of [...set]) {
     const { area, action } = splitPermission(p);
     if (action !== "view") set.add(perm(area.id, "view"));
+    // Documents are shown on their area's pages, so that area must be visible too
+    if (area.partOf) set.add(perm(area.partOf as AreaId, "view"));
   }
   return ALL_PERMISSIONS.filter((p) => set.has(p));
 }
@@ -227,7 +258,7 @@ export function grantAll(prefix: string, actions: readonly Action[] = ACTIONS): 
 /** The area a URL belongs to: the longest matching sub-tab href ("/sales/daily-reports/r12" → Daily reports). */
 export function areaForPath(pathname: string): Area | undefined {
   // Cards share their module's URL; that URL opens when any card is visible (see canOpenPath)
-  return AREAS.filter((a) => !a.card).filter((a) => pathname === a.href || pathname.startsWith(`${a.href}/`)).sort(
+  return AREAS.filter((a) => !a.card && !a.partOf).filter((a) => pathname === a.href || pathname.startsWith(`${a.href}/`)).sort(
     (a, b) => b.href.length - a.href.length,
   )[0];
 }
@@ -262,6 +293,8 @@ export function canOpenPath(granted: Grant, pathname: string): boolean {
 export function firstVisibleHref(granted: Grant, moduleHref: string): string | null {
   const mod = ACCESS_MODULES.find((m) => m.href === moduleHref);
   if (!mod) return moduleHref;
-  const area = (mod.areas as readonly AreaDef[]).find((a) => hasPermission(granted, perm(a.id as AreaId, "view")));
+  const area = (mod.areas as readonly AreaDef[]).find(
+    (a) => !a.partOf && hasPermission(granted, perm(a.id as AreaId, "view")),
+  );
   return area ? (area.card ? mod.href : area.href) : null;
 }

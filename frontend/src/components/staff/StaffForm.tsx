@@ -63,7 +63,9 @@ export function StaffForm({ member, documents = [], existing, nextCode }: StaffF
   const isEdit = member !== undefined;
   const router = useRouter();
   const today = useToday();
-  const { user, businesses, shops, businessId: topBusiness, shopId: topShop } = useApp();
+  const { user, businesses, shops, businessId: topBusiness, shopId: topShop, access } = useApp();
+  // Staff › Staff documents (Users & Roles): see the saved ones / upload more
+  const docs = access("staff.documents");
 
   const [businessId, setBusinessId] = useState(member?.businessId ?? (topBusiness !== "all" ? topBusiness : ""));
   const [shopId, setShopId] = useState(member?.shopId ?? (topShop !== "all" ? topShop : ""));
@@ -445,8 +447,9 @@ export function StaffForm({ member, documents = [], existing, nextCode }: StaffF
             />
           </FormSection>
 
+          {(docs.view || docs.add) && (
           <FormSection title="Documents" description="NIC copy, CV, appointment letter, certificates.">
-            {documents.length > 0 && (
+            {docs.view && documents.length > 0 && (
               <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
                 {documents.map((d) => (
                   <li key={d.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
@@ -457,16 +460,19 @@ export function StaffForm({ member, documents = [], existing, nextCode }: StaffF
                 ))}
               </ul>
             )}
-            <FileUploadField
-              label={documents.length ? "Add more documents" : "Attach documents"}
-              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-              multiple
-              onFiles={(f) => {
-                setFiles(f);
-                setDirty(true);
-              }}
-            />
+            {docs.add && (
+              <FileUploadField
+                label={documents.length ? "Add more documents" : "Attach documents"}
+                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                multiple
+                onFiles={(f) => {
+                  setFiles(f);
+                  setDirty(true);
+                }}
+              />
+            )}
           </FormSection>
+          )}
           
           <FormActions cancelHref={isEdit ? `/staff/${member.id}` : "/staff"} submitLabel={isEdit ? "Save changes" : "Save employee"} submitting={saving} />
         </>

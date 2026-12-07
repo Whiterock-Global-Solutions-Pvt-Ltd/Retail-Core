@@ -15,6 +15,7 @@ import {
   type SupplierPurchase,
   type SupplierRecord,
 } from "@/lib/suppliers";
+import { useApp } from "@/components/providers/AppProvider";
 
 const MAX_FILES = 5;
 const MAX_MB = 10;
@@ -54,6 +55,7 @@ export function PaymentDrawer({
   const [method, setMethod] = useState<PaymentMethod>("Bank transfer");
   const [reference, setReference] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const canAttach = useApp().access("suppliers.documents").add;
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -194,7 +196,8 @@ export function PaymentDrawer({
           placeholder={method === "Cheque" ? "e.g. CHQ 004513" : method === "Cash" ? "Optional" : "e.g. BOC-TRF-88124"}
         />
 
-        {/* Receipt / bank slip / cheque copy */}
+        {/* Receipt / bank slip / cheque copy: needs Suppliers › Supplier documents: Add */}
+        {canAttach && (
         <div className="col-span-full flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-ink-2">
             {method === "Cheque" ? "Cheque copy" : method === "Cash" ? "Receipt" : "Bank slip / receipt"}{" "}
@@ -247,6 +250,7 @@ export function PaymentDrawer({
             </ul>
           )}
         </div>
+        )}
       </form>
     </Drawer>
   );

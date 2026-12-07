@@ -161,7 +161,9 @@ export function AccessTable({ value, onChange, saved, disabled }: AccessTablePro
                         <span className="block text-[13px] font-semibold text-ink">{m.label}</span>
                         <span className="block text-xs font-normal text-muted">
                           {single
-                            ? m.areas[0].label !== m.label
+                            ? m.areas[0].hint
+                              ? m.areas[0].hint
+                              : m.areas[0].label !== m.label
                               ? m.areas[0].label
                               : `${ticked} of ${moduleKeys.length}`
                             : `${m.areas.length} ${m.areas.every((a) => a.card) ? "cards" : "sub-tabs"} · ${ticked} of ${moduleKeys.length} ticked`}
@@ -184,6 +186,7 @@ export function AccessTable({ value, onChange, saved, disabled }: AccessTablePro
                     <tr key={area.id} className="border-t border-gray-100 hover:bg-gray-50/60">
                       <th scope="row" className="py-2.5 pl-12 pr-4 text-left font-normal text-ink-2">
                         {area.label}
+                        {area.hint && <span className="block text-xs text-muted">{area.hint}</span>}
                         {area.approveLabel && (
                           <span className="block text-xs text-muted">Approve = {area.approveLabel.toLowerCase()}</span>
                         )}

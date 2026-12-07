@@ -251,7 +251,16 @@ function refresh() {
 }
 
 export async function createShop(input: ShopInput): Promise<ShopActionResult> {
-  // Django: POST /api/shops/
+  // Django: POST /api/shops/ (Django checks these permissions too)
+  if (!can(mockUser, "shops.add")) return { ok: false, error: "You don't have permission to add shops." };
+  if (input.suppliers?.length && !can(mockUser, "suppliers.list.add"))
+    return { ok: false, error: "You don't have permission to add suppliers. Remove them and save again." };
+  if (input.licences?.length && !can(mockUser, "property.licences.add"))
+    return { ok: false, error: "You don't have permission to add licences. Remove them and save again." };
+  if (input.documents.length && !can(mockUser, "shops.documents.add"))
+    return { ok: false, error: "You don't have permission to upload shop documents. Remove them and save again." };
+  if (input.licences?.some((l) => l.documents.length) && !can(mockUser, "property.documents.add"))
+    return { ok: false, error: "You don't have permission to attach licence copies. Remove them and save again." };
   const error = check(input);
   if (error) return { ok: false, error };
 
@@ -309,6 +318,8 @@ export async function createShop(input: ShopInput): Promise<ShopActionResult> {
  */
 export async function saveShopDelivery(shopId: string, delivery: ShopDelivery): Promise<ShopActionResult> {
   // Django: PATCH /api/shops/<id>/ with { delivery }
+  if (!can(mockUser, "sales.delivery.edit") && !can(mockUser, "sales.delivery.add"))
+    return { ok: false, error: "You don't have permission to change delivery details." };
   const shop = mockShopRecords.find((s) => s.id === shopId);
   if (!shop) return { ok: false, error: "Choose a shop." };
   if (delivery.supplierDays.some((d) => !WEEK_DAYS.includes(d))) return { ok: false, error: "Choose days from the list." };
@@ -322,6 +333,9 @@ export async function saveShopDelivery(shopId: string, delivery: ShopDelivery): 
 
 export async function updateShop(id: string, input: ShopInput): Promise<ShopActionResult> {
   // Django: PATCH /api/shops/<id>/
+  if (!can(mockUser, "shops.edit")) return { ok: false, error: "You don't have permission to edit shops." };
+  if (input.documents.length && !can(mockUser, "shops.documents.add"))
+    return { ok: false, error: "You don't have permission to upload shop documents. Remove them and save again." };
   const shop = mockShopRecords.find((s) => s.id === id);
   if (!shop) return { ok: false, error: "This shop no longer exists." };
   const error = check(input);

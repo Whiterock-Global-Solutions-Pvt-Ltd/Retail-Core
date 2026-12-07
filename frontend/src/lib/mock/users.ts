@@ -31,9 +31,25 @@ const GRANTS = {
   promotions: grantAll("promotions"),
   property: grantAll("property"),
   reports: grantAll("reports"),
+  /** Supplier list, purchase orders and payments, read only (for the Supplier balances report) */
+  viewSuppliers: grantAll("suppliers", ["view"]),
+  /** Wage reports, read only (for the Staff cost report) */
+  viewWages: grantAll("attendance.wages", ["view"]),
+  /** Password Wallet: manage logins and show / copy passwords */
+  passwords: grantAll("passwords"),
+  /** Password Wallet: see the shop's logins and show / copy passwords, without changing them */
+  usePasswords: grantAll("passwords", ["view", "approve"]),
 } satisfies Record<string, Permission[]>;
 
 const grant = (...keys: (keyof typeof GRANTS)[]) => normalizePermissions(keys.flatMap((k) => GRANTS[k]));
+
+/**
+ * The same, but documents can only be seen and uploaded, not deleted. Receipts, cash-count photos and
+ * licence copies are evidence for records a manager checks, so by default only the General Manager
+ * (and HR, for staff files) can delete them.
+ */
+const grantKeepDocs = (...keys: (keyof typeof GRANTS)[]) =>
+  grant(...keys).filter((p) => !p.endsWith(".documents.delete"));
 
 const roles: Role[] = [
   {
@@ -50,7 +66,7 @@ const roles: Role[] = [
     system: true,
     permissions: grant(
       "dashboard", "shops", "sales", "reviewSales", "reviewDailyReports", "stock", "suppliers", "expenses",
-      "staff", "attendance", "approveAttendance", "promotions", "property", "reports",
+      "staff", "attendance", "approveAttendance", "promotions", "property", "reports", "passwords",
     ),
   },
   {
@@ -58,24 +74,24 @@ const roles: Role[] = [
     name: "Branch Manager",
     description: "Runs one shop: sales, stock, attendance and daily reports.",
     system: true,
-    permissions: grant(
+    permissions: grantKeepDocs(
       "dashboard", "sales", "reviewSales", "reviewDailyReports", "stock", "expenses",
-      "attendance", "approveAttendance", "property", "reports",
+      "attendance", "approveAttendance", "property", "reports", "usePasswords",
     ),
   },
   {
     id: "role-accountant",
     name: "Accountant",
-    description: "Expenses and financial reports.",
+    description: "Expenses, supplier balances, wage costs and financial reports.",
     system: true,
-    permissions: grant("dashboard", "expenses", "reports"),
+    permissions: grantKeepDocs("dashboard", "expenses", "reports", "viewSuppliers", "viewWages"),
   },
   {
     id: "role-stock-manager",
     name: "Stock Manager",
     description: "Products, stock levels and suppliers.",
     system: true,
-    permissions: grant("dashboard", "stock", "suppliers", "reports"),
+    permissions: grantKeepDocs("dashboard", "stock", "suppliers", "reports"),
   },
   {
     id: "role-hr-manager",
@@ -131,7 +147,9 @@ const store = globalThis as typeof globalThis & {
 };
 // When the permission catalog changes (keys added or removed), roles kept in memory are replaced with the
 // current defaults, so new boxes start ticked the way the built-in roles intend.
-const catalog = ALL_PERMISSIONS.join("|");
+// Bump the version when the built-in roles' permissions change, for the same reason.
+const ROLES_VERSION = 3;
+const catalog = `${ROLES_VERSION}|${ALL_PERMISSIONS.join("|")}`;
 const meta = globalThis as typeof globalThis & { __retailcoreRolesCatalog?: string };
 if (meta.__retailcoreRolesCatalog !== catalog) {
   store.__retailcoreMockRoles = undefined;

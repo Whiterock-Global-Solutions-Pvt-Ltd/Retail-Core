@@ -211,6 +211,10 @@ export async function buildDashboard(
       products,
       businesses: allBusinesses.filter((b) => shops.some((s) => s.businessId === b.id)),
       shops,
+      expenses,
+      attendance,
+      employees: allEmployees,
+      today,
     } as Parameters<typeof buildReport>[2]);
     if (statement.kind === "statement") {
       const revenue = statement.lines[0]?.value ?? 0;

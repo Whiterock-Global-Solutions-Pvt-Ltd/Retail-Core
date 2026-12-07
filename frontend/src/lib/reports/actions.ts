@@ -11,6 +11,7 @@ import { mockReports } from "@/lib/mock/reports";
 import { mockDailyExpenseCategories, mockShops, mockUser } from "@/lib/mock/data";
 import { canDeleteReport, canEditReport, categoryProblem, checkReport, tidyCategory } from "@/lib/reports";
 import { nextId, nowISO } from "@/lib/stock";
+import { can } from "@/lib/users";
 import { currencyOf } from "@/lib/currency";
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
@@ -54,6 +55,7 @@ function fields(input: ReportInput) {
 export async function createReport(input: ReportInput): Promise<ActionResult> {
   // Django: POST /api/daily-reports/  (send FormData if input.documents has files)
   if (!mockShops.some((s) => s.id === input.shopId)) return fail("Choose a shop.");
+  if ((input.documents ?? []).length && !can(mockUser, "sales.documents.add")) return fail("You don't have permission to upload daily report attachments. Remove them and save again.");
   const error = firstError(input);
   if (error) return fail(`${error}.`);
 
@@ -80,6 +82,7 @@ export async function updateReport(id: string, input: ReportInput): Promise<Acti
   if (!input.submit && report.status !== "Draft") {
     return fail("This report has already been submitted — save it by resubmitting.");
   }
+  if ((input.documents ?? []).length && !can(mockUser, "sales.documents.add")) return fail("You don't have permission to upload daily report attachments. Remove them and save again.");
   const error = firstError(input, report);
   if (error) return fail(`${error}.`);
 

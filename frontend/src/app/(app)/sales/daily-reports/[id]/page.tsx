@@ -24,6 +24,7 @@ import { currencyOf, formatCurrency } from "@/lib/currency";
 import { mockShops } from "@/lib/mock/data";
 
 import { Can } from "@/components/providers/AppProvider";
+import { DocumentPanel } from "@/components/documents/DocumentPanel";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -131,13 +132,16 @@ async function DailyReportPageContent({ params }: Props) {
               <Detail label="Created" value={formatDateTime(report.createdAt)} />
               <Detail label="Submitted" value={report.submittedAt ? formatDateTime(report.submittedAt) : "Not yet"} />
             </dl>
-            {report.documentNames.length > 0 && (
-              <ul className="mb-0 mt-3 flex list-none flex-col gap-1 p-0 text-[13px] text-gray-700">
-                {report.documentNames.map((n) => (
-                  <li key={n}>📎 {n}</li>
-                ))}
-              </ul>
-            )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Attachments" />
+            <DocumentPanel
+              owner="dailyReport"
+              ownerId={report.id}
+              documents={report.documentNames.map((name) => ({ name }))}
+              emptyHint="Cash count photo, receipts for paid-outs."
+            />
           </Card>
         </div>
       </div>

@@ -19,6 +19,7 @@ import {
 import { createPromotion, updatePromotion } from "@/lib/promotions/actions";
 import type { Business, CurrentUser, Shop } from "@/types";
 import type { DiscountType, Promotion, PromotionInput, PromotionSavedStatus, Product } from "@/types/index";
+import { useApp } from "@/components/providers/AppProvider";
 
 interface FormState {
   code: string;
@@ -103,6 +104,8 @@ export function PromotionForm({
     };
   });
   const [documents, setDocuments] = useState<File[]>([]);
+  // Promotions › Promotion documents (Users & Roles): see the saved ones / upload more
+  const docs = useApp().access("promotions.documents");
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState<false | "draft" | "save">(false);
   const [error, setError] = useState<string | null>(null);
@@ -381,6 +384,7 @@ export function PromotionForm({
         </FormSection>
 
         <FormSection title="Documents & notes" columns={1}>
+          {docs.add && (
           <Field label="Attached documents">
             <span className="relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-gray-300 bg-gray-50 p-6 text-center hover:bg-gray-100">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -391,9 +395,10 @@ export function PromotionForm({
               <input type="file" multiple onChange={handleDocuments} className="absolute inset-0 cursor-pointer opacity-0" />
             </span>
           </Field>
-          {(documents.length > 0 || (promotion?.documentNames.length ?? 0) > 0) && (
+          )}
+          {(documents.length > 0 || (docs.view && (promotion?.documentNames.length ?? 0) > 0)) && (
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
-              {promotion?.documentNames.map((n) => (
+              {docs.view && promotion?.documentNames.map((n) => (
                 <li key={n} className="text-muted">
                   📎 {n} <span className="text-xs">(saved)</span>
                 </li>

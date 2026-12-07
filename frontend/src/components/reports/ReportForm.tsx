@@ -26,6 +26,7 @@ import type { Business, CurrentUser, Shop } from "@/types";
 import type { ExtraNumberKey } from "@/lib/reports";
 import type { DailyReport, ReportExtras, ReportInput, ReportNotes } from "@/types/index";
 import { ReportStatusBadge } from "./ReportBits";
+import { useApp } from "@/components/providers/AppProvider";
 
 interface FormState {
   date: string;
@@ -128,6 +129,8 @@ export function ReportForm({
         },
   );
   const [documents, setDocuments] = useState<File[]>([]);
+  // Sales › Daily report attachments (Users & Roles): see the saved ones / upload more
+  const docs = useApp().access("sales.documents");
   // Dropdown categories (built-in and custom); one typed here joins it for every report
   const [categories, setCategories] = useState<string[]>(expenseCategories);
   // The row typing a new category, if any
@@ -541,6 +544,7 @@ export function ReportForm({
               />
             </Field>
           ))}
+          {docs.add && (
           <div className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-700">
             Attachments
             <span className="relative flex h-[60px] cursor-pointer items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed border-gray-300 bg-gray-50 px-3 text-center hover:bg-gray-100">
@@ -552,9 +556,10 @@ export function ReportForm({
               <input type="file" multiple onChange={handleDocuments} aria-label="Attachments" className="absolute inset-0 cursor-pointer opacity-0" />
             </span>
           </div>
-          {(documents.length > 0 || (report?.documentNames.length ?? 0) > 0) && (
+          )}
+          {(documents.length > 0 || (docs.view && (report?.documentNames.length ?? 0) > 0)) && (
             <ul className="col-span-full m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-[13px]">
-              {report?.documentNames.map((n) => (
+              {docs.view && report?.documentNames.map((n) => (
                 <li key={n} className="text-muted">
                   📎 {n} <span className="text-xs">(saved)</span>
                 </li>

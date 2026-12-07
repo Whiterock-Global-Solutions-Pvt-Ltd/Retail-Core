@@ -21,8 +21,10 @@ export function ReportFilterBar({
   businesses,
   shops,
   categories,
+  expenseCategories,
   months,
   report,
+  allowed,
 }: {
   reportKey: ReportKey;
   title: string;
@@ -31,7 +33,12 @@ export function ReportFilterBar({
   uses: FilterKey[];
   businesses: Business[];
   shops: Shop[];
+  /** Product categories (Stock report) */
   categories: string[];
+  /** Expense categories (Expense report) */
+  expenseCategories: string[];
+  /** Reports this user may open, for the Report dropdown */
+  allowed: ReportKey[];
   /** YYYY-MM values that have data, newest first */
   months: string[];
   report: Report;
@@ -55,7 +62,12 @@ export function ReportFilterBar({
       <AutoApplyForm action={`/reports/${reportKey}`} className="print:hidden">
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Report" wide>
-            <ReportPicker current={reportKey} query={filtersToQuery(filters)} className={`${selectCls} font-medium`} />
+            <ReportPicker
+              current={reportKey}
+              allowed={allowed}
+              query={filtersToQuery(filters)}
+              className={`${selectCls} font-medium`}
+            />
           </Field>
           {has("shop") && (
             <Field label="Business / Shop">
@@ -100,6 +112,16 @@ export function ReportFilterBar({
               </select>
             </Field>
           )}
+          {has("expenseCategory") && (
+            <Field label="Expense category">
+              <select name="expenseCategory" defaultValue={filters.expenseCategory} className={selectCls}>
+                <option value="">All</option>
+                {expenseCategories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Field>
+          )}
           {has("pay") && (
             <Field label="Payment method">
               <select name="pay" defaultValue={filters.pay} className={selectCls}>
@@ -119,6 +141,9 @@ export function ReportFilterBar({
           )}
           {!has("month") && <input type="hidden" name="month" value={filters.month} />}
           {!has("category") && filters.category && <input type="hidden" name="category" value={filters.category} />}
+          {!has("expenseCategory") && filters.expenseCategory && (
+            <input type="hidden" name="expenseCategory" value={filters.expenseCategory} />
+          )}
           {!has("pay") && filters.pay && <input type="hidden" name="pay" value={filters.pay} />}
           {has("compare") && (
             <label className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap text-[13px] text-gray-700">

@@ -366,7 +366,12 @@ function LicenceDrawer({
           hint="“Expiring soon” and “Expired” are shown automatically from the expiry date."
         />
         <TextAreaField label="Notes" name="notes" rows={2} placeholder="Inspection dates, conditions, reminders…" value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <AttachmentsField label="Licence copy" value={documents} onChange={setDocuments} />
+        <AttachmentsField
+            label="Licence copy"
+            value={documents}
+            onChange={setDocuments}
+            saved={licence?.documents.map((d) => d.name)}
+          />
       </form>
     </Drawer>
   );

@@ -5,7 +5,7 @@ import { CalendarDays, Clock, Hash, Mail, MapPin, Pencil, Phone, Store, UserRoun
 import { Button, Can, Card, CardHeader, KeyValueList, StatusBadge, TwoColumn } from "@/components";
 import { buttonClasses } from "@/components/ui/Button";
 import { DetailGrid } from "@/components/ui/DetailGrid";
-import { DocumentList } from "@/components/ui/DocumentList";
+import { DocumentPanel } from "@/components/documents/DocumentPanel";
 import { cn, formatDate } from "@/lib/utils";
 import { ShopPageSkeleton } from "@/components/shops/ShopPageSkeleton";
 import { ShopDeliveryCard } from "@/components/shops/ShopDeliveryCard";
@@ -215,7 +215,13 @@ async function ShopDetails({ params }: Props) {
                   ) : undefined
                 }
               />
-              <DocumentList documents={shop.documents ?? []} addHref={`/shops/${shop.id}/edit`} />
+              <DocumentPanel
+                owner="shop"
+                ownerId={shop.id}
+                documents={(shop.documents ?? []).map((d) => ({ name: d.name, type: d.type }))}
+                emptyHint="Registration, lease, licences and similar files."
+                uploadType="Other"
+              />
             </Card>
 
             {shop.notes && (

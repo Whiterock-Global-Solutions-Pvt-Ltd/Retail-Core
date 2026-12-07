@@ -8,7 +8,18 @@ import type { ReportKey } from "@/types/index";
  * "Report" dropdown in the filter bar: switches report straight away, keeping the current filters.
  * It has no name, so it isn't sent with the "View report" form.
  */
-export function ReportPicker({ current, query, className }: { current: ReportKey; query: string; className?: string }) {
+export function ReportPicker({
+  current,
+  allowed,
+  query,
+  className,
+}: {
+  current: ReportKey;
+  /** Reports the user may open; the others aren't listed */
+  allowed: ReportKey[];
+  query: string;
+  className?: string;
+}) {
   const router = useRouter();
   return (
     <select
@@ -21,7 +32,7 @@ export function ReportPicker({ current, query, className }: { current: ReportKey
       }}
       className={className}
     >
-      {REPORTS.map((r) => (
+      {REPORTS.filter((r) => allowed.includes(r.key)).map((r) => (
         <option key={r.key} value={r.key}>
           {r.letter}. {r.title}
         </option>

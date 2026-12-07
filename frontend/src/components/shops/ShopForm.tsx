@@ -236,7 +236,13 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
   }
 
   // Password wallet logins added with a new shop (Add shop only, and only for users who may add logins)
-  const canAddLogins = useApp().access("passwords").add;
+  // The Suppliers, Licences and Password wallet cards create records in other modules,
+  // so each shows only to users who may add there (Users & Roles).
+  const { access } = useApp();
+  const canAddSuppliers = access("suppliers.list").add;
+  const canAddLicences = access("property.licences").add;
+  const canAddLogins = access("passwords").add;
+  const canAddDocs = access("shops.documents").add;
   const [walletLogins, setWalletLogins] = useState<WalletLoginEntry[]>([]);
   const [nextWalletKey, setNextWalletKey] = useState(0);
 
@@ -653,7 +659,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       </div>
 
       {/* SUPPLIERS: full width, Add shop only (existing shops manage suppliers from Suppliers) */}
-      {!isEdit && (
+      {!isEdit && canAddSuppliers && (
         <ShopSupplierFields
           value={suppliers}
           onChange={(next) => {
@@ -667,7 +673,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       )}
 
       {/* LICENCES: full width, Add shop only (existing shops manage licences from Property › Licences) */}
-      {!isEdit && (
+      {!isEdit && canAddLicences && (
         <ShopLicenceFields
           value={licences}
           onChange={(next) => {
@@ -705,7 +711,9 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
       )}
 
       {/* DOCUMENTS + ADDITIONAL INFORMATION: side by side from lg up, notes last */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={cn("grid gap-4", canAddDocs && "lg:grid-cols-2")}>
+        {/* Uploading needs Shop Management › Shop documents: Add (saved documents are on the shop's page) */}
+        {canAddDocs && (
         <FormSection
           title="Documents"
           description="Registration, lease, trade licence and similar files."
@@ -798,6 +806,7 @@ export function ShopForm({ shop, existingIds = [], existingSupplierCompanies = [
             }}
           />
         </FormSection>
+        )}
 
         <FormSection
           title="Additional Information"

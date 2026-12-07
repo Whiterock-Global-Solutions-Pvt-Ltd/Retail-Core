@@ -78,7 +78,9 @@ interface SupplierFormProps {
 export function SupplierForm({ supplier, documents = [], outstanding = 0 }: SupplierFormProps) {
   const isEdit = supplier !== undefined;
   const router = useRouter();
-  const { user } = useApp();
+  const { user, access } = useApp();
+  // Suppliers › Supplier documents (Users & Roles): see the saved ones / upload more
+  const docs = access("suppliers.documents");
   const [status, setStatus] = useState(supplier?.status ?? "Active");
 
   const [files, setFiles] = useState<File[]>([]);
@@ -291,8 +293,9 @@ export function SupplierForm({ supplier, documents = [], outstanding = 0 }: Supp
             />
           </FormSection>
 
+          {(docs.view || docs.add) && (
           <FormSection title="Attached documents" description="Business registration, price lists, agreements and similar files.">
-            {documents.length > 0 && (
+            {docs.view && documents.length > 0 && (
               <ul className="col-span-full flex flex-col divide-y divide-line rounded-lg border border-line">
                 {documents.map((d) => (
                   <li key={d.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
@@ -305,16 +308,19 @@ export function SupplierForm({ supplier, documents = [], outstanding = 0 }: Supp
                 ))}
               </ul>
             )}
-            <FileUploadField
-              label={documents.length > 0 ? "Add more documents" : "Upload documents"}
-              accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
-              multiple
-              onFiles={(f) => {
-                setFiles(f);
-                setDirty(true);
-              }}
-            />
+            {docs.add && (
+              <FileUploadField
+                label={documents.length > 0 ? "Add more documents" : "Upload documents"}
+                accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
+                multiple
+                onFiles={(f) => {
+                  setFiles(f);
+                  setDirty(true);
+                }}
+              />
+            )}
           </FormSection>
+          )}
 
           <FormSection title="Notes">
             <TextAreaField

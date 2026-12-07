@@ -23,6 +23,7 @@ import { formatDateTime, formatMoney, formatQty } from "@/lib/stock";
 import { mockBusinesses, mockShops } from "@/lib/mock/data";
 
 import { Can } from "@/components/providers/AppProvider";
+import { DocumentPanel } from "@/components/documents/DocumentPanel";
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -183,16 +184,13 @@ async function PromotionPageContent({ params }: Props) {
             <Detail label="Created" value={`${formatDateTime(promotion.createdAt)}`} />
             <Detail label="Created by" value={promotion.createdBy} />
           </dl>
-          {promotion.documentNames.length > 0 && (
-            <>
-              <p className="mb-1.5 mt-4 text-[13px] font-semibold">Documents</p>
-              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-gray-700">
-                {promotion.documentNames.map((n) => (
-                  <li key={n}>📎 {n}</li>
-                ))}
-              </ul>
-            </>
-          )}
+          <p className="mb-1.5 mt-4 text-[13px] font-semibold">Documents</p>
+          <DocumentPanel
+            owner="promotion"
+            ownerId={promotion.id}
+            documents={promotion.documentNames.map((name) => ({ name }))}
+            emptyHint="Supplier offer letters, artwork, price lists."
+          />
           {promotion.notes && (
             <>
               <p className="mb-1.5 mt-4 text-[13px] font-semibold">Notes</p>

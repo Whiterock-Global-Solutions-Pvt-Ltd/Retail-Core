@@ -12,6 +12,7 @@ import { mockUser } from "@/lib/mock/data";
 import { mockStock } from "@/lib/mock/stock";
 import { checkPromotion, normaliseCode, promotionToInput } from "@/lib/promotions";
 import { nextId, nowISO } from "@/lib/stock";
+import { can } from "@/lib/users";
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -50,6 +51,7 @@ function fields(input: PromotionInput) {
 
 export async function createPromotion(input: PromotionInput): Promise<ActionResult> {
   // Django: POST /api/promotions/  (send FormData if input.documents has files)
+  if ((input.documents ?? []).length && !can(mockUser, "promotions.documents.add")) return fail("You don't have permission to upload promotion documents. Remove them and save again.");
   const error = firstError(input);
   if (error) return fail(`${error}.`);
 
@@ -73,6 +75,7 @@ export async function updatePromotion(id: string, input: PromotionInput): Promis
   if (promotion.stats.uses > 0 && normaliseCode(input.code) !== promotion.code) {
     return fail("This promotion has been used, so its code can't change.");
   }
+  if ((input.documents ?? []).length && !can(mockUser, "promotions.documents.add")) return fail("You don't have permission to upload promotion documents. Remove them and save again.");
   const error = firstError(input, promotion);
   if (error) return fail(`${error}.`);
 

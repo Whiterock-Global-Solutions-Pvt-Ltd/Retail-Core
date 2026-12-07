@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download, FileText, Plus, Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import {
   Alert,
   Button,
   Card,
   CardHeader,
   DataTable,
-  EmptyState,
-  FileUploadField,
   KeyValueList,
   StatusBadge,
   TwoColumn,
@@ -20,16 +18,15 @@ import {
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import {
   balanceOf,
-  formatFileSize,
   maskAccount,
   outstandingOf,
-  type SupplierDocument,
   type SupplierProduct,
   type SupplierProfileData,
   type SupplierRecord,
 } from "@/lib/suppliers";
 import type { Product } from "@/types/index";
 import { PaymentDrawer } from "@/components/suppliers/PaymentDrawer";
+import { DocumentPanel } from "@/components/documents/DocumentPanel";
 import { PaymentsView } from "@/components/suppliers/PaymentsView";
 import { PurchaseDrawer } from "@/components/suppliers/PurchaseDrawer";
 import { PurchasesView } from "@/components/suppliers/PurchasesView";
@@ -54,13 +51,14 @@ interface SupplierProfileProps {
 
 export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProfileProps) {
   const { supplier, products, purchases, payments } = data;
-  const { user, access } = useApp();
+  const { access } = useApp();
   const canOrder = access("suppliers.purchases").add;
   const canPay = access("suppliers.payments").add;
   const router = useRouter();
 
   const [tab, setTab] = useState<TabId>("overview");
-  const [documents, setDocuments] = useState(data.documents);
+  const documents = data.documents;
+  const [docCount, setDocCount] = useState(documents.length);
   const [paying, setPaying] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [flash, setFlash] = useState("");
@@ -76,7 +74,7 @@ export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProf
     { id: "products", label: "Supplied products", count: products.length },
     { id: "purchases", label: "Purchase orders", count: purchases.length },
     { id: "payments", label: "Payment history", count: payments.length },
-    { id: "documents", label: "Documents", count: documents.length },
+    ...(access("suppliers.documents").view ? [{ id: "documents" as const, label: "Documents", count: docCount }] : []),
   ];
 
   // After a purchase or payment is saved: show the message and reload the figures from the server
@@ -88,19 +86,6 @@ export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProf
     router.refresh();
   }
 
-  function addDocuments(files: File[]) {
-    // TODO: upload with POST /api/suppliers/{id}/documents/ (multipart/form-data)
-    const added: SupplierDocument[] = files.map((f, i) => ({
-      id: `NEW-${Date.now()}-${i}`,
-      supplierId: supplier.id,
-      name: f.name,
-      sizeKb: Math.max(1, Math.round(f.size / 1024)),
-      uploadedAt: new Date().toISOString(),
-      uploadedBy: user.fullName,
-    }));
-    setDocuments((prev) => [...added, ...prev]);
-    if (added.length > 0) setFlash(`${added.length} document${added.length > 1 ? "s" : ""} added.`);
-  }
 
   const recordPaymentButton = (
     <Button
@@ -327,37 +312,12 @@ export function SupplierProfile({ data, suppliers, stockProducts }: SupplierProf
         {tab === "documents" && (
           <Card>
             <CardHeader title="Uploaded documents" description="Registration certificates, price lists, agreements." />
-            {documents.length > 0 ? (
-              <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
-                {documents.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-center gap-3 px-3.5 py-3 text-sm">
-                    <FileText className="size-5 shrink-0 text-muted" aria-hidden="true" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">{d.name}</p>
-                      <p className="text-xs text-muted">
-                        {formatFileSize(d.sizeKb)} · uploaded {formatDate(d.uploadedAt)} by {d.uploadedBy}
-                      </p>
-                    </div>
-                    {/* TODO: link to the file URL from the API */}
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon={<Download className="size-4" aria-hidden="true" />}
-                      disabled
-                    >
-                      Download
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyState title="No documents yet" message="Upload the business registration or a price list below." />
-            )}
-            <FileUploadField
-              label="Upload more documents"
-              accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.doc,.docx"
-              multiple
-              onFiles={addDocuments}
+            <DocumentPanel
+              owner="supplier"
+              ownerId={supplier.id}
+              documents={documents}
+              emptyHint="Upload the business registration or a price list."
+              onChange={(next) => setDocCount(next.length)}
             />
           </Card>
         )}
